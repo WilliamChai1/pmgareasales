@@ -1,9 +1,25 @@
-// Auto-generated PMG House Brand Catalog from Jase Healthcare (2026-11-23T06:27:46.484Z)
+// Auto-generated PMG House Brand Catalog from Jase Healthcare (2026-11-30T06:57:00.115Z)
 window.PMG_HOUSE_BRANDS_CATALOG = [
+  {
+    "id": 2126,
+    "brand": "Nutribridge",
+    "title": "Nutribridge – Soyum Original",
+    "slug": "nutribridge-soyum-original",
+    "link": "https://jasehealthcare.com/product/nutribridge-soyum-original/",
+    "summary": "Enjoy a happier tummy and feel good from within! Soyum Original is a delicious, nourishing soy beverage with triple-action digestive support to promote stomach comfort, healthy digestion and a balanced gut, making it your perfect daily wellness companion.",
+    "ingredients": "Soy (54%), Non-Dairy Creamer (Containing Milk Protein), Isolated Soy Protein (10%), Inulin, Brown Rice, Fermented Soy (Gastro-AD®) (2%), Thickener (Guar Gum), Flavoring Substance, Digestive Enzyme Complex (Amylase, Protease, Lipase, Cellulase, Lactase) (DigeZyme®) (0.1%), Probiotic ( Lactobacillus casei , Bifidobacterium bifidum , Bifidobacterium animalis subsp. lactis (BB-12)) (0.1%).",
+    "clinicalIndication": "",
+    "packSize": "500g",
+    "mal": "",
+    "tags": [
+      "Digestive & Gut",
+      "Nutrition & Specialty Milk"
+    ]
+  },
   {
     "id": 2119,
     "brand": "Mediwheel",
-    "title": "Mediwheel – MDL820-20 Standard Lightweight Wheelchair",
+    "title": "Mediwheel – MDL820-50 Standard Lightweight Wheelchair",
     "slug": "mediwheel-mdl820-20-standard-lightweight-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl820-20-standard-lightweight-wheelchair/",
     "summary": "High-quality PMG House Brand formulation.",
@@ -213,7 +229,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
   {
     "id": 2077,
     "brand": "Lucentia",
-    "title": "Lucentia – Cherry Brightening Mask",
+    "title": "Lucentia –  La Masque Cherry Brightening Mask",
     "slug": "lucentia-cherry-brightening-mask",
     "link": "https://jasehealthcare.com/product/lucentia-cherry-brightening-mask/",
     "summary": "High-quality PMG House Brand formulation.",
@@ -228,7 +244,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
   {
     "id": 2065,
     "brand": "Lucentia",
-    "title": "Lucentia – Shea Butter Moisturizing Mask",
+    "title": "Lucentia –  La Masque Shea Butter Moisturizing Mask",
     "slug": "lucentia-shea-butter-moisturizing-mask",
     "link": "https://jasehealthcare.com/product/lucentia-shea-butter-moisturizing-mask/",
     "summary": "High-quality PMG House Brand formulation.",
@@ -845,10 +861,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Neovis – Multi-Purpose Solution",
     "slug": "neovis-multi-purpose-solution",
     "link": "https://jasehealthcare.com/product/neovis-multi-purpose-solution/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Fresh lenses, comfortable eyes! An all-in-one multipurpose solution that cleans, disinfects and removes protein build-up for a comfortable contact lens wearing experience. Available in 60ml, 120ml and 360ml.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "60 ml ℮, 120 ml ℮, 360 ml ℮",
     "mal": "",
     "tags": [
       "General Health"
@@ -860,10 +876,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Neovis – Eye Drops",
     "slug": "neovis-eye-drops",
     "link": "https://jasehealthcare.com/product/neovis-eye-drops/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Refresh your eyes with every drop! A soothing lubricating eye drop that helps relieve dryness and minor irritation, keeping your eyes feeling comfortable throughout the day. Suitable for contact lens wearers.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml ℮",
     "mal": "",
     "tags": [
       "General Health"
@@ -911,7 +927,8 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "packSize": "150g",
     "mal": "",
     "tags": [
-      "Pediatric"
+      "Dermatology & Skin",
+      "Immunity & Respiratory"
     ]
   },
   {
@@ -927,8 +944,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "mal": "",
     "tags": [
       "Dermatology & Skin",
-      "Immunity & Respiratory",
-      "Pediatric"
+      "Immunity & Respiratory"
     ]
   },
   {
@@ -967,13 +983,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "NutriXlim – Fibolac",
     "slug": "nutrixlim-fibolac",
     "link": "https://jasehealthcare.com/product/nutrixlim-fibolac/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Feel good from the inside out! A refreshing blend of fruits, vegetables and dietary fibre to support healthy digestion, promote regularity and keep you feeling your best every day.",
+    "ingredients": "Psyllium Husk (40%), Maltodextrin, Mixed Vegetable Powder (Wheatgrass, Barley Grass, Oat Grass, Spirulina, Chlorella, Alfalfa, Celery, Broccoli, Carrot, Kale, Parsley), Mixed Fruits Powder (Lemon, Banana, Apricot, Orange, Pineapple, Passion Fruit, Mango) (10%), Inulin (5%), Sweetener (Acesulfame Potassium).",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "15g x 15 sachets",
     "mal": "",
     "tags": [
-      "General Health"
+      "Digestive & Gut"
     ]
   },
   {
@@ -982,22 +998,22 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "NutriXlim – Lipofit",
     "slug": "nutrixlim-lipofit",
     "link": "https://jasehealthcare.com/product/nutrixlim-lipofit/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Refresh your routine and stay on track with your wellness goals! A fruity blend of botanical extracts and dietary fibre to complement your weight management journey and active lifestyle.",
+    "ingredients": "Maltodextrin, Psyllium Husk, Orange Juice Powder, Passion Fruits Juice Powder, Garcinia Cambogia, White Kidney Bean, Morosil™(Blood Orange Extract), Green Tea Extract, Citric Acid, Stevia.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10g x 14 sachets",
     "mal": "",
     "tags": [
-      "General Health"
+      "Pediatric"
     ]
   },
   {
     "id": 1325,
     "brand": "NutriXlim",
-    "title": "NutriXlim – Protein Shake (Banana Flavour)",
+    "title": "NutriXlim – Protein Shake",
     "slug": "nutrixlim-protein-shake",
     "link": "https://jasehealthcare.com/product/nutrixlim-protein-shake/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Fuel your day with goodness in every sip! A protein-rich nutritional blend with essential vitamins and minerals to support muscle health and an active, balanced lifestyle. Enjoy it in two delicious flavours – Banana and Coffee.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1015,7 +1031,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "summary": "Designed for precision and comfort, these insulin pen needles feature an ultra-fine 33G needle for a smoother injection experience. Engineered for reliable insulin delivery, they offer ease of use and convenience to support your daily diabetes management with confidence.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "100 pieces",
+    "packSize": "4mm, 5mm, 6mm(33G) All needle size 100 pieces/box",
     "mal": "",
     "tags": [
       "General Health"
@@ -1402,7 +1418,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "summary": "Nutribridge® Maxlim Coffee is a functional coffee blend combining coffee powder, inulin fibre, African Mango Extract, and Green Tea Extract. Formulated for coffee lovers seeking a healthier lifestyle choice, it provides a convenient way to enjoy coffee while supporting digestive wellness, satiety, and weight management goals as part of a balanced diet.",
     "ingredients": "Non-dairy Creamer (Contains Milk Protein), Brown Sugar, Coffee Powder (17.5%), Inulin (2g/20g), African Mango Extract (0.8%), And Green Tea Extract (0.5%).",
     "clinicalIndication": "",
-    "packSize": "20 x 14 sachets",
+    "packSize": "20g x 14 sachets",
     "mal": "",
     "tags": [
       "Digestive & Gut",
@@ -1846,7 +1862,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "summary": "Livemore® Opticlear is a comprehensive eye health formula featuring Lutemax® 2020 Lutein &amp; Zeaxanthin, together with Vitamins A, C &amp; E, Zinc and Copper. It helps support clear vision, eye comfort and macular health, while providing antioxidant protection against oxidative stress and the effects of prolonged screen exposure.",
     "ingredients": "Marigold Flower (Tagetes Erecta) Extract – 50mg (Providing 10mg Lutein & 2mg Zeaxanthin) Calcium Ascorbate Dihydrate – 126.11mg (Providing 100mg of Vitamin C) Vitamin E – 100IU (DL-Alpha Tocopheryl Acetate) Daucus Carota (Carrot) Root Extract – 30mg (Providing 5000IU of Vitamin A) Zinc Bisglycinate – 60mg (Providing 12mg of Zinc) Copper Gluconate – 7.7mg (Providing 1mg of Copper)",
     "clinicalIndication": "Used as health supplement",
-    "packSize": "2 bottles x 30 tablets",
+    "packSize": "30 tablets",
     "mal": "MAL22076088NC",
     "tags": [
       "General Health"
@@ -2122,13 +2138,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Lumi Whitening Cream",
     "slug": "joycerin-lumi-whitening-cream-2",
     "link": "https://jasehealthcare.com/product/joycerin-lumi-whitening-cream-2/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "JOYCERIN LUMI Whitening Cream combines Tranexamic Acid, Vitamin C, Licorice Extract and Niacinamide to improve the appearance of dullness, pigmentation and uneven skin tone, promoting a brighter and more radiant complexion.",
+    "ingredients": "Aqua, Niacinamide, Isononyl Isononanoate, Butylene Glycol, Dimethicone, Glycerin, Pentaerythrityl Tetraethylhexanoate, PEG/PPG-17/6 Copolymer, Hydroxyethylpiperazine Ethane Sulfonic Acid, Methyl Gluceth-10, Cetyl Alcohol, Cetearyl Alcohol, Cetearyl Olivate, Erythritol, 1,2-Hexanediol, Hydroxyacetophenone, Butyrospermum Parkii (Shea) Butter, Tocopheryl Acetate, Sorbitan Olivate, Silica, Carbomer, Cetearyl Glucoside, Bisabolol, Polyacrylamide, Fragrance, Aminomethyl Propanol, Squalane, Panthenol, Tranexamic Acid, 3-O-Ethyl Ascorbic Acid, C13-14 Isoparaffin, Dimethicone/Vinyl Dimethicone Crosspolymer, Sodium Stearoyl Glutamate, Sophora Flavescens Root Extract, Trehalose, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Hydroxypropyl Cyclodextrin, Glycyrrhiza Glabra (Licorice) Extract (Kanzou Ekisu), Disodium EDTA, Tribulus Terrestris Fruit Extract, Sodium Hyaluronate, Laureth-7, Cornus Officinalis Fruit Extract, Pentaerythrityl Tetra-di-t-Butyl Hydroxyhydrocinnamate, Pentylene Glycol, Pandanus Amaryllifolius Leaf Extract, Morus Alba Bark Extract, Lycium Chinense Fruit Extract, Artemisia Capillaris Extract, Scutellaria Baicalensis Root Extract.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "45ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2137,13 +2153,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Lumi Radiance Toner",
     "slug": "joycerin-lumi-radiance-toner",
     "link": "https://jasehealthcare.com/product/joycerin-lumi-radiance-toner/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "JOYCERIN LUMI Radiance Toner contains Niacinamide, Acetyl Glucosamine and Carnosine to improve skin clarity, enhance brightness and promote a smoother, more radiant complexion.",
+    "ingredients": "Aqua, Niacinamide, PEG-8, Dipropylene Glycol, Glycerin, 2,3-Butanediol, Hydroxyethylpiperazine Ethane Sulfonic Acid, Acetyl Glucosamine, Carnosine, Dipotassium Glycyrrhizate, Trehalose, Simmondsia Chinensis (Jojoba) Seed Oil, Butyrospermum Parkii (Shea) Butter, Carbomer, Caprylhydroxamic Acid, Butylene Glycol, Ethylhexylglycerin, Sophora Flavescens Root Extract, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Disodium EDTA, Aminomethyl Propanol, Arctium Lappa Seed Extract, Polyglyceryl-10 Stearate, 1,2-Hexanediol, Pentylene Glycol, Pandanus Amaryllifolius Leaf Extract, Pentaerythrityl Tetra-di-t-Butyl Hydroxyhydrocinnamate, Hydroxyacetophenone.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "140ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2152,13 +2168,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Lumi Brightening Serum",
     "slug": "joycerin-lumi-whitening-cream",
     "link": "https://jasehealthcare.com/product/joycerin-lumi-whitening-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "JOYCERIN LUMI Brightening Serum is formulated with Niacinamide, Alpha Arbutin and Sodium Hyaluronate to target uneven skin tone, improve the appearance of pigmentation and enhance skin radiance while maintaining hydration.",
+    "ingredients": "Aqua, Niacinamide, Glycerin, Methylpropanediol, Alpha-Arbutin, Dimethyl Isosorbide, 1,2-Hexanediol, Hydroxyacetophenone, Methyl Gluceth-20, PEG/PPG-17/6 Copolymer, Butylene Glycol, Centella Asiatica Leaf Extract, Babassu Oil Glycereth-8 Esters, Carbomer, Citrus Reticulata (Tangerine) Fruit Extract, Trehalose, Sodium Hyaluronate, Sodium Hydroxide, Sophora Flavescens Root Extract, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, PEG-40 Hydrogenated Castor Oil, Disodium EDTA, Pentylene Glycol, Fragrance, Pandanus Amaryllifolius Leaf Extract, CI 19140, CI 15985.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "45ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2167,13 +2183,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Refine Clarifying Serum",
     "slug": "joycerin-refine-clarifying-serum-2",
     "link": "https://jasehealthcare.com/product/joycerin-refine-clarifying-serum-2/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Ingredients Aqua, Colloidal Sulfur, Glycerin, Butylene Glycol, Sodium Polyacryloyldimethyl Taurate, Dipeptide-15, 1,2-Hexanediol, Hydroxyacetophenone, Methyl Gluceth-20, PEG/PPG-17/6 Copolymer, Silica, Trehalose, Citrus [&hellip;]",
+    "ingredients": "Aqua, Colloidal Sulfur, Glycerin, Butylene Glycol, Sodium Polyacryloyldimethyl Taurate, Dipeptide-15, 1,2-Hexanediol, Hydroxyacetophenone, Methyl Gluceth-20, PEG/PPG-17/6 Copolymer, Silica, Trehalose, Citrus Reticulata (Tangerine) Fruit Extract, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sophora Flavescens Root Extract, Disodium EDTA, Pentylene Glycol, Beta-Glucan, Pandanus Amaryllifolius Leaf Extract.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "45ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2317,12 +2333,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Lumi 2-IN-1 Brightening Cleanser",
     "slug": "joycerin-lumi-2-in-1-brightening-cleanser",
     "link": "https://jasehealthcare.com/product/joycerin-lumi-2-in-1-brightening-cleanser/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "JOYCERIN LUMI 2-in-1 Brightening Cleanser is formulated with Niacinamide, Ascorbyl Glucoside and Glyceryl Glucoside to gently remove impurities, refresh the skin and promote a brighter-looking complexion.",
+    "ingredients": "Aqua, Potassium Cocoyl Glycinate, Glycerin, Acrylates Copolymer, Cocamidopropyl Hydroxysultaine, Sodium Lauroamphoacetate, Niacinamide, Sodium Cocoyl Alaninate, Glycol Distearate, Phenoxyethanol, Glycine, Polyglyceryl-10 Laurate, Sodium Chloride, Piroctone Olamine, PEG-12 Laurate, Maltooligogosyl Glucoside, PCA Glyceryl Oleate, Hydrogenated Starch Hydrolysate, Fragrance, Potassium Chloride, Disodium EDTA, Ascorbyl Glucoside, Butylene Glycol, Glycolipids, Potassium Sulfate, Sodium Polyaspartate, 1,2-Hexanediol, Pandanus Amaryllifolius Leaf Extract, Pentylene Glycol, Polyquaternium-51, Caprylyl Glycol, Hydroxyacetophenone, Ectoin, Glyceryl Glucoside, Helichrysum Italicum Extract, CI 19140.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "145ml",
     "mal": "",
     "tags": [
+      "Cholesterol & Lipid",
       "Dermatology & Skin"
     ]
   },
@@ -2392,11 +2409,11 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
   },
   {
     "id": 1057,
-    "brand": "JH Nutrition",
-    "title": "JH Nutrition – Tigermilk Coffee",
+    "brand": "V-Infinity",
+    "title": "V∞ – Tigermilk Coffee",
     "slug": "jh-nutrition-tigermilk-coffee",
     "link": "https://jasehealthcare.com/product/jh-nutrition-tigermilk-coffee/",
-    "summary": "JH Nutrition® Tigermilk Coffee combines 100% Arabica coffee with Tiger Milk Mushroom to support respiratory wellness, recovery and daily vitality. This nutrient-rich blend is lower in caffeine and formulated without sugar or creamer, offering a smooth and convenient beverage for everyday enjoyment.",
+    "summary": "V∞® Tigermilk Coffee combines 100% Arabica coffee with Tiger Milk Mushroom to support respiratory wellness, recovery and daily vitality. This nutrient-rich blend is lower in caffeine and formulated without sugar or creamer, offering a smooth and convenient beverage for everyday enjoyment.",
     "ingredients": "Arabica Coffee Powder, Tigermilk Mushroom Powder.",
     "clinicalIndication": "",
     "packSize": "10g x 15 bags",
@@ -2818,10 +2835,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – Eucalyptus Essential Oil",
     "slug": "aromatica-republic-eucalyptus-essential-oil",
     "link": "https://jasehealthcare.com/product/aromatica-republic-eucalyptus-essential-oil/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "AROMATICA REPUBLIC Eucalyptus Essential Oil is a 100% pure essential oil with a fresh, crisp and invigorating aroma that creates a refreshing and revitalising atmosphere.",
+    "ingredients": "100% Pure Eucalyptus Essential Oil (EUCALYPTUS GLOBULUS)",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2833,10 +2850,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – Lavender Essential Oil",
     "slug": "aromatica-republic-lavender-essential-oil",
     "link": "https://jasehealthcare.com/product/aromatica-republic-lavender-essential-oil/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "AROMATICA REPUBLIC Lavender Essential Oil is a 100% pure essential oil with a soothing floral aroma, ideal for relaxation, unwinding and bedtime routines.",
+    "ingredients": "100% Pure Lavender Essential Oil (LAVENDULA ANGUSTIFIFOLIA)",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2848,10 +2865,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – Lemon Essential Oil",
     "slug": "aromatica-republic-lemon-essential-oil",
     "link": "https://jasehealthcare.com/product/aromatica-republic-lemon-essential-oil/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "AROMATICA REPUBLIC Lemon Essential Oil is a 100% pure essential oil with a bright, zesty citrus aroma that creates a fresh and energising environment.",
+    "ingredients": "100% Pure Lemon Essential Oil (CITRUS LIMONUM)",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2863,10 +2880,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – Lemongrass Essential Oil",
     "slug": "aromatica-republic-lemongrass-essential-oil",
     "link": "https://jasehealthcare.com/product/aromatica-republic-lemongrass-essential-oil/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "AROMATICA REPUBLIC Lemongrass Essential Oil is a 100% pure essential oil with a refreshing citrus and herbal aroma that creates a clean and revitalising atmosphere.",
+    "ingredients": "100% Pure Lemongrass Essential Oil",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2878,10 +2895,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – Sweet Orange Essential Oil",
     "slug": "aromatica-republic-sweet-orange-essential-oil",
     "link": "https://jasehealthcare.com/product/aromatica-republic-sweet-orange-essential-oil/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "AROMATICA REPUBLIC Sweet Orange Essential Oil is a 100% pure essential oil with a sweet, fruity citrus aroma that promotes a cheerful and uplifting atmosphere.",
+    "ingredients": "100% Pure Sweet Orange Essential Oil (CITRUS SINENSIS)",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2893,10 +2910,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – Peppermint Essential Oil",
     "slug": "aromatica-republic-peppermint-essential-oil",
     "link": "https://jasehealthcare.com/product/aromatica-republic-peppermint-essential-oil/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "AROMATICA REPUBLIC Peppermint Essential Oil is a 100% pure essential oil with a cool, minty aroma that offers a refreshing and invigorating sensory experience.",
+    "ingredients": "100% Pure Peppermint Essential Oil (MENTHA PIPERATA)",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2908,10 +2925,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – AR7966-02 Diffuser",
     "slug": "aromatica-republic-ar7966-02-diffuser",
     "link": "https://jasehealthcare.com/product/aromatica-republic-ar7966-02-diffuser/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "AROMATICA REPUBLIC Diffuser (180 mL) is a compact ultrasonic aromatherapy diffuser featuring a stylish wood-grain design, colour-changing LED lights, timer settings and automatic shut-off. It disperses essential oils into a fine, fragrant mist to create a refreshing and calming atmosphere in personal spaces.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "180ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2923,10 +2940,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Aromatica Republic – AR7966-01D Diffuser",
     "slug": "aromatica-republic-ar7966-01d-diffuser",
     "link": "https://jasehealthcare.com/product/aromatica-republic-ar7966-01d-diffuser/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "AROMATICA REPUBLIC Diffuser (500 mL) is an ultrasonic aromatherapy diffuser designed to disperse essential oils into a fine, fragrant mist. Featuring a large water tank, timer settings, automatic shut-off and 7-colour LED lighting, it creates a soothing and relaxing atmosphere for everyday use.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "500ml",
     "mal": "",
     "tags": [
       "General Health"
@@ -2965,49 +2982,20 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     ]
   },
   {
-    "id": 825,
-    "brand": "Biowell",
-    "title": "Biowell – Pensic",
-    "slug": "biowell-pensic",
-    "link": "https://jasehealthcare.com/product/biowell-pensic/",
-    "summary": "BioWell® Pensic is a combination medicine containing orphenadrine, a muscle relaxant, and paracetamol, an analgesic and antipyretic. It is used to help relieve muscle pain, stiffness and discomfort associated with muscle strains, sprains and other musculoskeletal injuries. Orphenadrine helps reduce muscle spasms and tension, while paracetamol provides relief from pain and fever. BioWell® Pensic is generally intended for short-term use and should be taken as directed by a healthcare professional. It may cause side effects such as drowsiness, dizziness or dry mouth.",
-    "ingredients": "Paracetamol – 450mg Orphenadrine Citrate – 35mg",
-    "clinicalIndication": "",
-    "packSize": "100 tablets",
-    "mal": "MAL23056011ACZ",
-    "tags": [
-      "General Health"
-    ]
-  },
-  {
     "id": 823,
     "brand": "Biowell",
     "title": "Biowell – Fasmol 250mg Suspension",
     "slug": "biowell-fasmol-250mg-suspension",
     "link": "https://jasehealthcare.com/product/biowell-fasmol-250mg-suspension/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
+    "summary": "Bring comfort back to your little ones! FASMOL helps relieve fever and everyday aches, so your child can feel better and get back to their happy, playful self.",
+    "ingredients": "Paracetamol – 250 mg Preservatived with Methylparaben 0.1% w/v & Propylparaben 0.01% w/v",
+    "clinicalIndication": "For relief of fever and pain (such as headache and toothache) in children.",
+    "packSize": "100ml",
+    "mal": "MAL26056035XCZ",
     "tags": [
-      "General Health"
-    ]
-  },
-  {
-    "id": 820,
-    "brand": "Biowell",
-    "title": "Biowell – Famotac",
-    "slug": "biowell-famotac",
-    "link": "https://jasehealthcare.com/product/biowell-famotac/",
-    "summary": "Famotidine is a medication used to treat conditions related to excess stomach acid, such as gastroesophageal reflux disease (GERD), ulcers, and heartburn. It belongs to a class of drugs called H2 blockers, which work by reducing the amount of acid the stomach produces. Famotidine provides relief from symptoms like acid indigestion and helps prevent and heal ulcers in the stomach and intestines. It is available both over-the-counter and by prescription, and is generally well-tolerated with minimal side effects.",
-    "ingredients": "Famotidine – 40mg",
-    "clinicalIndication": "",
-    "packSize": "100 tablets",
-    "mal": "MAL23056030ACZ",
-    "tags": [
-      "Digestive & Gut",
-      "Immunity & Respiratory"
+      "Immunity & Respiratory",
+      "Pediatric",
+      "Oral Care"
     ]
   },
   {
@@ -3073,21 +3061,6 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     ]
   },
   {
-    "id": 768,
-    "brand": "Biowell",
-    "title": "Biowell – Bconazine Cream 15g",
-    "slug": "biowell-bconazine-cream-15g",
-    "link": "https://jasehealthcare.com/product/biowell-bconazine-cream-15g/",
-    "summary": "BioWell® Bconazine Cream is a topical medication containing econazole nitrate, an antifungal agent, and triamcinolone acetonide, a corticosteroid. It is used to treat fungal skin infections such as athlete’s foot, ringworm and jock itch, while helping to relieve associated inflammation, itching, redness and swelling. Econazole nitrate works by disrupting the fungal cell membrane, while triamcinolone acetonide helps reduce inflammation and irritation. Apply BioWell® Bconazine Cream directly to the affected area according to the instructions of a healthcare professional.",
-    "ingredients": "Econazole Nitrate – 1.0%w/w Triamcinolone Acetonide – 0.1%w/w",
-    "clinicalIndication": "",
-    "packSize": "15g",
-    "mal": "MAL23026017ACZ",
-    "tags": [
-      "Dermatology & Skin"
-    ]
-  },
-  {
     "id": 766,
     "brand": "Biowell",
     "title": "Biowell – BBzine Cream 15g",
@@ -3099,24 +3072,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "packSize": "15g",
     "mal": "MAL24116004XZ",
     "tags": [
-      "Dermatology & Skin",
-      "Pediatric"
-    ]
-  },
-  {
-    "id": 764,
-    "brand": "Biowell",
-    "title": "Biowell – Atrizine Tablet 10mg",
-    "slug": "biowell-atrizine-tablet-10mg",
-    "link": "https://jasehealthcare.com/product/biowell-atrizine-tablet-10mg/",
-    "summary": "Cetirizine, a human metabolite of hydroxyzine, is a potent and selective antagonist of peripheral H1-receptors. In addition to its anti-H1 effect, cetirizine was shown to display anti-allergic activities at a dose of 10mg once or twice daily, it inhibits the late phase recruitment of eosinophils, in the skin and conjunctiva of atopic subjects submitted to allergen challenge. At the recommended dosage, cetirizine has demonstrated that it improve the quality of life of patients with perennial and seasonal allergic rhinitis.",
-    "ingredients": "Cetirizine Hydrochloride – 10mg",
-    "clinicalIndication": "",
-    "packSize": "100 tablets",
-    "mal": "MAL22026010ACZ",
-    "tags": [
-      "Dermatology & Skin",
-      "Pediatric"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -3294,7 +3250,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Axon – IFT199 Infrared Forehead Thermometer",
     "slug": "axon-ift199-infrared-forehead-thermometer",
     "link": "https://jasehealthcare.com/product/axon-ift199-infrared-forehead-thermometer/",
-    "summary": "AXON® (IFT110) Infrared Thermometer often referred to as an infrared thermometer or non-contact thermometer, is a device used to measure temperature from a distance. It is shaped like a gun (ergonomically shaped), which allows the user to point the device at an object or person without physically touching it. These thermometers are commonly used in healthcare, industrial, and household settings.",
+    "summary": "AXON® (IFT199) Infrared Thermometer often referred to as an infrared thermometer or non-contact thermometer, is a device used to measure temperature from a distance. It is shaped like a gun (ergonomically shaped), which allows the user to point the device at an object or person without physically touching it. These thermometers are commonly used in healthcare, industrial, and household settings.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -3624,21 +3580,6 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "tags": [
       "Digestive & Gut",
       "Dermatology & Skin"
-    ]
-  },
-  {
-    "id": 412,
-    "brand": "Nutribridge",
-    "title": "Nutribridge – Neuright",
-    "slug": "nutribridge-neuright",
-    "link": "https://jasehealthcare.com/product/nutribridge-neuright/",
-    "summary": "Nutribridge® Neuright Tablet is a nerve-support formula combining Vitamin B1, Vitamin B6, Methylcobalamin (Vitamin B12) and Alpha Lipoic Acid. It helps support healthy nerve function, energy metabolism and antioxidant protection, while providing nutritional support for nerve health and nerve-related discomfort.",
-    "ingredients": "Thiamine (Vitamin B1) – 100mg Pyridoxine (Vitamin B6) – 100mg Mecobalamin (Vitamin B12) – 600mcg Alpha Lipoic Acid – 150mg",
-    "clinicalIndication": "Used as health supplement",
-    "packSize": "30 tablets",
-    "mal": "MAL19096069NC",
-    "tags": [
-      "Nerve Health"
     ]
   },
   {
