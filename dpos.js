@@ -38,6 +38,7 @@
     selectedReviewTopic: null,
     availableTopics: [],
     userScore: null,
+    topicCompletions: {},
     demoMode: false,
     rolePlayLang: (function() {
       try {
@@ -519,6 +520,156 @@
     weekObj.customerArchetype = arch;
   }
 
+  // ─── PER-TOPIC QUIZ & ROLE-PLAY COMPLETION TRACKING ────────────────────────
+  const TOPIC_COMPLETION_STORAGE_KEY = 'pmg_dpos_topic_completions_v2';
+
+  function parseOptionalScore(val) {
+    if (val === null || val === undefined || val === '') return null;
+    if (typeof val === 'string' && val.trim() === '') return null;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function normalizeTopicKey(topicTitle) {
+    return String(topicTitle || '').trim().toLowerCase();
+  }
+
+  function getCurrentUsernameKey() {
+    const u = (typeof currentUser !== 'undefined' && currentUser && (currentUser.username || currentUser.name)) || 'guest';
+    return String(u).trim().toLowerCase();
+  }
+
+  function getStorageRecordKey(topicTitle) {
+    return `${getCurrentUsernameKey()}::${normalizeTopicKey(topicTitle)}`;
+  }
+
+  function computeTopicCompletionStatus(quizScoreRaw, rolePlayScoreRaw) {
+    const quizScore = parseOptionalScore(quizScoreRaw);
+    const rolePlayScore = parseOptionalScore(rolePlayScoreRaw);
+    const quizDone = quizScore !== null;
+    const rolePlayDone = rolePlayScore !== null;
+    const completedCount = (quizDone ? 1 : 0) + (rolePlayDone ? 1 : 0);
+    let completionState = 'none';
+    if (quizDone && rolePlayDone) completionState = 'both';
+    else if (quizDone) completionState = 'quiz_only';
+    else if (rolePlayDone) completionState = 'roleplay_only';
+    return {
+      quizScore: quizScore,
+      rolePlayScore: rolePlayScore,
+      quizDone: quizDone,
+      rolePlayDone: rolePlayDone,
+      completedCount: completedCount,
+      totalParts: 2,
+      state: completionState
+    };
+  }
+
+  function readLocalTopicCompletion(topicTitle) {
+    if (!topicTitle || typeof localStorage === 'undefined') return null;
+    try {
+      const store = JSON.parse(localStorage.getItem(TOPIC_COMPLETION_STORAGE_KEY) || '{}');
+      const rec = store[getStorageRecordKey(topicTitle)];
+      if (rec) {
+        return {
+          quizScore: parseOptionalScore(rec.quizScore),
+          rolePlayScore: parseOptionalScore(rec.rolePlayScore)
+        };
+      }
+      if (state.demoMode) {
+        const legacy = JSON.parse(localStorage.getItem('pmg_dpos_scores') || '{}');
+        const legacyRec = legacy[topicTitle];
+        if (legacyRec) {
+          return {
+            quizScore: parseOptionalScore(legacyRec.quizScore),
+            rolePlayScore: parseOptionalScore(legacyRec.rolePlayScore)
+          };
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function writeLocalTopicCompletion(topicTitle, quizScore, rolePlayScore) {
+    if (!topicTitle || typeof localStorage === 'undefined') return;
+    try {
+      const store = JSON.parse(localStorage.getItem(TOPIC_COMPLETION_STORAGE_KEY) || '{}');
+      const key = getStorageRecordKey(topicTitle);
+      const q = parseOptionalScore(quizScore);
+      const rp = parseOptionalScore(rolePlayScore);
+      if (q === null && rp === null) {
+        delete store[key];
+      } else {
+        store[key] = {
+          topic: topicTitle,
+          quizScore: q,
+          rolePlayScore: rp,
+          updatedAt: new Date().toISOString()
+        };
+      }
+      localStorage.setItem(TOPIC_COMPLETION_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function setTopicCompletionExact(topicTitle, quizScoreRaw, rolePlayScoreRaw) {
+    const tKey = normalizeTopicKey(topicTitle);
+    if (!tKey) return computeTopicCompletionStatus(null, null);
+    const q = parseOptionalScore(quizScoreRaw);
+    const rp = parseOptionalScore(rolePlayScoreRaw);
+    state.topicCompletions[tKey] = { quizScore: q, rolePlayScore: rp };
+    writeLocalTopicCompletion(topicTitle, q, rp);
+
+    if (state.weeklyTopic && normalizeTopicKey(state.weeklyTopic.topic) === tKey) {
+      if (q === null && rp === null) {
+        state.userScore = null;
+      } else {
+        state.userScore = Object.assign({}, state.userScore || {}, {
+          topicTitle: state.weeklyTopic.topic,
+          quizScore: q,
+          rolePlayScore: rp,
+          status: (q !== null && rp !== null) ? 'Completed' : 'In Progress'
+        });
+      }
+      if (state.topicMode === 'weekly') {
+        state.quizScore = q;
+      }
+    }
+    return computeTopicCompletionStatus(q, rp);
+  }
+
+  function recordTopicCompletion(topicTitle, patch) {
+    const tKey = normalizeTopicKey(topicTitle);
+    if (!tKey) return computeTopicCompletionStatus(null, null);
+    const existing = state.topicCompletions[tKey] || readLocalTopicCompletion(topicTitle) || { quizScore: null, rolePlayScore: null };
+    const nextQuiz = (patch && patch.quizScore !== undefined && parseOptionalScore(patch.quizScore) !== null)
+      ? parseOptionalScore(patch.quizScore)
+      : parseOptionalScore(existing.quizScore);
+    const nextRolePlay = (patch && patch.rolePlayScore !== undefined && parseOptionalScore(patch.rolePlayScore) !== null)
+      ? parseOptionalScore(patch.rolePlayScore)
+      : parseOptionalScore(existing.rolePlayScore);
+    return setTopicCompletionExact(topicTitle, nextQuiz, nextRolePlay);
+  }
+
+  function getTopicCompletion(topicTitle) {
+    const targetTitle = topicTitle || (state.currentWeek && state.currentWeek.topic) || '';
+    const tKey = normalizeTopicKey(targetTitle);
+    if (!tKey) return computeTopicCompletionStatus(null, null);
+
+    let entry = state.topicCompletions[tKey];
+    if (!entry) {
+      const localRec = readLocalTopicCompletion(targetTitle);
+      if (localRec) {
+        entry = localRec;
+        state.topicCompletions[tKey] = localRec;
+      } else if (state.userScore && state.weeklyTopic && normalizeTopicKey(state.weeklyTopic.topic) === tKey) {
+        entry = {
+          quizScore: parseOptionalScore(state.userScore.quizScore),
+          rolePlayScore: parseOptionalScore(state.userScore.rolePlayScore)
+        };
+      }
+    }
+    return computeTopicCompletionStatus(entry ? entry.quizScore : null, entry ? entry.rolePlayScore : null);
+  }
+
   function setTopicMode(mode) {
     if (mode === state.topicMode) return;
     state.topicMode = mode;
@@ -531,7 +682,7 @@
       state.quizIndex = 0;
       state.quizUserAnswers = [];
       state.quizAnswered = false;
-      state.quizScore = state.userScore ? state.userScore.quizScore : null;
+      state.quizScore = getTopicCompletion(state.currentWeek.topic).quizScore;
       state.rolePlayTurns = [];
       state.evaluation = null;
     } else {
@@ -545,7 +696,7 @@
       state.quizIndex = 0;
       state.quizUserAnswers = [];
       state.quizAnswered = false;
-      state.quizScore = null;
+      state.quizScore = getTopicCompletion(state.currentWeek.topic).quizScore;
       state.rolePlayTurns = [];
       state.evaluation = null;
     }
@@ -566,7 +717,7 @@
     state.quizIndex = 0;
     state.quizUserAnswers = [];
     state.quizAnswered = false;
-    state.quizScore = null;
+    state.quizScore = getTopicCompletion(newCase.topic).quizScore;
     state.rolePlayTurns = [];
     state.evaluation = null;
 
@@ -1193,8 +1344,19 @@
         ensureWeeklyArchetype(state.weeklyTopic);
         state.currentWeek = state.topicMode === 'random' && state.randomTopic ? state.randomTopic : state.weeklyTopic;
         state.canReview = !!res.canReview && isMgr;
-        state.userScore = res.mine || null;
         state.demoMode = false;
+        setTopicCompletionExact(
+          res.week.topic,
+          res.mine ? res.mine.quizScore : null,
+          res.mine ? res.mine.rolePlayScore : null
+        );
+        if (res.mine && state.userScore) {
+          state.userScore.timestamp = res.mine.timestamp;
+          state.userScore.staffName = res.mine.staffName;
+          state.userScore.role = res.mine.role;
+          state.userScore.languageUsed = res.mine.languageUsed;
+          state.userScore.speakingConfidenceRating = res.mine.speakingConfidenceRating;
+        }
 
         // Check if a new DPOS week has been introduced and dispatch push notification
         const weekTopicTitle = (res.week && (res.week.topicTitle || res.week.weekTitle || res.week.topic)) || '';
@@ -1256,10 +1418,12 @@
       }
       ensureWeeklyArchetype(state.weeklyTopic);
       state.currentWeek = state.topicMode === 'random' && state.randomTopic ? state.randomTopic : state.weeklyTopic;
-      try {
-        const savedScores = JSON.parse(localStorage.getItem('pmg_dpos_scores') || '{}');
-        state.userScore = savedScores[state.currentWeek.topic] || null;
-      } catch (err) {}
+      const localRec = readLocalTopicCompletion(state.weeklyTopic.topic);
+      setTopicCompletionExact(
+        state.weeklyTopic.topic,
+        localRec ? localRec.quizScore : null,
+        localRec ? localRec.rolePlayScore : null
+      );
       state.canReview = isMgr;
     }
 
@@ -1279,26 +1443,18 @@
     state.quizIndex = 0;
     state.quizUserAnswers = [];
     state.quizAnswered = false;
-    state.quizScore = state.userScore ? state.userScore.quizScore : null;
+    state.quizScore = getTopicCompletion(state.currentWeek.topic).quizScore;
 
     renderAcademy();
   }
 
   // ─── RENDER MAIN ACADEMY SHELL ─────────────────────────────────────────────
-  function renderAcademy() {
-    const root = document.getElementById("academyRoot");
-    if (!root) return;
-
-    // Strict security check: if not a reviewer, never show review tab or content
+  function buildAcademyHeaderHtml() {
     const isMgr = (typeof isManagementOrPharmacist === 'function') ? isManagementOrPharmacist(currentUser) : false;
-    if (!state.canReview || !isMgr) {
-      state.canReview = false;
-      if (state.currentTab === 'review') {
-        state.currentTab = 'spotlight';
-      }
-    }
+    const rawTopicTitle = state.currentWeek ? state.currentWeek.topic : "Clinical Mastery";
+    const comp = getTopicCompletion(rawTopicTitle);
 
-    let topicTitle = state.currentWeek ? state.currentWeek.topic : "Clinical Mastery";
+    let topicTitle = rawTopicTitle;
     if (state.topicMode === 'random') {
       if (state.evaluation) {
         topicTitle = `🎭 Unmasked: ${state.currentWeek ? state.currentWeek.topic : 'Mystery Case'}`;
@@ -1318,11 +1474,63 @@
         📊 Review
       </button>` : '';
 
-    const statusBadge = state.userScore && state.userScore.status === 'Completed'
-      ? `<span style="background:#dcfce7; color:#166534; font-size:0.7rem; font-weight:800; padding:3px 8px; border-radius:6px;">✅ Completed</span>`
-      : `<span style="background:#f1f5f9; color:#475569; font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:6px;">In Progress</span>`;
+    let statusBadge = '';
+    if (state.topicMode === 'weekly') {
+      if (comp.state === 'both') {
+        statusBadge = `<span class="dpos-hero-status-pill pill-both">✅ Both Done (2/2)</span>`;
+      } else if (comp.state === 'quiz_only') {
+        statusBadge = `<span class="dpos-hero-status-pill pill-partial">🟡 1/2 • Role-Play Left</span>`;
+      } else if (comp.state === 'roleplay_only') {
+        statusBadge = `<span class="dpos-hero-status-pill pill-partial">🟡 1/2 • Quiz Left</span>`;
+      } else {
+        statusBadge = `<span class="dpos-hero-status-pill pill-none">⏳ 0/2 Not Started</span>`;
+      }
+    } else {
+      statusBadge = comp.rolePlayDone
+        ? `<span class="dpos-hero-status-pill pill-both">✅ Done (${comp.rolePlayScore}/100)</span>`
+        : `<span class="dpos-hero-status-pill pill-none">🎲 Practice Mode</span>`;
+    }
 
-    root.innerHTML = `
+    const completionStripHtml = state.topicMode === 'weekly' ? `
+      <div class="dpos-completion-wrapper">
+        <div class="dpos-completion-header">
+          <span>📋 My Topic Completion Checklist</span>
+          <span class="dpos-completion-counter ${comp.state === 'both' ? 'counter-both' : (comp.completedCount === 1 ? 'counter-partial' : 'counter-none')}">
+            ${comp.completedCount} / 2 Completed
+          </span>
+        </div>
+        <div class="dpos-completion-strip">
+          <button type="button" class="dpos-comp-item ${comp.quizDone ? 'comp-done' : 'comp-pending'} ${state.currentTab === 'quiz' ? 'comp-current' : ''}" onclick="window.DPOS.setTab('quiz')">
+            <div class="dpos-comp-top">
+              <span class="dpos-comp-title">📝 Clinical Quiz</span>
+              <span class="dpos-comp-badge ${comp.quizDone ? 'badge-done' : 'badge-pending'}">
+                ${comp.quizDone ? `✅ ${comp.quizScore}/10` : '⏳ Pending'}
+              </span>
+            </div>
+            <div class="dpos-comp-sub">
+              ${comp.quizDone
+                ? (comp.quizScore >= 7 ? 'Completed • Tap to review or retake' : 'Completed • Below 7/10 (retake optional)')
+                : 'Not done yet • Tap to start quiz'}
+            </div>
+          </button>
+
+          <button type="button" class="dpos-comp-item ${comp.rolePlayDone ? 'comp-done' : 'comp-pending'} ${state.currentTab === 'roleplay' ? 'comp-current' : ''}" onclick="window.DPOS.setTab('roleplay')">
+            <div class="dpos-comp-top">
+              <span class="dpos-comp-title">🎙️ DPOS Role-Play</span>
+              <span class="dpos-comp-badge ${comp.rolePlayDone ? 'badge-done' : 'badge-pending'}">
+                ${comp.rolePlayDone ? `✅ ${comp.rolePlayScore}/100` : '⏳ Pending'}
+              </span>
+            </div>
+            <div class="dpos-comp-sub">
+              ${comp.rolePlayDone
+                ? (comp.rolePlayScore >= 70 ? 'Completed • Tap to practice again' : 'Completed • Below 70/100 (retry optional)')
+                : 'Not done yet • Tap to start role-play'}
+            </div>
+          </button>
+        </div>
+      </div>` : '';
+
+    return `
       ${demoBanner}
       <!-- TOPIC SELECTOR TOGGLE (WEEKLY SPOTLIGHT VS RANDOM CASE CHALLENGE) -->
       <div style="display:flex; justify-content:center; margin-bottom:14px;">
@@ -1345,7 +1553,7 @@
             </div>
             <h2 style="margin:4px 0 6px 0; font-size:1.15rem; color:#0f172a; font-weight:800; line-height:1.3;">${escapeHtml(topicTitle)}</h2>
           </div>
-          <div>${statusBadge}</div>
+          <div style="flex-shrink:0;">${statusBadge}</div>
         </div>
 
         ${(state.currentWeek && state.currentWeek.isEmergencyRedFlag && (state.topicMode !== 'random' || state.evaluation)) ? `
@@ -1359,6 +1567,8 @@
             : 'A mystery walk-in customer has arrived with an undisclosed health condition. Greet them, investigate their symptoms from scratch, navigate their personality and objections, and deliver the DPOS frontline protocol.'}
         </div>
 
+        ${completionStripHtml}
+
         ${(isMgr && state.topicMode === 'weekly') ? `
           <!-- MANAGER TEAM SPRINT TRACKER (HERO LEVEL VISIBILITY) -->
           <div style="margin-top:12px; background:linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border:1.5px solid #a7f3d0; border-radius:10px; padding:12px 14px; box-shadow:0 2px 4px rgba(0,0,0,0.03);">
@@ -1367,7 +1577,7 @@
                 <div style="font-size:0.68rem; font-weight:800; color:#0f766e; text-transform:uppercase; letter-spacing:0.5px;">👑 Pharmacist / Area Manager Team Tracker</div>
                 <div style="font-size:0.86rem; font-weight:800; color:#0f172a; margin-top:3px;" id="dposTeamSprintSummary">
                   ${state.reviewRoster && state.reviewRoster.length > 0 
-                    ? (`📝 Quiz Done: ${state.reviewRoster.filter(r => r.quizScore !== null).length}/${state.reviewRoster.length} • 🎙️ Role-Play Certified: ${state.reviewRoster.filter(r => r.rolePlayScore !== null && r.rolePlayScore >= 70).length}/${state.reviewRoster.length}`)
+                    ? (`📝 Quiz Done: ${state.reviewRoster.filter(r => parseOptionalScore(r.quizScore) !== null).length}/${state.reviewRoster.length} • 🎙️ Role-Play Done: ${state.reviewRoster.filter(r => parseOptionalScore(r.rolePlayScore) !== null).length}/${state.reviewRoster.length}`)
                     : 'Loading team sprint status...'}
                 </div>
               </div>
@@ -1410,20 +1620,44 @@
           <button class="dpos-subtab ${state.currentTab === 'spotlight' ? 'active' : ''}" onclick="window.DPOS.setTab('spotlight')">
             📖 Spotlight
           </button>
-          <button class="dpos-subtab ${state.currentTab === 'quiz' ? 'active' : ''}" onclick="window.DPOS.setTab('quiz')">
-            📝 Quiz ${state.quizScore !== null ? `(${state.quizScore}/10)` : ''}
+          <button class="dpos-subtab ${state.currentTab === 'quiz' ? 'active' : ''} ${comp.quizDone ? 'subtab-done' : ''}" onclick="window.DPOS.setTab('quiz')">
+            📝 Quiz ${comp.quizDone ? `<span class="dpos-tab-pill tab-pill-done">✅ ${comp.quizScore}/10</span>` : `<span class="dpos-tab-pill tab-pill-pending">⏳</span>`}
           </button>
-          <button class="dpos-subtab ${state.currentTab === 'roleplay' ? 'active' : ''}" onclick="window.DPOS.setTab('roleplay')">
-            🎙️ Role-Play
+          <button class="dpos-subtab ${state.currentTab === 'roleplay' ? 'active' : ''} ${comp.rolePlayDone ? 'subtab-done' : ''}" onclick="window.DPOS.setTab('roleplay')">
+            🎙️ Role-Play ${comp.rolePlayDone ? `<span class="dpos-tab-pill tab-pill-done">✅ ${comp.rolePlayScore}/100</span>` : `<span class="dpos-tab-pill tab-pill-pending">⏳</span>`}
           </button>
         ` : `
           <button class="dpos-subtab active" onclick="window.DPOS.setTab('roleplay')">
-            🎙️ Mystery Consultation (Blind Mode)
+            🎙️ Mystery Consultation ${comp.rolePlayDone ? `<span class="dpos-tab-pill tab-pill-done">✅ ${comp.rolePlayScore}/100</span>` : '(Blind Mode)'}
           </button>
         `}
         ${reviewTabHtml}
       </div>
+    `;
+  }
 
+  function refreshAcademyHeader() {
+    const headerEl = document.getElementById("dposAcademyHeader");
+    if (headerEl) {
+      headerEl.innerHTML = buildAcademyHeaderHtml();
+    }
+  }
+
+  function renderAcademy() {
+    const root = document.getElementById("academyRoot");
+    if (!root) return;
+
+    // Strict security check: if not a reviewer, never show review tab or content
+    const isMgr = (typeof isManagementOrPharmacist === 'function') ? isManagementOrPharmacist(currentUser) : false;
+    if (!state.canReview || !isMgr) {
+      state.canReview = false;
+      if (state.currentTab === 'review') {
+        state.currentTab = 'spotlight';
+      }
+    }
+
+    root.innerHTML = `
+      <div id="dposAcademyHeader">${buildAcademyHeaderHtml()}</div>
       <!-- CONTENT CONTAINER -->
       <div id="dposContentContainer" style="margin-top:14px;"></div>
     `;
@@ -1459,6 +1693,45 @@
     const w = state.currentWeek || {};
     const summaryHtml = renderMarkdown(w.summaryMd || "");
     const skus = escapeHtml(w.skus || "");
+    const comp = getTopicCompletion(w.topic);
+
+    let ctaHtml = '';
+    if (comp.state === 'both') {
+      ctaHtml = `
+        <div class="dpos-done-banner" style="justify-content:center; flex-direction:column; text-align:center; gap:8px;">
+          <div style="font-weight:800; color:#166534; font-size:0.88rem;">
+            🎉 Topic Fully Completed! Quiz ✅ ${comp.quizScore}/10 &nbsp;•&nbsp; Role-Play ✅ ${comp.rolePlayScore}/100
+          </div>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn" style="background:#ffffff; color:#0f766e; border:1px solid #99f6e4; padding:8px 14px; font-size:0.78rem; font-weight:800; width:auto; margin:0;" onclick="window.DPOS.setTab('quiz')">
+              📝 Review / Retake Quiz
+            </button>
+            <button type="button" class="btn" style="background:#0f766e; color:white; padding:8px 14px; font-size:0.78rem; font-weight:800; width:auto; margin:0;" onclick="window.DPOS.setTab('roleplay')">
+              🎙️ Practice Role-Play Again
+            </button>
+          </div>
+        </div>`;
+    } else if (comp.state === 'quiz_only') {
+      ctaHtml = `
+        <button class="btn btn-image" style="width:100%; max-width:420px; padding:12px 20px; font-size:0.88rem; background:linear-gradient(135deg, #0d9488 0%, #0f766e 100%);" onclick="window.DPOS.setTab('roleplay')">
+          ✅ Quiz Done (${comp.quizScore}/10) • Complete DPOS Role-Play Next 🎙️
+        </button>`;
+    } else if (comp.state === 'roleplay_only') {
+      ctaHtml = `
+        <button class="btn btn-image" style="width:100%; max-width:420px; padding:12px 20px; font-size:0.88rem;" onclick="window.DPOS.setTab('quiz')">
+          ✅ Role-Play Done (${comp.rolePlayScore}/100) • Complete Clinical Quiz Next 📝
+        </button>`;
+    } else {
+      ctaHtml = `
+        <button class="btn btn-image" style="width:100%; max-width:380px; padding:12px 20px; font-size:0.9rem;" onclick="window.DPOS.setTab('quiz')">
+          Step 1: Take the 10-Question Active-Recall Quiz ➡️
+        </button>
+        <div style="margin-top:8px;">
+          <button type="button" style="background:transparent; border:none; color:#0f766e; font-size:0.76rem; font-weight:700; cursor:pointer; text-decoration:underline;" onclick="window.DPOS.setTab('roleplay')">
+            Or jump straight to Step 2: Voice Role-Play 🎙️
+          </button>
+        </div>`;
+    }
 
     container.innerHTML = `
       <!-- DPOS PROTOCOL 4-STEP CARDS -->
@@ -1507,11 +1780,9 @@
         </div>
       </div>
 
-      <!-- CTA TO QUIZ -->
+      <!-- CONTEXTUAL CTA BASED ON COMPLETION STATUS -->
       <div style="margin-top:16px; text-align:center;">
-        <button class="btn btn-image" style="width:100%; max-width:380px; padding:12px 20px; font-size:0.9rem;" onclick="window.DPOS.setTab('quiz')">
-          Ready? Take the 10-Question Active-Recall Quiz ➡️
-        </button>
+        ${ctaHtml}
       </div>
     `;
   }
@@ -1721,7 +1992,26 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
       ? `场景 ${state.quizIndex + 1} / 共 ${total} 题` 
       : (lang === 'ms' ? `Senario ${state.quizIndex + 1} drpd ${total}` : `Scenario ${state.quizIndex + 1} of ${total}`);
 
+    const comp = getTopicCompletion(state.currentWeek && state.currentWeek.topic);
+    const quizDoneBannerHtml = (state.topicMode === 'weekly' && comp.quizDone) ? `
+      <div class="dpos-done-banner">
+        <div>
+          <div style="font-weight:800; color:#166534; font-size:0.8rem;">✅ Quiz Already Completed (${comp.quizScore}/10)</div>
+          <div style="font-size:0.7rem; color:#15803d; margin-top:2px;">
+            ${comp.rolePlayDone
+              ? `Both Quiz (✅ ${comp.quizScore}/10) & Role-Play (✅ ${comp.rolePlayScore}/100) are completed for this topic. Retake anytime.`
+              : `Quiz done! Only DPOS Role-Play is remaining for this topic.`}
+          </div>
+        </div>
+        ${!comp.rolePlayDone ? `
+          <button type="button" class="btn" style="background:#0f766e; color:white; padding:6px 12px; font-size:0.72rem; font-weight:800; width:auto; margin:0; white-space:nowrap;" onclick="window.DPOS.setTab('roleplay')">
+            🎙️ Go to Role-Play ➡️
+          </button>` : `
+          <span class="dpos-comp-badge badge-done" style="white-space:nowrap;">✅ 2/2 Done</span>`}
+      </div>` : '';
+
     container.innerHTML = `
+      ${quizDoneBannerHtml}
       <div class="dpos-card">
         <!-- HEADER WITH LANGUAGE TOGGLE TABS -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #e2e8f0;">
@@ -1783,11 +2073,13 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     const scoreOut10 = Math.round((correctCount / total) * 10);
     state.quizScore = scoreOut10;
 
-    // Save quiz score immediately
+    // Update topic completion state immediately & refresh header/tabs
+    const currentTopic = (state.currentWeek && state.currentWeek.topic) || "DPOS Training";
+    const comp = recordTopicCompletion(currentTopic, { quizScore: scoreOut10 });
+    refreshAcademyHeader();
+
+    // Save quiz score immediately to backend (preserving any existing role-play score)
     saveTeammateScore(scoreOut10, null, null, null);
-    if (!state.userScore) state.userScore = {};
-    state.userScore.quizScore = scoreOut10;
-    state.userScore.status = (state.userScore.rolePlayScore !== null && state.userScore.rolePlayScore !== undefined) ? 'Completed' : 'In Progress';
 
     const isPass = scoreOut10 >= 7;
     const lang = state.quizLang || 'en';
@@ -1800,7 +2092,9 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
       ? '建议继续复习本周临床焦点，在接待顾客前争取考取 7/10 分以上。'
       : (lang === 'ms' ? 'Teruskan mengulang kaji sorotan klinikal. Kami sarankan markah sekurang-kurangnya 7/10 sebelum sesi rundingan bersama pelanggan.' : 'Keep reviewing the clinical spotlight. We recommend scoring at least 7/10 before customer consultations.');
     const retakeText = lang === 'zh' ? '🔄 重新测验' : (lang === 'ms' ? '🔄 Ulang Kuiz' : '🔄 Retake Quiz');
-    const proceedText = lang === 'zh' ? '前往双向对练角色扮演 🎙️' : (lang === 'ms' ? 'Teruskan ke Latihan Suara 🎙️' : 'Proceed to Voice Role-Play 🎙️');
+    const proceedText = comp.rolePlayDone
+      ? (lang === 'zh' ? '再次练习角色扮演 🎙️' : (lang === 'ms' ? 'Latih Semula Role-Play 🎙️' : 'Practice Voice Role-Play Again 🎙️'))
+      : (lang === 'zh' ? '前往双向对练角色扮演 🎙️' : (lang === 'ms' ? 'Teruskan ke Latihan Suara 🎙️' : 'Proceed to Voice Role-Play 🎙️'));
 
     container.innerHTML = `
       <div class="dpos-card" style="text-align:center; padding:30px 20px;">
@@ -1818,15 +2112,28 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         <div style="font-size:2rem; font-weight:800; color:${isPass ? '#0d9488' : '#e11d48'}; margin-bottom:6px;">
           ${scoreOut10} / 10
         </div>
-        <div style="font-size:0.85rem; color:#475569; max-width:360px; margin:0 auto 16px auto; line-height:1.4;">
+        <div style="font-size:0.85rem; color:#475569; max-width:360px; margin:0 auto 14px auto; line-height:1.4;">
           ${isPass ? passMsg : failMsg}
         </div>
 
-        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-          <button class="btn" style="background:#f1f5f9; color:#334155; padding:10px 16px; font-size:0.82rem; font-weight:bold;" onclick="window.DPOS.retakeQuiz()">
+        <!-- TOPIC COMPLETION PROGRESS SUMMARY -->
+        <div class="dpos-result-progress-box ${comp.state === 'both' ? 'progress-both' : 'progress-partial'}">
+          <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; margin-bottom:6px; color:${comp.state === 'both' ? '#166534' : '#92400e'};">
+            ${comp.state === 'both' ? '🎉 Topic Fully Completed (2/2)' : '📋 Topic Progress (1/2 Completed)'}
+          </div>
+          <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <span class="dpos-comp-badge badge-done">📝 Quiz: ✅ ${comp.quizScore}/10</span>
+            <span class="dpos-comp-badge ${comp.rolePlayDone ? 'badge-done' : 'badge-pending'}">
+              🎙️ Role-Play: ${comp.rolePlayDone ? `✅ ${comp.rolePlayScore}/100` : '⏳ Pending'}
+            </span>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:14px;">
+          <button class="btn" style="background:#f1f5f9; color:#334155; padding:10px 16px; font-size:0.82rem; font-weight:bold; width:auto; margin:0;" onclick="window.DPOS.retakeQuiz()">
             ${retakeText}
           </button>
-          <button class="btn btn-image" style="padding:10px 20px; font-size:0.82rem; font-weight:bold;" onclick="window.DPOS.setTab('roleplay')">
+          <button class="btn btn-image" style="padding:10px 20px; font-size:0.82rem; font-weight:bold; width:auto; margin:0;" onclick="window.DPOS.setTab('roleplay')">
             ${proceedText}
           </button>
         </div>
@@ -2170,8 +2477,31 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             </div>
           </div>
 
-          <div style="text-align:right; margin-top:14px;">
-            <button class="btn" style="background:#0d9488; color:white; padding:8px 16px; font-size:0.8rem; font-weight:bold;" onclick="window.DPOS.resetRolePlay()">
+          ${!isRandomMode ? (function() {
+            const rpComp = getTopicCompletion(state.currentWeek && state.currentWeek.topic);
+            return `
+              <div class="dpos-result-progress-box ${rpComp.state === 'both' ? 'progress-both' : 'progress-partial'}" style="margin-top:12px;">
+                <div style="font-size:0.72rem; font-weight:800; text-transform:uppercase; margin-bottom:6px; color:${rpComp.state === 'both' ? '#166534' : '#92400e'};">
+                  ${rpComp.state === 'both' ? '🎉 Topic Fully Completed (2/2)' : '📋 Topic Progress (1/2 Completed)'}
+                </div>
+                <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                  <span class="dpos-comp-badge ${rpComp.quizDone ? 'badge-done' : 'badge-pending'}">
+                    📝 Quiz: ${rpComp.quizDone ? `✅ ${rpComp.quizScore}/10` : '⏳ Pending'}
+                  </span>
+                  <span class="dpos-comp-badge badge-done">
+                    🎙️ Role-Play: ✅ ${rpComp.rolePlayDone ? rpComp.rolePlayScore : (ev.totalScore ?? 0)}/100
+                  </span>
+                </div>
+              </div>
+            `;
+          })() : ''}
+
+          <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:14px;">
+            ${(!isRandomMode && !getTopicCompletion(state.currentWeek && state.currentWeek.topic).quizDone) ? `
+              <button class="btn btn-image" style="padding:8px 16px; font-size:0.8rem; font-weight:bold; width:auto; margin:0;" onclick="window.DPOS.setTab('quiz')">
+                📝 Complete Clinical Quiz Next ➡️
+              </button>` : ''}
+            <button class="btn" style="background:#0d9488; color:white; padding:8px 16px; font-size:0.8rem; font-weight:bold; width:auto; margin:0;" onclick="window.DPOS.resetRolePlay()">
               🔄 Try Scenario Again
             </button>
           </div>
@@ -2179,7 +2509,26 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
       `;
     }
 
+    const rpTopicComp = getTopicCompletion(state.currentWeek && state.currentWeek.topic);
+    const rolePlayDoneBannerHtml = (state.topicMode === 'weekly' && rpTopicComp.rolePlayDone && !state.evaluation) ? `
+      <div class="dpos-done-banner">
+        <div>
+          <div style="font-weight:800; color:#166534; font-size:0.8rem;">✅ DPOS Role-Play Already Completed (${rpTopicComp.rolePlayScore}/100)</div>
+          <div style="font-size:0.7rem; color:#15803d; margin-top:2px;">
+            ${rpTopicComp.quizDone
+              ? `Both Quiz (✅ ${rpTopicComp.quizScore}/10) & Role-Play (✅ ${rpTopicComp.rolePlayScore}/100) are completed for this topic. Practice again anytime.`
+              : `Role-Play done! Only the Clinical Quiz is remaining for this topic.`}
+          </div>
+        </div>
+        ${!rpTopicComp.quizDone ? `
+          <button type="button" class="btn btn-image" style="padding:6px 12px; font-size:0.72rem; font-weight:800; width:auto; margin:0; white-space:nowrap;" onclick="window.DPOS.setTab('quiz')">
+            📝 Go to Quiz ➡️
+          </button>` : `
+          <span class="dpos-comp-badge badge-done" style="white-space:nowrap;">✅ 2/2 Done</span>`}
+      </div>` : '';
+
     container.innerHTML = `
+      ${rolePlayDoneBannerHtml}
       <!-- SCENARIO BRIEF / PA COMPULSORY TRAINING BANNER -->
       ${state.topicMode === 'random' ? `
       <div class="pa-training-guide-card">
@@ -2342,10 +2691,22 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
 
     state.selectedReviewTopic = reviewData.topicTitle;
     const rawRoster = reviewData.roster || [];
-    const roster = rawRoster.filter(r => !/daniela|janet|meylina|ting|kenix/i.test(r.name || '') && !/meylina|ting|kenix/i.test(r.username || ''));
+    const roster = rawRoster
+      .filter(r => !/daniela|janet|meylina|ting|kenix/i.test(r.name || '') && !/meylina|ting|kenix/i.test(r.username || ''))
+      .map(r => {
+        const comp = computeTopicCompletionStatus(r.quizScore, r.rolePlayScore);
+        return Object.assign({}, r, {
+          quizScore: comp.quizScore,
+          rolePlayScore: comp.rolePlayScore,
+          completion: comp
+        });
+      });
     state.reviewRoster = roster;
     const totalCount = roster.length;
-    const completedCount = roster.filter(r => r.status === 'Completed').length;
+    const quizDoneCount = roster.filter(r => r.completion.quizDone).length;
+    const rolePlayDoneCount = roster.filter(r => r.completion.rolePlayDone).length;
+    const completedCount = roster.filter(r => r.completion.state === 'both').length;
+    const pendingRoster = roster.filter(r => r.completion.state !== 'both');
     const coachingCount = roster.filter(r => r.needsCoaching).length;
 
     const availableTopics = (reviewData.availableTopics && reviewData.availableTopics.length > 0) 
@@ -2355,20 +2716,34 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     const isHistorical = reviewData.activeTopic && (reviewData.topicTitle.toLowerCase() !== reviewData.activeTopic.toLowerCase());
 
     let rowsHtml = roster.map((r, idx) => {
-      const isComplete = r.status === 'Completed';
+      const comp = r.completion;
+      const isComplete = comp.state === 'both';
       const rowClass = r.needsCoaching ? (isComplete ? 'row-coaching-amber' : 'row-coaching-red') : '';
       
-      const qDisplay = r.quizScore !== null 
-        ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800;">${r.quizScore}/10 ✅</span>` 
+      const qDisplay = comp.quizDone 
+        ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800;">✅ ${comp.quizScore}/10</span>` 
         : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-weight:700;">Pending ⏳</span>`;
       
-      let rpDisplay = r.rolePlayScore !== null 
-        ? (r.rolePlayScore >= 70 
-            ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800;">${r.rolePlayScore}/100 🌟</span>`
-            : `<span style="background:#fef3c7; color:#854d0e; padding:2px 6px; border-radius:4px; font-weight:800;">${r.rolePlayScore}/100 ⚠️</span>`)
+      let rpDisplay = comp.rolePlayDone 
+        ? (comp.rolePlayScore >= 70 
+            ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800;">✅ ${comp.rolePlayScore}/100</span>`
+            : `<span style="background:#fef3c7; color:#854d0e; padding:2px 6px; border-radius:4px; font-weight:800;">✅ ${comp.rolePlayScore}/100 ⚠️</span>`)
         : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-weight:700;">Pending ⏳</span>`;
       if (r.transcript || r.coachingTip || r.breakdown) {
         rpDisplay += `<br><button type="button" class="btn" style="background:#f0fdf4; color:#0d9488; border:1px solid #99f6e4; padding:3px 8px; font-size:0.65rem; font-weight:700; border-radius:4px; margin-top:4px; cursor:pointer;" onclick="window.DPOS.openReviewTranscript(${idx})">📄 View Dialogue Transcript</button>`;
+      }
+
+      let statusLabel = '⏳ Pending (0/2)';
+      let statusCls = 'status-pending';
+      if (comp.state === 'both') {
+        statusLabel = '✅ Both (2/2)';
+        statusCls = 'status-done';
+      } else if (comp.state === 'quiz_only') {
+        statusLabel = '📝 Quiz Only (1/2)';
+        statusCls = 'status-partial';
+      } else if (comp.state === 'roleplay_only') {
+        statusLabel = '🎙️ Role-Play Only (1/2)';
+        statusCls = 'status-partial';
       }
       
       return `
@@ -2383,8 +2758,8 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           <td>${escapeHtml(r.confidence)}</td>
           <td><b>RM ${(r.weeklyHb || 0).toLocaleString()}</b><br><span style="font-size:0.65rem; color:#64748b;">${r.weeklyHbPct || '0.0'}% HB</span></td>
           <td>
-            <span class="dpos-status-badge ${isComplete ? 'status-done' : 'status-pending'}">
-              ${escapeHtml(r.status)}
+            <span class="dpos-status-badge ${statusCls}">
+              ${statusLabel}
             </span>
           </td>
         </tr>
@@ -2413,30 +2788,40 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           </select>
         </div>
 
-        <!-- DPOS WEEKLY ROLEPLAY COMPLETION & PENDING REMINDER CARD -->
+        <!-- DPOS WEEKLY COMPLETION & PENDING REMINDER CARD -->
         <div style="background:#fdf2f8; border:1.5px solid #fbcfe8; border-radius:10px; padding:12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
             <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-              <div style="font-weight:800; color:#0369a1; font-size:0.86rem; display:flex; align-items:center; gap:6px;">
+              <div style="font-weight:800; color:#0369a1; font-size:0.84rem; display:flex; align-items:center; gap:5px;">
                 <span>📝 Quiz Done:</span>
                 <span style="background:#e0f2fe; color:#0284c7; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:800;">
-                  ${roster.filter(r => r.quizScore !== null).length} / ${totalCount} Passed
+                  ${quizDoneCount} / ${totalCount}
                 </span>
               </div>
-              <div style="font-weight:800; color:#9d174d; font-size:0.86rem; display:flex; align-items:center; gap:6px;">
-                <span>🎙️ Role-Play:</span>
+              <div style="font-weight:800; color:#9d174d; font-size:0.84rem; display:flex; align-items:center; gap:5px;">
+                <span>🎙️ Role-Play Done:</span>
                 <span style="background:#fce7f3; color:#be185d; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:800;">
-                  ${completedCount} Completed / ${roster.filter(r => r.status !== 'Completed').length} Pending
+                  ${rolePlayDoneCount} / ${totalCount}
+                </span>
+              </div>
+              <div style="font-weight:800; color:#166534; font-size:0.84rem; display:flex; align-items:center; gap:5px;">
+                <span>✅ Both Done:</span>
+                <span style="background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:10px; font-size:0.72rem; font-weight:800;">
+                  ${completedCount} / ${totalCount}
                 </span>
               </div>
             </div>
             <div style="font-size:0.72rem; color:#831843; margin-top:6px;">
-              ${roster.filter(r => r.status !== 'Completed').length > 0 ? ('⏳ Pending Role-Play: ' + roster.filter(r => r.status !== 'Completed').map(p => '<b>' + escapeHtml(p.name) + '</b>' + (p.quizScore !== null ? ' (Quiz: ' + p.quizScore + '/10 ✅)' : '')).join(', ')) : '🎉 All teammates have completed this week!'}
+              ${pendingRoster.length > 0 ? ('⏳ Incomplete: ' + pendingRoster.map(p => {
+                if (p.completion.state === 'quiz_only') return '<b>' + escapeHtml(p.name) + '</b> (Quiz ✅ ' + p.completion.quizScore + '/10 • Role-Play ⏳)';
+                if (p.completion.state === 'roleplay_only') return '<b>' + escapeHtml(p.name) + '</b> (Role-Play ✅ ' + p.completion.rolePlayScore + '/100 • Quiz ⏳)';
+                return '<b>' + escapeHtml(p.name) + '</b> (Both ⏳)';
+              }).join(', ')) : '🎉 All teammates have completed both Quiz & Role-Play this week!'}
             </div>
           </div>
-          ${roster.filter(r => r.status !== 'Completed').length > 0 ? `
-            <button type="button" class="btn" style="background:#be185d; color:white; padding:8px 14px; font-size:0.78rem; font-weight:800; margin:0; display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="window.sendDposPendingReminderPush()">
-              🔔 Send Push Alert to Pending (${roster.filter(r => r.status !== 'Completed').length})
+          ${pendingRoster.length > 0 ? `
+            <button type="button" class="btn" style="background:#be185d; color:white; padding:8px 14px; font-size:0.78rem; font-weight:800; margin:0; display:flex; align-items:center; gap:6px; cursor:pointer; width:auto;" onclick="window.sendDposPendingReminderPush()">
+              🔔 Send Push Alert to Pending (${pendingRoster.length})
             </button>
           ` : ''}
         </div>
@@ -2449,7 +2834,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           </div>
           <div style="display:flex; gap:6px;">
             <span style="background:#dcfce7; color:#166534; font-size:0.7rem; font-weight:800; padding:4px 8px; border-radius:6px;">
-              ${completedCount}/${totalCount} Completed
+              ${completedCount}/${totalCount} Both Done
             </span>
             ${coachingCount > 0 ? `
               <span style="background:#fee2e2; color:#991b1b; font-size:0.7rem; font-weight:800; padding:4px 8px; border-radius:6px;">
@@ -3891,14 +4276,19 @@ Output strictly in JSON:
         coachingTip: richCoachingTip || parsed.coachingTip || "Sila pastikan triage simptom, terangkan suplemen House Brand, dan ingatkan program Senior Care Plus 28hb."
       };
 
-      // Save role-play score to sheet / backend
-      saveTeammateScore(state.quizScore, totalScore, languages, confRating, transcript, richCoachingTip, breakdownJsonPayload);
+      // Immediately update local topic completion state so UI reflects Role-Play tick + score
+      const currentTopic = (state.currentWeek && state.currentWeek.topic) || "DPOS Training";
+      const updatedComp = recordTopicCompletion(currentTopic, { rolePlayScore: totalScore });
+
+      // Save role-play score to sheet / backend (strictly preserving numeric or null quizScore)
+      saveTeammateScore(updatedComp.quizScore, totalScore, languages, confRating, transcript, richCoachingTip, breakdownJsonPayload);
 
     } catch (e) {
       console.error("Evaluation error:", e);
       alert("⚠️ Evaluation failed: Could not connect to AI evaluator (" + (e.message || "network error") + "). Please click the Evaluate button again.");
     } finally {
       state.isEvaluating = false;
+      refreshAcademyHeader();
       renderRolePlay(document.getElementById("dposContentContainer"));
     }
   }
@@ -3920,6 +4310,7 @@ Output strictly in JSON:
       ensureWeeklyArchetype(state.currentWeek || state.weeklyTopic);
     }
     if (window.speechSynthesis) window.speechSynthesis.cancel();
+    refreshAcademyHeader();
     renderRolePlay(document.getElementById("dposContentContainer"));
   }
 
@@ -3930,13 +4321,20 @@ Output strictly in JSON:
     const name = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '';
     const role = (typeof currentUser !== 'undefined' && currentUser && currentUser.role) || 'Staff';
 
+    const cleanQuiz = parseOptionalScore(quizScore);
+    const cleanRolePlay = parseOptionalScore(rolePlayScore);
+    const mergedComp = recordTopicCompletion(topic, {
+      quizScore: cleanQuiz,
+      rolePlayScore: cleanRolePlay
+    });
+
     const payload = {
       username: u,
       staffName: name,
       role: role,
       topicTitle: topic,
-      quizScore: quizScore,
-      rolePlayScore: rolePlayScore,
+      quizScore: cleanQuiz,
+      rolePlayScore: cleanRolePlay,
       languageUsed: lang,
       speakingConfidenceRating: conf,
       transcript: transcriptText || '',
@@ -3945,15 +4343,22 @@ Output strictly in JSON:
     };
 
     try {
-      await dposApi('dposSaveScore', payload);
+      const res = await dposApi('dposSaveScore', payload);
+      if (res && res.success && res.saved) {
+        recordTopicCompletion(topic, {
+          quizScore: res.saved.quizScore,
+          rolePlayScore: res.saved.rolePlayScore
+        });
+        refreshAcademyHeader();
+      }
     } catch (e) {
       console.warn("Failed to persist score to Google Sheet, caching locally:", e);
       try {
         const saved = JSON.parse(localStorage.getItem('pmg_dpos_scores') || '{}');
         saved[topic] = {
-          quizScore: quizScore,
-          rolePlayScore: rolePlayScore,
-          status: (quizScore !== null && rolePlayScore !== null) ? 'Completed' : 'In Progress'
+          quizScore: mergedComp.quizScore,
+          rolePlayScore: mergedComp.rolePlayScore,
+          status: mergedComp.state === 'both' ? 'Completed' : 'In Progress'
         };
         localStorage.setItem('pmg_dpos_scores', JSON.stringify(saved));
       } catch (err) {}
@@ -4005,7 +4410,6 @@ Output strictly in JSON:
     state.quizAnswered = false;
     state.quizSelectedOption = null;
     state.quizUserAnswers = [];
-    state.quizScore = null;
     renderQuiz(document.getElementById("dposContentContainer"));
   }
 
@@ -4016,6 +4420,7 @@ Output strictly in JSON:
     state.canReview = false;
     state.currentWeek = null;
     state.userScore = null;
+    state.topicCompletions = {};
     state.rolePlayTurns = [];
     state.evaluation = null;
     state.quizIndex = 0;
@@ -4060,7 +4465,7 @@ Output strictly in JSON:
         if (btn) btn.innerText = "🔄 Sync Live Scores";
         const sumEl = document.getElementById("dposTeamSprintSummary");
         if (sumEl && state.reviewRoster) {
-          sumEl.innerText = `📝 Quiz Done: ${state.reviewRoster.filter(r => r.quizScore !== null).length}/${state.reviewRoster.length} • 🎙️ Role-Play Certified: ${state.reviewRoster.filter(r => r.rolePlayScore !== null && r.rolePlayScore >= 70).length}/${state.reviewRoster.length}`;
+          sumEl.innerText = `📝 Quiz Done: ${state.reviewRoster.filter(r => parseOptionalScore(r.quizScore) !== null).length}/${state.reviewRoster.length} • 🎙️ Role-Play Done: ${state.reviewRoster.filter(r => parseOptionalScore(r.rolePlayScore) !== null).length}/${state.reviewRoster.length}`;
         }
       });
     },
@@ -4078,7 +4483,9 @@ Output strictly in JSON:
     pickVoice: pickVoice,
     computeBadge: computeBadge,
     computeConfidence: computeConfidence,
-    auditClinicalIntegrity: auditClinicalIntegrity
+    auditClinicalIntegrity: auditClinicalIntegrity,
+    parseOptionalScore: parseOptionalScore,
+    computeTopicCompletionStatus: computeTopicCompletionStatus
   };
 
   global.DPOS = DPOS;

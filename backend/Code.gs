@@ -778,16 +778,25 @@ function dposGetActiveWeek(username) {
       const rowStaff = String(scoreData[i][1] || '').trim().toLowerCase();
       const rowTopic = String(scoreData[i][3] || '').trim().toLowerCase();
       if ((rowStaff === uStaffLower || uStaffLower.includes(rowStaff) || rowStaff.includes(uStaffLower)) && rowTopic === topicLower) {
+        const rawQ = scoreData[i][4];
+        const rawRp = scoreData[i][5];
+        const normQ = (rawQ !== "" && rawQ !== null && rawQ !== undefined && !isNaN(Number(rawQ))) ? Number(rawQ) : null;
+        const normRp = (rawRp !== "" && rawRp !== null && rawRp !== undefined && !isNaN(Number(rawRp))) ? Number(rawRp) : null;
+        const computedStatus = (normQ !== null && normRp !== null)
+          ? 'Completed'
+          : ((normQ !== null || normRp !== null) ? 'In Progress' : 'Not Started');
         myScore = {
           timestamp: scoreData[i][0],
           staffName: scoreData[i][1],
           role: scoreData[i][2],
           topicTitle: scoreData[i][3],
-          quizScore: scoreData[i][4],
-          rolePlayScore: scoreData[i][5],
+          quizScore: normQ,
+          rolePlayScore: normRp,
+          quizCompleted: normQ !== null,
+          rolePlayCompleted: normRp !== null,
           languageUsed: scoreData[i][6],
           speakingConfidenceRating: scoreData[i][7],
-          status: scoreData[i][8] || 'Completed'
+          status: computedStatus
         };
         break;
       }
@@ -856,8 +865,8 @@ function dposSaveScore(req) {
     }
 
     const topicTitle = String(req.topicTitle || 'DPOS Training').trim();
-    const quizScore = req.quizScore !== undefined && req.quizScore !== null ? Number(req.quizScore) : null;
-    const rolePlayScore = req.rolePlayScore !== undefined && req.rolePlayScore !== null ? Number(req.rolePlayScore) : null;
+    const quizScore = (req.quizScore !== undefined && req.quizScore !== null && req.quizScore !== "" && !isNaN(Number(req.quizScore))) ? Number(req.quizScore) : null;
+    const rolePlayScore = (req.rolePlayScore !== undefined && req.rolePlayScore !== null && req.rolePlayScore !== "" && !isNaN(Number(req.rolePlayScore))) ? Number(req.rolePlayScore) : null;
     const languageUsed = String(req.languageUsed || '').trim();
     const confidenceRating = String(req.speakingConfidenceRating || '').trim();
     
@@ -888,8 +897,8 @@ function dposSaveScore(req) {
 
     if (foundRowIndex > 0) {
       const currentRow = scoreData[foundRowIndex - 1];
-      existingQuiz = (currentRow[4] !== "" && currentRow[4] !== null) ? Number(currentRow[4]) : null;
-      existingRolePlay = (currentRow[5] !== "" && currentRow[5] !== null) ? Number(currentRow[5]) : null;
+      existingQuiz = (currentRow[4] !== "" && currentRow[4] !== null && !isNaN(Number(currentRow[4]))) ? Number(currentRow[4]) : null;
+      existingRolePlay = (currentRow[5] !== "" && currentRow[5] !== null && !isNaN(Number(currentRow[5]))) ? Number(currentRow[5]) : null;
       existingLang = String(currentRow[6] || "");
       existingConf = String(currentRow[7] || "");
       existingTranscript = String(currentRow[9] || "");
@@ -937,6 +946,8 @@ function dposSaveScore(req) {
         topicTitle: topicTitle,
         quizScore: finalQuiz,
         rolePlayScore: finalRolePlay,
+        quizCompleted: finalQuiz !== null,
+        rolePlayCompleted: finalRolePlay !== null,
         languageUsed: finalLang,
         speakingConfidenceRating: finalConf,
         status: finalStatus
