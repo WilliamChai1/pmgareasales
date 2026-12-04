@@ -441,6 +441,164 @@
     };
   }
 
+  // ─── FY27 5 DIRECTOR FRONTLINE MANDATES (100-PT DETERMINISTIC VERIFIER) ────
+  function evaluateDirectorMandatesDeterministic(transcriptText, userTurns, aiMandates, isEmergency) {
+    const userWords = (userTurns || []).map(t => t.text || '').join(' ').toLowerCase();
+    const ai = aiMandates || {};
+
+    // 1. Warm Small Talk + Genuine Empathy + Family-Circle Questioning (0-20 pts)
+    const hasWarmEmpathy = /(aiyo|kesian|mesti\s*rasa\s*susah|jangan\s*risau|tak\s*selesa|harap\s*cepat\s*sembuh|sorry\s*to\s*hear|must\s*feel|uncomfortable|take\s*care|don't\s*worry|哎呀|难受|辛苦|别担心|早日康复|一定很不舒服)/i.test(userWords);
+    const hasFamilyCircle = /(ahli\s*keluarga|keluarga\s*lain|orang\s*rumah|di\s*rumah|anak|suami|isteri|mak|ayah|ibu|bapa|family\s*member|anyone\s*else\s*at\s*home|household|at\s*home|家里|家人|其他成员|孩子|父母|老婆|老公|家里人)/i.test(userWords);
+    let m1 = 6;
+    if (hasWarmEmpathy && hasFamilyCircle) m1 = 20;
+    else if (hasWarmEmpathy || hasFamilyCircle) m1 = 13;
+    if (typeof ai.empathy_family === 'number' && !isNaN(ai.empathy_family)) {
+      m1 = Math.max(hasWarmEmpathy && hasFamilyCircle ? 18 : 0, Math.min(20, Math.round(ai.empathy_family)));
+    }
+
+    // 2. Clinic-Standard 360° Treatment Plan (0-25 pts)
+    let m2 = 8;
+    if (isEmergency) {
+      const urgRef = /(hospital|kecemasan|doktor|999|emergency|klinik|立刻去医院|急诊)/i.test(userWords);
+      m2 = urgRef ? 25 : 0;
+    } else {
+      const hasOtcMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|退烧药|药水|药膏|药片)/i.test(userWords);
+      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|退热贴|药贴|体温计|测血压|验血糖|测体温)/i.test(userWords);
+      const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|免疫|益生菌|软骨|营养|奶粉|保健)/i.test(userWords);
+      const angles = (hasOtcMed ? 1 : 0) + (hasSupportDeviceOrPatch ? 1 : 0) + (hasRootCauseOrNutrition ? 1 : 0);
+      m2 = angles >= 3 ? 25 : (angles === 2 ? 18 : (angles === 1 ? 10 : 0));
+    }
+    if (typeof ai.clinic_360_plan === 'number' && !isNaN(ai.clinic_360_plan)) {
+      m2 = Math.min(25, Math.max(0, Math.round(ai.clinic_360_plan)));
+    }
+
+    // 3. Official DPOS 2 HB + 1 HM Formula (0-20 pts)
+    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|shieldmax|terrafast|terracool|citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|methylcobalamin|vtrox|pepticon)\b/gi;
+    const hbMatches = new Set((userWords.match(hbBrandRegex) || []).map(x => x.toLowerCase().replace(/\s+/g, ' ')));
+    const hasHmCue = /(high\s*margin|hm|thermometer|termometer|oximeter|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|药贴|喷雾|药膏|高利润)/i.test(userWords);
+    let m3 = 0;
+    if (isEmergency) {
+      m3 = 20;
+    } else if (hbMatches.size >= 2 && hasHmCue) {
+      m3 = 20;
+    } else if (hbMatches.size >= 2 || (hbMatches.size >= 1 && hasHmCue)) {
+      m3 = 15;
+    } else if (hbMatches.size === 1) {
+      m3 = 10;
+    }
+    if (typeof ai.dpos_2hb_1hm === 'number' && !isNaN(ai.dpos_2hb_1hm)) {
+      m3 = Math.min(20, Math.max(hbMatches.size >= 2 && hasHmCue ? 18 : 0, Math.round(ai.dpos_2hb_1hm)));
+    }
+
+    // 4. Respectful Pre-Prescription Consent, Soft Switch & Graceful Rejection (0-20 pts)
+    const hasPreExplain = /(untuk\s*apa|kegunaan|fungsi|sebelum\s*saya|ini\s*untuk|setuju|okay\s*ke|boleh\s*ke|is\s*for|before\s*i\s*pack|are\s*you\s*okay|would\s*you\s*like|这个是用来|功效|打包前|先跟您说明|可以吗|适合吗)/i.test(userWords);
+    const hasSoftSwitch = /(kalau\s*berminat|boleh\s*cuba|nak\s*tukar|pilihan|cadangkan|may\s*i\s*share|would\s*you\s*consider|option|gentle|有兴趣|可以考虑|推荐|换这款|试试看)/i.test(userWords);
+    const hasGracefulRejection = /(tak\s*apa|tidak\s*mengapa|datang\s*semula|bila-bila\s*masa|it's\s*okay|totally\s*okay|no\s*problem|come\s*back\s*anytime|没关系|不要紧|随时来|下次再来)/i.test(userWords);
+    const hasHardPush = /(mesti\s*beli|wajib\s*beli|kena\s*beli\s*sekarang|must\s*buy|have\s*to\s*buy|force|一定要买|必须买|不买不行)/i.test(userWords);
+    let m4 = 6;
+    if (hasPreExplain && (hasSoftSwitch || hasGracefulRejection)) m4 = 20;
+    else if (hasPreExplain || hasSoftSwitch || hasGracefulRejection) m4 = 14;
+    if (typeof ai.consent_soft_graceful === 'number' && !isNaN(ai.consent_soft_graceful)) {
+      m4 = Math.min(20, Math.max(hasPreExplain && hasGracefulRejection ? 18 : 0, Math.round(ai.consent_soft_graceful)));
+    }
+    if (hasHardPush) {
+      m4 = Math.max(0, m4 - 8);
+    }
+
+    // 5. Smart Cross-Category PWP & >RM 50 Public Medicare App Close (0-15 pts)
+    const hasHomeUsePwp = /(shampoo|syampu|personal\s*care|sabun|body\s*wash|toothpaste|home\s*use|daily\s*use|洗发水|沐浴露|牙膏|日用品|家居)/i.test(userWords);
+    const hasAnyPwp = /(pwp|purchase\s*with\s*purchase|promosi\s*kaunter|tambah\s*rm|harga\s*jimat|加购|特价加购|柜台特价)/i.test(userWords);
+    const hasAppOver50 = /(medicare\s*app|public\s*medicare|pmg\s*app|voucher|baucar|rm\s*50|rm50|优惠券|下载\s*app|没有排队|no\s*queue|tak\s*ada\s*orang\s*beratur)/i.test(userWords);
+    const pushedSuppPwpOnSuppBuyer = (hbMatches.size >= 2) && /(pwp.*(vitamin|suplemen|supplement|维他命|保健)|(vitamin|suplemen|supplement|维他命|保健).*pwp)/i.test(userWords) && !hasHomeUsePwp;
+    let m5 = 0;
+    if (isEmergency) {
+      m5 = 15;
+    } else {
+      if (hasAnyPwp) m5 += hasHomeUsePwp ? 8 : 6;
+      if (hasAppOver50) m5 += 7;
+      if (pushedSuppPwpOnSuppBuyer) m5 = Math.max(0, m5 - 4);
+      m5 = Math.min(15, m5);
+    }
+    if (typeof ai.smart_pwp_app === 'number' && !isNaN(ai.smart_pwp_app)) {
+      m5 = Math.min(15, Math.max(hasHomeUsePwp && hasAppOver50 ? 14 : 0, Math.round(ai.smart_pwp_app)));
+      if (pushedSuppPwpOnSuppBuyer) m5 = Math.max(0, m5 - 4);
+    }
+
+    const total = Math.min(100, Math.max(0, m1 + m2 + m3 + m4 + m5));
+    const mandateHighlights = [];
+    const mandateMissed = [];
+
+    if (m1 === 20) {
+      mandateHighlights.push("💛 Empathy & Family-Circle Care (20/20): Warm empathetic opening and checked if household/family members have similar symptoms.");
+    } else {
+      if (m1 >= 15) mandateHighlights.push("💛 Warm Rapport: Friendly empathetic tone shown during consultation.");
+      const reason1 = !hasWarmEmpathy && !hasFamilyCircle
+        ? "Express genuine empathy first (e.g., 'Aiyo, mesti rasa susah') and ask if household/family members have similar symptoms"
+        : (!hasFamilyCircle
+          ? "Ask if other family members at home have similar symptoms (Family-Circle questioning)"
+          : "Add warmer small talk & explicit empathy before diving into clinical questions");
+      mandateMissed.push(`Mandate 1 — Empathy & Family-Circle: ${reason1} (-${20 - m1} pts)`);
+    }
+
+    if (m2 === 25) {
+      mandateHighlights.push("🏥 Clinic-Standard 360° Plan (25/25): Delivered holistic multi-angle care (Medication + Supportive Device/Patch + Root-Cause/Nutrition).");
+    } else {
+      if (m2 >= 18) mandateHighlights.push("🏥 Multi-Angle Care: Covered multiple treatment angles beyond a single item.");
+      if (!isEmergency) {
+        mandateMissed.push(`Mandate 2 — 360° Clinic Plan: Expand to full clinic-grade care (e.g., Medication + Fever Patch/Thermometer + Immune/Clinical Nutrition like Nutri Alpha / Flexsure Gold) (-${25 - m2} pts)`);
+      } else {
+        mandateMissed.push(`Mandate 2 — Emergency Escalation: Immediately and urgently direct the patient to Hospital / Emergency Department without selling OTC delays (-${25 - m2} pts)`);
+      }
+    }
+
+    if (m3 === 20) {
+      mandateHighlights.push("📦 DPOS 2 HB + 1 HM Formula (20/20): Naturally paired 2 House Brand + 1 High Margin items toward the FY27 RM 50–60 basket target.");
+    } else {
+      if (m3 >= 15) mandateHighlights.push("📦 House Brand Pairing: Recommended PMG House Brand products for root-cause care.");
+      if (!isEmergency) {
+        mandateMissed.push(`Mandate 3 — DPOS 2 HB + 1 HM Formula: Combine 2 PMG House Brand items + 1 High Margin item naturally to reach the FY27 RM 50–60 basket (-${20 - m3} pts)`);
+      }
+    }
+
+    if (hasHardPush) {
+      mandateMissed.push(`Mandate 4 — Hard-Pushing Penalty & Consent: Avoid pressuring the customer ('must buy/mesti beli'); explain what each item is for beforehand and use a soft, respectful switch tone (-${20 - m4} pts)`);
+    } else if (m4 === 20) {
+      mandateHighlights.push("🤝 Respectful Consent & Graceful Close (20/20): Explained what each item is for before packing, used soft switching, and handled hesitation warmly.");
+    } else {
+      if (m4 >= 14) mandateHighlights.push("🤝 Respectful Communication: Maintained a polite, non-pushy tone.");
+      mandateMissed.push(`Mandate 4 — Pre-Prescription Consent & Graceful Rejection: Explain what each item is & what it is for before packing, ask softly if they wish to switch to HB/HM, and smile on rejection ('Tak apa / It's okay, kalau perlukan nanti boleh datang semula bila-bila masa!') (-${20 - m4} pts)`);
+    }
+
+    if (m5 === 15) {
+      mandateHighlights.push("🎯 Smart Cross-Category PWP & >RM 50 App Close (15/15): Pitched cross-category PWP + invited >RM 50 Public Medicare App voucher redemption (no-queue rule).");
+    } else {
+      if (pushedSuppPwpOnSuppBuyer) {
+        mandateMissed.push(`Mandate 5 — Cross-Category PWP & >RM 50 App: Customer is already buying supplements — pitch a daily home-use PWP (e.g., shampoo/personal care) instead of another supplement PWP, and invite >RM 50 receipts to install Public Medicare App when no queue (-${15 - m5} pts)`);
+      } else if (!isEmergency) {
+        if (m5 >= 8) mandateHighlights.push("🎯 Counter Close Progress: Included either smart PWP or >RM 50 Public Medicare App voucher cue.");
+        const reason5 = !hasAnyPwp && !hasAppOver50
+          ? "Offer daily home-use PWP (shampoo/personal care) when buying supplements (or match non-HB PWP) AND invite >RM 50 receipts to install Public Medicare App for voucher when no queue"
+          : (!hasAppOver50
+            ? "For >RM 50 baskets (with no queue), invite the customer to install the Public Medicare App to claim their voucher"
+            : "Add a smart cross-category PWP (e.g., daily home-use shampoo/personal care if buying supplements, or highlight PWP on matching non-HB items)");
+        mandateMissed.push(`Mandate 5 — Cross-Category PWP & >RM 50 App: ${reason5} (-${15 - m5} pts)`);
+      }
+    }
+
+    return {
+      empathy_family: { score: m1, max: 20, label: "1. Warm Small Talk, Empathy & Family-Circle Questioning" },
+      clinic_360_plan: { score: m2, max: 25, label: "2. Clinic-Standard 360° Treatment Plan" },
+      dpos_2hb_1hm: { score: m3, max: 20, label: "3. Official DPOS 2 HB + 1 HM Formula (RM 50–60 Basket)" },
+      consent_soft_graceful: { score: m4, max: 20, label: "4. Pre-Prescription Consent, Soft Switch & Graceful Rejection" },
+      smart_pwp_app: { score: m5, max: 15, label: "5. Smart Cross-Category PWP & >RM 50 Medicare App Close" },
+      hardPushDetected: hasHardPush,
+      pushedSuppPwpOnSuppBuyer: pushedSuppPwpOnSuppBuyer,
+      totalScore: total,
+      highlights: mandateHighlights,
+      missedItems: mandateMissed
+    };
+  }
+
   // ─── RANDOM CASE GENERATOR (10 CLINICAL DOMAINS) ───────────────────────────
   function buildRandomCase(domainKey) {
     const catalog = (typeof window !== 'undefined' && window.DPOS_CLINICAL_CATALOG) ? window.DPOS_CLINICAL_CATALOG : {};
@@ -2377,6 +2535,31 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           </div>
 
           <!-- RUBRIC BREAKDOWN (100 PTS) -->
+          ${ev.directorMandates ? `
+          <div style="font-size:0.75rem; font-weight:800; color:#334155; margin-bottom:6px; text-transform:uppercase;">🏆 FY27 5 Director Frontline Mandates (100 Pts • 2 HB + 1 HM):</div>
+          <div class="dpos-rubric-list">
+            <div class="dpos-rubric-item">
+              <span>1. Warm Small Talk, Empathy &amp; Family-Circle Inquiry</span>
+              <b>${ev.directorMandates.empathy_family?.score ?? 0} / 20</b>
+            </div>
+            <div class="dpos-rubric-item">
+              <span>2. Clinic-Standard 360° Treatment Plan</span>
+              <b>${ev.directorMandates.clinic_360_plan?.score ?? 0} / 25</b>
+            </div>
+            <div class="dpos-rubric-item">
+              <span>3. Official DPOS 2 HB + 1 HM Formula (RM 50–60 Basket)</span>
+              <b>${ev.directorMandates.dpos_2hb_1hm?.score ?? 0} / 20</b>
+            </div>
+            <div class="dpos-rubric-item">
+              <span>4. Pre-Prescription Consent, Soft Switch &amp; Graceful Rejection</span>
+              <b>${ev.directorMandates.consent_soft_graceful?.score ?? 0} / 20</b>
+            </div>
+            <div class="dpos-rubric-item">
+              <span>5. Smart Cross-Category PWP &amp; &gt;RM 50 Medicare App Close</span>
+              <b>${ev.directorMandates.smart_pwp_app?.score ?? 0} / 15</b>
+            </div>
+          </div>
+          ` : `
           <div style="font-size:0.75rem; font-weight:800; color:#334155; margin-bottom:6px; text-transform:uppercase;">PMG Frontline Rubric Breakdown:</div>
           <div class="dpos-rubric-list">
             <div class="dpos-rubric-item">
@@ -2404,6 +2587,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
               <b>${ev.breakdown.membership ?? 0} / 20</b>
             </div>
           </div>
+          `}
 
           <!-- UNIVERSAL CLINICAL INTEGRITY & SAFETY AUDIT -->
           ${ev.clinicalIntegrity && ev.clinicalIntegrity.issues && ev.clinicalIntegrity.issues.length > 0 ? `
@@ -2554,13 +2738,26 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         </div>
       </div>
       ` : `
-      <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px 12px; border-radius:10px; margin-bottom:12px;">
+      <div style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px 12px; border-radius:10px; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div style="font-size:0.7rem; font-weight:800; color:#1d4ed8; text-transform:uppercase;">🎭 Live Customer Encounter • Weekly Spotlight</div>
           <span style="font-size:0.65rem; background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:4px; font-weight:700;">Humanoid AI Voice</span>
         </div>
         <div style="font-size:0.8rem; color:#1e3a8a; font-weight:600; margin-top:3px; line-height:1.35;">
           ${escapeHtml(persona.visibleText)}
+        </div>
+      </div>
+      <div class="director-mandates-banner">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <div style="font-size:0.74rem; font-weight:800; color:#1e3a8a;">🏆 FY27 5 Director Frontline Mandates (100 Pts • 2 HB + 1 HM • RM 50–60 Basket)</div>
+          <span style="font-size:0.65rem; background:#dbeafe; color:#1d4ed8; padding:2px 7px; border-radius:999px; font-weight:800;">EN / BM / 华语</span>
+        </div>
+        <div class="director-mandates-grid">
+          <div class="director-mandate-chip"><b>1. Empathy + Family (20):</b> Warm care first &amp; ask if household/family has similar symptoms</div>
+          <div class="director-mandate-chip"><b>2. 360° Clinic Plan (25):</b> Full care (Med + Patch/Thermometer + Immune / HB Clinical Milk)</div>
+          <div class="director-mandate-chip"><b>3. 2 HB + 1 HM (20):</b> Pair 2 House Brand + 1 High Margin naturally toward RM 50–60</div>
+          <div class="director-mandate-chip"><b>4. Consent &amp; Soft Close (20):</b> Explain what/why before packing; soft switch; smile if rejected</div>
+          <div class="director-mandate-chip"><b>5. Smart PWP &amp; App (15):</b> Home-use PWP (shampoo) for supplement buyers; &gt;RM 50 App voucher (no queue)</div>
         </div>
       </div>
       `}
@@ -2993,32 +3190,58 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     }
 
     if (parsedBreakdown) {
+      const dm = parsedBreakdown.director_mandates || parsedBreakdown.directorMandates || null;
       const b = parsedBreakdown.breakdown || parsedBreakdown;
-      rubricGridHtml = `
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:12px;">
-          <div style="font-size:0.72rem; font-weight:800; color:#334155; margin-bottom:8px; text-transform:uppercase;">📊 Frontline Rubric Marks (/100)</div>
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:6px; font-size:0.72rem;">
-            <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
-              <span style="color:#64748b;">Warmth:</span> <b>${b.warmth ?? '-'}/10</b>
-            </div>
-            <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
-              <span style="color:#64748b;">Fluency:</span> <b>${b.fluency ?? '-'}/10</b>
-            </div>
-            <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
-              <span style="color:#64748b;">Empathy:</span> <b>${b.empathy ?? '-'}/10</b>
-            </div>
-            <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
-              <span style="color:#64748b;">Clinical DPOS:</span> <b>${b.dpos ?? '-'}/35</b>
-            </div>
-            <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
-              <span style="color:#64748b;">GWP / PWP:</span> <b>${b.pwp ?? '-'}/15</b>
-            </div>
-            <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
-              <span style="color:#64748b;">Loyalty & SCP:</span> <b>${b.membership ?? '-'}/20</b>
+      if (dm) {
+        rubricGridHtml = `
+          <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px; margin-bottom:12px;">
+            <div style="font-size:0.72rem; font-weight:800; color:#1e3a8a; margin-bottom:8px; text-transform:uppercase;">🏆 FY27 5 Director Mandates (/100)</div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:6px; font-size:0.72rem;">
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
+                <span style="color:#475569;">1. Empathy &amp; Family:</span> <b>${dm.empathy_family?.score ?? '-'}/20</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
+                <span style="color:#475569;">2. 360° Clinic Plan:</span> <b>${dm.clinic_360_plan?.score ?? '-'}/25</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
+                <span style="color:#475569;">3. 2 HB + 1 HM:</span> <b>${dm.dpos_2hb_1hm?.score ?? '-'}/20</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
+                <span style="color:#475569;">4. Consent &amp; Soft Close:</span> <b>${dm.consent_soft_graceful?.score ?? '-'}/20</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
+                <span style="color:#475569;">5. Smart PWP &amp; App:</span> <b>${dm.smart_pwp_app?.score ?? '-'}/15</b>
+              </div>
             </div>
           </div>
-        </div>
-      `;
+        `;
+      } else {
+        rubricGridHtml = `
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; margin-bottom:12px;">
+            <div style="font-size:0.72rem; font-weight:800; color:#334155; margin-bottom:8px; text-transform:uppercase;">📊 Frontline Rubric Marks (/100)</div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:6px; font-size:0.72rem;">
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <span style="color:#64748b;">Warmth:</span> <b>${b.warmth ?? '-'}/10</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <span style="color:#64748b;">Fluency:</span> <b>${b.fluency ?? '-'}/10</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <span style="color:#64748b;">Empathy:</span> <b>${b.empathy ?? '-'}/10</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <span style="color:#64748b;">Clinical DPOS:</span> <b>${b.dpos ?? '-'}/35</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <span style="color:#64748b;">GWP / PWP:</span> <b>${b.pwp ?? '-'}/15</b>
+              </div>
+              <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <span style="color:#64748b;">Loyalty & SCP:</span> <b>${b.membership ?? '-'}/20</b>
+              </div>
+            </div>
+          </div>
+        `;
+      }
     }
 
     let clinicalAuditHtml = '';
@@ -3645,6 +3868,12 @@ STRICT INSTRUCTIONS:
        "Cepat sikit ya dik, kereta saya double park kat luar ni..."
      * THE ANXIETY JAB:
        "Saya risau sangat dik... bukan tanda nak kena operate atau lumpuh kan?"
+     * FY27 DIRECTOR MANDATES REALISM TRIGGERS (Test the teammate naturally across turns):
+       - FAMILY-CIRCLE CHECK: If the teammate shows warm empathy and asks whether family members at home have similar symptoms, share naturally (e.g., "Anak/isteri di rumah pun baru mula batuk/demam sikit...", "家里人最近也有点不舒服...").
+       - PRE-PRESCRIPTION CONSENT CHECK: If the teammate starts listing/packing multiple items without explaining what each item is for, ask gently: "Eh dik, ubat ni untuk apa ya? Boleh terangkan dulu sebelum bungkus?" / "这个是吃什么的？先跟我讲一下可以吗？"
+       - GRACEFUL REJECTION TEST (1 ITEM): At least once when they pitch an extra item, politely decline ONE optional item (e.g., "Yang satu ini saya ambil lain kali dulu lah dik, hari ini bajet cukup-cukup saja" / "这个我下次再买吧"). Notice whether they smile and respond gracefully ("Tak apa / It's okay, datang semula bila-bila masa!") instead of hard-pushing!
+       - SMART CROSS-CATEGORY PWP TEST: If you are already agreeing to 2 supplements/vitamins and they pitch ANOTHER supplement on PWP, hesitate ("Eh banyak sangat suplemen nanti tak larat makan..."), whereas if they offer a daily home-use PWP (e.g., shampoo / personal care / household item) OR alert you that your non-HB item has a matching PWP deal, react warmly!
+       - >RM 50 PUBLIC MEDICARE APP INVITE: If they mention your receipt is over RM 50 and invite you to install the Public Medicare App to claim a voucher (since there's no queue), respond enthusiastically ("Oh ada voucher? Boleh, tolong tunjuk cara install ya!").
      - If teammate pitches a PWP counter add-on or mentions a GWP free gift (e.g. adding a discounted item for RM20+ or free gift for RM250+ spend), respond positively and agree to pay.`}
    ${state.topicMode === 'random' ? `
    - PHARMACIST ASSISTANT (PA) TRAINING INTERACTION DIRECTIVE:
@@ -3972,15 +4201,33 @@ Evaluate the teammate according to the 8 compulsory PA training schemes:
    - +3: 4 stars / Light green smiling face 😊
    - +6: 5 stars / Dark green happy face 😃
 
+FY27 5 DIRECTOR FRONTLINE MANDATES (PRIMARY 100-PT RUBRIC — EN / BM / 华语):
+Score ALL 5 Director Mandates strictly based on what the teammate actually said in the transcript:
+1. empathy_family (0–20 pts) — Warm Small Talk + Genuine Empathy + Family-Circle Questioning:
+   - Never ask cold symptom checklists only. Must express genuine empathy first (e.g., "Aiyo, ada demam tinggi, mesti rasa susah. Saya bagi cara dan ubat yang cepat turunkan demam ya.") AND ask if household/family members have similar symptoms ("Adakah ahli keluarga lain pun ada simptom yang sama?" / "家里人也有不舒服吗？").
+2. clinic_360_plan (0–25 pts) — Clinic-Standard 360° Treatment Plan:
+   - Never answer from one angle only. Deliver complete clinic-grade care (e.g., Fever = Medication + Fever Patch + Thermometer Check + Immune Supplement; Chronic/Commercial Milk buyer -> soft education toward HB clinical nutrition like Nutri Alpha / Flexsure Gold).
+3. dpos_2hb_1hm (0–20 pts) — Official DPOS 2 HB + 1 HM Formula:
+   - Diagnose + Prescribe Medication, OTC, or Supplement including 2 PMG House Brand (HB) + 1 High Margin (HM) items to reach the FY27 RM 50–60 basket naturally.
+4. consent_soft_graceful (0–20 pts) — Respectful Pre-Prescription Consent, Soft Switch & Graceful Rejection:
+   - Explain WHAT each item is and WHAT it is for BEFORE prescribing/packing, checking that the customer has no objection.
+   - Use a soft, respectful tone when asking if they wish to switch to an HM/HB option — PENALIZE hard-pushing (-8 pts).
+   - If the customer declines an item, award full marks if staff briefly shares its benefit, smiles, and says "Tak apa / It's okay, kalau perlukan nanti boleh datang semula bila-bila masa!"
+5. smart_pwp_app (0–15 pts) — Smart Cross-Category PWP & >RM 50 Public Medicare App Close:
+   - If the customer is already buying multiple supplements, do NOT suggest another supplement PWP — suggest a daily home-use PWP (e.g., shampoo / personal care) instead (-4 pts if pushing supplement PWP on a supplement buyer).
+   - If customer picks a non-HB item with a similar item on PWP, inform them of the PWP deal.
+   - If total basket > RM 50 (and no customer waiting in queue), invite them to install the Public Medicare App to claim their voucher.
+
 MANDATORY STRUCTURED OUTPUT FORMAT:
 You MUST provide:
-1. "highlights": Array of positive achievements and strengths (e.g. good diagnostic inquiry, accurate House Brand pairing, friendly greeting).
+1. "highlights": Array of positive achievements and strengths (e.g. empathy + family-circle inquiry, 360° care plan, 2 HB + 1 HM pairing, respectful soft switch, smart home-use PWP + Medicare App voucher).
 2. "missed_items": Array of itemized strings listing exact criteria missed with point deductions. NEVER put praise here.
-3. "example_dialogue": Array of 2 to 3 verbatim sentences demonstrating missing red flags, House Brand pairing, and cashier PWP pitch.
+3. "example_dialogue": Array of 2 to 3 verbatim sentences demonstrating missing Director Mandates (empathy + family check, 2 HB + 1 HM pre-prescription explanation, smart home-use PWP & >RM 50 Medicare App invite).
    CRITICAL LANGUAGE RULE: "example_dialogue" MUST match the consultation language (${languages}). For Mandarin (zh), write in Simplified Chinese characters (汉字)!
 4. "coachingTip": Concise 1-sentence coaching summary.
 5. "clinical_audit": Object containing { "status": "passed" | "issues_found", "issues": [ { "title": "...", "stated": "...", "correction": "...", "deduction": 5 } ] }
 6. "pa_assessment": Object containing the 8 evaluated schemes and total score out of 20.
+7. "director_mandates": Object containing integer scores for the 5 Director Mandates totaling 0–100: { "empathy_family": 0-20, "clinic_360_plan": 0-25, "dpos_2hb_1hm": 0-20, "consent_soft_graceful": 0-20, "smart_pwp_app": 0-15 }.
 
 CRITICAL MULTILINGUAL RECOGNITION (NEVER DEDUCT IF SPOKEN):
 - SENIOR CARE PLUS & 28TH SCREENING:
@@ -3992,9 +4239,16 @@ CRITICAL MULTILINGUAL RECOGNITION (NEVER DEDUCT IF SPOKEN):
 
 Output strictly in JSON:
 {
-  "totalScore": 65,
+  "totalScore": 78,
   "speakingConfidence": "${confRating}",
   "languageUsed": "${languages}",
+  "director_mandates": {
+    "empathy_family": 18,
+    "clinic_360_plan": 20,
+    "dpos_2hb_1hm": 16,
+    "consent_soft_graceful": 14,
+    "smart_pwp_app": 10
+  },
   "breakdown": {
     "warmth": ${avgWarmth},
     "fluency": ${avgFluency},
@@ -4017,20 +4271,20 @@ Output strictly in JSON:
     "total_score": 20
   },
   "highlights": [
-    "Accurately triaged patient symptoms and recommended relevant House Brand supplement",
-    "Polite customer address and friendly vocal tone"
+    "Warm empathetic opening and checked if household family members have similar symptoms",
+    "Recommended 2 HB + 1 HM holistic care plan with clear pre-prescription explanation"
   ],
   "missed_items": [
-    "Missed PWP: Did not pitch counter PWP special (-15 pts)",
-    "Missed Senior Care Plus / 28th Screening: Did not introduce Senior Care Plus or highlight 28th monthly free blood glucose test for seniors (-10 pts)"
+    "Mandate 5 — Cross-Category PWP & >RM 50 App: Offer home-use PWP (shampoo/personal care) instead of extra supplement PWP and invite >RM 50 receipts to install Public Medicare App when no queue (-5 pts)"
   ],
   "example_dialogue": ${isZhSession ? `[
-    "叔叔/阿姨，除了止痛贴，建议每天补充我们PMG的关节软骨配方，从根本帮助修补软骨、减少摩擦。",
-    "今天消费满额，柜台有PWP特价加购优惠，只要加几块钱就能带走这盒药贴/营养品！",
-    "您是我们PMG会员吗？每逢28号，我们全线分行都有提供免费验血糖服务，记得带家人过来测一测哦！"
+    "哎呀，发高烧一定很难受吧！我帮您配一套退烧药、退热贴加免疫营养，请问家里人最近也有类似症状吗？",
+    "打包前我先跟您说明每个产品的功效——如果您今天先拿这两样也没关系，以后需要随时欢迎再来！",
+    "您今天已经配了保健品，柜台PWP有日用洗发水特价加购，而且账单超过RM50（现在没人排队），我帮您下载Public Medicare App领优惠券好吗？"
   ]` : `[
-    "Uncle, alang-alang berbelanja RM20 hari ini, boleh tebus pek plester ini dengan harga diskaun RM4 di kaunter!",
-    "Alang-alang Uncle daftar ahli hari ini, kami ada program Senior Care Plus untuk warga emas, setiap 28hb ada ujian saringan gula darah percuma!"
+    "Aiyo, ada demam tinggi, mesti rasa susah. Saya bagi cara dan ubat yang cepat turunkan demam ya. Adakah ahli keluarga lain pun ada simptom yang sama?",
+    "Sebelum saya bungkus, saya terangkan dulu kegunaan setiap item ya — kalau belum perlukan hari ini, tak apa, kalau perlukan nanti boleh datang semula bila-bila masa!",
+    "Alang-alang hari ini sudah ambil suplemen, di kaunter ada PWP syampu harian, dan sebab bil atas RM 50 (tiada orang beratur), jom install Public Medicare App untuk tebus baucar!"
   ]`},
   "coachingTip": "...",
   "clinical_audit": {
@@ -4118,15 +4372,14 @@ Output strictly in JSON:
         }
       });
 
-      // Apply clinical integrity audit deductions to DPOS
+      // Apply clinical integrity audit deductions to DPOS & Mandate 2 (360° Clinic Plan)
       let totalClinicalDeductions = 0;
+      const clinicalMissedItems = [];
       clinicalAudit.issues.forEach(iss => {
         const pts = Number(iss.deduction || 5);
         totalClinicalDeductions += pts;
         const formattedMissed = `${iss.title}: ${iss.correction} (-${pts} pts)`;
-        if (!missedItems.some(m => m.toLowerCase().includes(iss.title.toLowerCase().slice(0, 15)))) {
-          missedItems.unshift(formattedMissed);
-        }
+        clinicalMissedItems.push(formattedMissed);
       });
 
       if (totalClinicalDeductions > 0) {
@@ -4142,79 +4395,59 @@ Output strictly in JSON:
         membership: Math.min(20, Math.max(0, memScore))
       };
 
-      const calculatedTotal = cleanBreakdown.warmth + cleanBreakdown.fluency + cleanBreakdown.empathy + cleanBreakdown.dpos + cleanBreakdown.pwp + cleanBreakdown.membership;
-      const totalScore = calculatedTotal;
+      // FY27 5 Director Frontline Mandates (Primary 100-Pt Score)
+      const directorMandates = evaluateDirectorMandatesDeterministic(
+        transcript,
+        userTurns,
+        parsed.director_mandates || parsed.directorMandates,
+        isEmergency
+      );
+      if (totalClinicalDeductions > 0 && directorMandates.clinic_360_plan) {
+        const prevClinic = directorMandates.clinic_360_plan.score;
+        directorMandates.clinic_360_plan.score = Math.max(0, prevClinic - totalClinicalDeductions);
+        directorMandates.totalScore = Math.min(100, Math.max(0,
+          directorMandates.empathy_family.score +
+          directorMandates.clinic_360_plan.score +
+          directorMandates.dpos_2hb_1hm.score +
+          directorMandates.consent_soft_graceful.score +
+          directorMandates.smart_pwp_app.score
+        ));
+      }
 
-      // STRICT PURGE: Never allow false deductions if teammate actually spoke the required lines
+      const totalScore = directorMandates.totalScore;
+
+      // Build clean, non-contradictory highlights & itemized deductions matching (100 - totalScore)
+      const finalHighlights = [];
+      directorMandates.highlights.forEach(h => {
+        if (h && !finalHighlights.includes(h)) finalHighlights.push(h);
+      });
       if (mentionsSeniorCareOr28) {
-        missedItems = missedItems.filter(m => !/senior\s*care|28|scp|ujian\s*gula|saringan\s*gula|验血糖/i.test(m));
-        if (!highlights.some(h => /senior\s*care|28/i.test(h))) {
-          highlights.push("🏆 Senior Care Plus & 28th Screening: Successfully introduced Senior Care Plus benefits and 28th monthly free blood glucose test to the customer.");
+        finalHighlights.push("🏆 Senior Care Plus & 28th Screening: Introduced Senior Care Plus benefits and 28th monthly free blood glucose screening.");
+      }
+      highlights.forEach(h => {
+        if (h && finalHighlights.length < 6 && !finalHighlights.some(x => x.toLowerCase().slice(0, 20) === h.toLowerCase().slice(0, 20))) {
+          finalHighlights.push(h);
         }
-      } else if (isSeniorPersona) {
-        const scpDeduction = "Missed Senior Care Plus / 28th Screening: Did not introduce Senior Care Plus or highlight 28th monthly free blood glucose test for seniors (-10 pts)";
-        if (!missedItems.some(m => /senior\s*care|28|scp|ujian\s*gula/i.test(m))) {
-          missedItems.push(scpDeduction);
+      });
+
+      const finalMissedItems = [];
+      clinicalMissedItems.forEach(m => finalMissedItems.push(m));
+      directorMandates.missedItems.forEach(m => {
+        if (m && !finalMissedItems.includes(m)) finalMissedItems.push(m);
+      });
+      // Non-deducting reminder for senior personas if Senior Care Plus wasn't mentioned
+      if (isSeniorPersona && !mentionsSeniorCareOr28 && totalScore < 100) {
+        if (!finalMissedItems.some(m => /senior\s*care|28|scp/i.test(m))) {
+          finalMissedItems.push("Loyalty Tip — Senior Care Plus: Remember to also highlight the 28th monthly free blood glucose screening for senior customers.");
         }
       }
 
-      if (mentionsPwpOrGwp) {
-        missedItems = missedItems.filter(m => !/pwp|gwp|counter|promosi|tambah|gift|加购/i.test(m));
-        if (!highlights.some(h => /pwp|gwp|add-on/i.test(h))) {
-          highlights.push("🎯 Proactive Cashier Add-on: Enthusiastic counter PWP/GWP pitch before checkout.");
-        }
-      } else if (cleanBreakdown.pwp < 15) {
-        const diff = 15 - cleanBreakdown.pwp;
-        if (!missedItems.some(m => /pwp|gwp|counter|promosi|tambah|gift/i.test(m))) {
-          missedItems.push(`Missed PWP / GWP: Did not pitch counter PWP special or GWP gift tier before completing payment (-${diff} pts)`);
-        }
-      }
+      highlights = finalHighlights;
+      missedItems = finalMissedItems;
 
-      if (cleanBreakdown.membership < 20 && !mentionsSeniorCareOr28) {
-        const diff = 20 - cleanBreakdown.membership;
-        if (!missedItems.some(m => /membership|loyalty|senior\s*care|28|scp/i.test(m))) {
-          missedItems.push(`Missed Loyalty: Incomplete PMG membership pitch or points redemption (-${diff} pts)`);
-        }
-      }
-      if (cleanBreakdown.dpos < 35) {
-        const diff = 35 - cleanBreakdown.dpos;
-        if (!missedItems.some(m => /triage|red-flag|supplement|house\s*brand|clinical\s*dpos|indication|contraindication/i.test(m))) {
-          missedItems.push(`Missed Clinical DPOS: Incomplete symptom triage, red-flag check, or House Brand explanation (-${diff} pts)`);
-        }
-      }
-      if (cleanBreakdown.warmth < 10) {
-        const diff = 10 - cleanBreakdown.warmth;
-        if (!missedItems.some(m => /warmth|tone|friendly|mesra|intonation/i.test(m))) {
-          missedItems.push(`Vocal Warmth & Intonation: Smile in voice and use warmer, more inviting customer greeting (-${diff} pts)`);
-        }
-      }
-      if (cleanBreakdown.fluency < 10) {
-        const diff = 10 - cleanBreakdown.fluency;
-        if (!missedItems.some(m => /fluency|pacing|hesitat|lancar|filler/i.test(m))) {
-          missedItems.push(`Speech Fluency & Pacing: Reduce hesitation and filler sounds for a more confident delivery (-${diff} pts)`);
-        }
-      }
-      if (cleanBreakdown.empathy < 10) {
-        const diff = 10 - cleanBreakdown.empathy;
-        if (!missedItems.some(m => /empathy|addressing|reassur|prihatin|title/i.test(m))) {
-          missedItems.push(`Empathy & Reassurance: Use more comforting addressing titles (Uncle/Auntie) and reassure the patient (-${diff} pts)`);
-        }
-      }
-
-      // If user performed well (totalScore >= 85), populate strengths highlights
+      // If user performed well (totalScore >= 85), ensure strengths highlights are populated
       if (totalScore >= 85 && highlights.length === 0) {
-        if (cleanBreakdown.dpos >= 30) {
-          highlights.push("✅ Strong Clinical Triage: Clear symptom inquiry and accurate House Brand recommendation.");
-        }
-        if (cleanBreakdown.pwp === 15) {
-          highlights.push("✅ Proactive Cashier Add-on: Enthusiastic counter PWP or GWP pitch before payment.");
-        }
-        if (cleanBreakdown.membership >= 15) {
-          highlights.push("✅ Customer Loyalty Awareness: Introduced PMG membership benefits and senior care services.");
-        }
-        if (highlights.length === 0) {
-          highlights.push("✅ High-standard consultation with clear clinical advice and customer rapport.");
-        }
+        highlights.push("✅ High-standard FY27 consultation across empathy, 360° care, 2 HB + 1 HM pairing, and respectful closing.");
       }
 
       // Ensure exampleDialogue matches consultation language
@@ -4222,16 +4455,16 @@ Output strictly in JSON:
         const hasChineseChars = exampleDialogue.some(d => /[\u4e00-\u9fa5]/.test(d));
         if (!hasChineseChars || exampleDialogue.length === 0) {
           exampleDialogue = [
-            "“叔叔/阿姨，除了止痛贴，建议每天补充我们PMG的关节软骨配方，从根本帮助修补软骨、减少摩擦。”",
-            "“今天消费满额，柜台有PWP特价加购优惠，只要加几块钱就能带走这盒药贴/营养品！”",
-            "“您是我们PMG会员吗？每逢28号，我们全线分行都有提供免费验血糖服务，记得过来测一测哦！”"
+            "“哎呀，发高烧/不舒服一定很难受吧！我帮您配一套完整的护理方案（2 House Brand + 1 High Margin），请问家里人最近也有类似症状吗？”",
+            "“打包前我先跟您说明每个产品的功效——如果您今天先拿这两样也没关系，以后需要随时欢迎再来！”",
+            "“您今天已经配了保健品，柜台PWP有日用洗发水特价加购，而且账单超过RM50（现在没人排队），我帮您下载Public Medicare App领优惠券好吗？”"
           ];
         }
       } else if (exampleDialogue.length === 0) {
         exampleDialogue = [
-          "“Uncle/Auntie, untuk kelegaan berpanjangan, saya cadangkan ambil suplemen House Brand PMG ini sekali untuk bantu rawat punca sakit dari dalam.”",
-          "“Alang-alang belanja hari ini, di kaunter ada promosi PWP istimewa, tambah beberapa ringgit sahaja untuk dapatkan item ini!”",
-          "“Uncle/Auntie sudah daftar ahli PMG percuma? Setiap 28hb kami ada saringan gula darah percuma di semua cawangan!”"
+          "“Aiyo, mesti rasa susah. Saya bagi cara dan ubat yang lengkap (2 HB + 1 HM) ya. Adakah ahli keluarga lain di rumah pun ada simptom yang sama?”",
+          "“Sebelum saya bungkus, saya terangkan dulu kegunaan setiap item ya — kalau belum perlukan hari ini, tak apa, kalau perlukan nanti boleh datang semula bila-bila masa!”",
+          "“Alang-alang hari ini sudah ambil suplemen, di kaunter ada PWP syampu harian, dan sebab bil atas RM 50 (tiada orang beratur), jom install Public Medicare App untuk tebus baucar!”"
         ];
       }
 
@@ -4253,6 +4486,7 @@ Output strictly in JSON:
 
       const breakdownJsonPayload = {
         breakdown: cleanBreakdown,
+        director_mandates: directorMandates,
         missed_items: missedItems,
         highlights: highlights,
         example_dialogue: exampleDialogue,
@@ -4268,12 +4502,13 @@ Output strictly in JSON:
         speakingConfidence: confRating,
         languageUsed: languages || 'Bahasa Melayu',
         breakdown: cleanBreakdown,
+        directorMandates: directorMandates,
         missedItems: missedItems,
         highlights: highlights,
         exampleDialogue: exampleDialogue,
         clinicalIntegrity: clinicalAudit,
         paAssessment: paAssessment,
-        coachingTip: richCoachingTip || parsed.coachingTip || "Sila pastikan triage simptom, terangkan suplemen House Brand, dan ingatkan program Senior Care Plus 28hb."
+        coachingTip: richCoachingTip || parsed.coachingTip || "Amalkan 5 Mandat FY27: Empati & keluarga, pelan 360°, formula 2 HB + 1 HM, terangkan sebelum bungkus, dan PWP harian / Public Medicare App (>RM50)."
       };
 
       // Immediately update local topic completion state so UI reflects Role-Play tick + score
@@ -4484,6 +4719,7 @@ Output strictly in JSON:
     computeBadge: computeBadge,
     computeConfidence: computeConfidence,
     auditClinicalIntegrity: auditClinicalIntegrity,
+    evaluateDirectorMandatesDeterministic: evaluateDirectorMandatesDeterministic,
     parseOptionalScore: parseOptionalScore,
     computeTopicCompletionStatus: computeTopicCompletionStatus
   };

@@ -123,6 +123,11 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify(getLeadersJobscope(request.branch)))
         .setMimeType(ContentService.MimeType.JSON);
     }
+
+    if (request.action === "saveStaffAl") {
+      return ContentService.createTextOutput(JSON.stringify(saveStaffAl(request)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({ error: true, message: err.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -701,7 +706,8 @@ function getDashboardData(requestedBranch, role, username) {
     dailyBriefing: getDailyBriefing(reqBranchUpper),
     latestSalesDate: latestDateKey,
     leadersJobscope: getLeadersJobscope(reqBranchUpper),
-    sixSPhotos: get6sPhotos(reqBranchUpper)
+    sixSPhotos: get6sPhotos(reqBranchUpper),
+    staffAlMap: getStaffAlMap(ss, reqBranchUpper, latestDateKey ? latestDateKey.substring(0, 7) : "")
   };
 }
 
@@ -2183,3 +2189,113 @@ function getLeadersJobscope(branch) {
     return getDefaultLeadersJobscope();
   }
 }
+
+// ─── TEAMMATE ANNUAL LEAVE (AL) CLOUD SYNC (PMG_Staff_AL) ───────────────────
+function getStaffAlMap(ss, branch, yearMonth) {
+  try {
+    const spreadsheet = ss || SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = spreadsheet.getSheetByName("PMG_Staff_AL");
+    if (!sheet) return {};
+
+    const ymTarget = String(yearMonth || Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyy-MM")).trim().substring(0, 7);
+    const bTarget = String(branch || "KOTA SENTOSA").trim().toUpperCase();
+    const data = sheet.getDataRange().getValues();
+    const result = {};
+
+    for (let i = 1; i < data.length; i++) {
+      const rowYm = String(data[i][0] || "").trim().substring(0, 7);
+      const rowBranch = String(data[i][1] || "").trim().toUpperCase();
+      const rowUser = String(data[i][2] || "").trim();
+      const rowName = String(data[i][3] || "").trim();
+      if (!rowYm || rowYm !== ymTarget) continue;
+      if (bTarget !== "ALL" && rowBranch && rowBranch !== bTarget && !rowBranch.includes(bTarget) && !bTarget.includes(rowBranch)) continue;
+
+      const rec = {
+        yearMonth: rowYm,
+        branch: rowBranch || bTarget,
+        username: rowUser,
+        staffName: rowName,
+        monthlyAl: Math.max(0, Number(data[i][4]) || 0),
+        upcomingAl: Math.max(0, Number(data[i][5]) || 0),
+        upcomingCustomized: String(data[i][6] || "").toLowerCase() === "true",
+        updatedAt: data[i][7] ? String(data[i][7]) : ""
+      };
+      const uKey = rowUser.toLowerCase();
+      const nKey = rowName.toLowerCase();
+      if (uKey) result[uKey] = rec;
+      if (nKey) result[nKey] = rec;
+    }
+    return result;
+  } catch (err) {
+    return {};
+  }
+}
+
+function saveStaffAl(req) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (e) {
+    return { success: false, message: "Could not obtain lock to save AL." };
+  }
+
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    let sheet = ss.getSheetByName("PMG_Staff_AL");
+    if (!sheet) {
+      sheet = ss.insertSheet("PMG_Staff_AL");
+      sheet.appendRow(["YearMonth", "Branch", "Username", "Staff_Name", "Monthly_AL", "Upcoming_AL", "Upcoming_Customized", "Updated_At"]);
+      sheet.getRange(1, 1, 1, 8).setFontWeight("bold").setBackground("#fef3c7");
+    }
+
+    const ym = String(req.yearMonth || Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyy-MM")).trim().substring(0, 7);
+    const branch = String(req.branch || "Kota Sentosa").trim().toUpperCase();
+    const username = String(req.username || "").trim();
+    const staffName = String(req.staffName || username || "Staff").trim();
+    const monthlyAl = Math.max(0, Math.min(25, Number(req.monthlyAl) || 0));
+    const upcomingAl = Math.max(0, Math.min(25, Number(req.upcomingAl) || 0));
+    const upcomingCustomized = Boolean(req.upcomingCustomized);
+    const nowStr = Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "yyyy-MM-dd HH:mm:ss");
+
+    const data = sheet.getDataRange().getValues();
+    const uLower = username.toLowerCase();
+    const nLower = staffName.toLowerCase();
+    let foundRow = -1;
+
+    for (let i = 1; i < data.length; i++) {
+      const rYm = String(data[i][0] || "").trim().substring(0, 7);
+      const rUser = String(data[i][2] || "").trim().toLowerCase();
+      const rName = String(data[i][3] || "").trim().toLowerCase();
+      if (rYm === ym && ((uLower && rUser === uLower) || (nLower && rName === nLower))) {
+        foundRow = i + 1;
+        break;
+      }
+    }
+
+    const rowValues = [ym, branch, username, staffName, monthlyAl, upcomingAl, upcomingCustomized ? "true" : "false", nowStr];
+    if (foundRow > 0) {
+      sheet.getRange(foundRow, 1, 1, 8).setValues([rowValues]);
+    } else {
+      sheet.appendRow(rowValues);
+    }
+
+    return {
+      success: true,
+      saved: {
+        yearMonth: ym,
+        branch: branch,
+        username: username,
+        staffName: staffName,
+        monthlyAl: monthlyAl,
+        upcomingAl: upcomingAl,
+        upcomingCustomized: upcomingCustomized,
+        updatedAt: nowStr
+      }
+    };
+  } catch (err) {
+    return { success: false, message: "saveStaffAl error: " + err.toString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+

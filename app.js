@@ -865,10 +865,17 @@ function renderDashboard() {
       fullHmTarget,
       mtdTs: mtdTsPersonal,
       mtdHb: mtdHbPersonal,
-      mtdHm: mtdHmPersonal
+      mtdHm: mtdHmPersonal,
+      branchStaff: staff,
+      branchTargets: targets
     };
     if (typeof renderPersonalDailyTargetCalculator === 'function') {
       renderPersonalDailyTargetCalculator(true);
+    }
+
+    // Personal FY27 Basket Size (RM 50-60) & HB% S.M.A.R.T. Gauge
+    if (typeof renderBasketSizeGauge === 'function') {
+      renderBasketSizeGauge("personal", mtdTsPersonal, mtdCustPersonal, dTs, dCust, mtdHbPersonal);
     }
 
     // Commission: Today's HB + MTD transactions
@@ -949,6 +956,28 @@ function renderDashboard() {
     }
   }
 
+  // Store FY27 Basket Size (RM 50-60) S.M.A.R.T. Gauge + Coaching Alert for <RM40 BS or <40% HB staff
+  const latestHistForGauge = (currentData.history && currentData.history.length > 0) ? currentData.history[currentData.history.length - 1] : null;
+  const storeMtdCust = Number(summary.mtdCust || 0) || staff.reduce((acc, s) => acc + Number(s.octMtdCust || 0), 0);
+  const storeDailyTs = latestHistForGauge ? Number(latestHistForGauge.ts || 0) : staff.reduce((acc, s) => acc + Number(s.dailyTs || 0), 0);
+  const storeDailyCust = latestHistForGauge ? Number(latestHistForGauge.cust || 0) : staff.reduce((acc, s) => acc + Number(s.dailyCust || 0), 0);
+  const coachingFloorStaff = [];
+  if (canViewStaffPerformance) {
+    staff.forEach(s => {
+      const mTs = Number(s.octMtdTs || 0);
+      const mHb = Number(s.octMtdHb || 0);
+      const mCust = Number(s.octMtdCust || 0);
+      const sBs = mCust > 0 ? mTs / mCust : 0;
+      const sHbPct = mTs > 0 ? (mHb / mTs) * 100 : 0;
+      if (mCust >= 5 && (sBs < 40 || sHbPct < 40)) {
+        coachingFloorStaff.push(`${s.name} (BS RM ${sBs.toFixed(0)} | HB ${sHbPct.toFixed(0)}%)`);
+      }
+    });
+  }
+  if (typeof renderBasketSizeGauge === 'function') {
+    renderBasketSizeGauge("outlet", mtdTsVal, storeMtdCust, storeDailyTs, storeDailyCust, mtdHbVal, coachingFloorStaff);
+  }
+
   document.getElementById("t1Target").innerText = `Target: RM ${(targets.t1||161900).toLocaleString()}`;
   document.getElementById("t2Target").innerText = `Target: RM ${(targets.t2||171700).toLocaleString()}`;
   document.getElementById("t3Target").innerText = `Target: RM ${(targets.t3||182200).toLocaleString()}`;
@@ -1008,8 +1037,20 @@ function renderDashboard() {
     const sDts = Number(s.dailyTs || 0);
     const sDhb = Number(s.dailyHb || 0);
     const sDhm = Number(s.dailyHm || 0);
+    const sMtdTs = Number(s.octMtdTs || 0);
+    const sMtdHb = Number(s.octMtdHb || 0);
+    const sMtdCust = Number(s.octMtdCust || 0);
+    const sBs = sMtdCust > 0 ? sMtdTs / sMtdCust : 0;
+    const sHbPct = sMtdTs > 0 ? (sMtdHb / sMtdTs) * 100 : 0;
+    const alInfo = (typeof getStaffAlForPerson === 'function') ? getStaffAlForPerson(s) : { monthlyAl: 0 };
+    const alTag = alInfo.monthlyAl > 0 ? ` • <span style="color:#92400e; background:#fef3c7; padding:1px 4px; border-radius:4px; font-weight:800;">${alInfo.monthlyAl}d AL</span>` : '';
     const isOff = s.isOffDuty || (sDts === 0 && sDhb === 0);
-    const roleSub = isOff ? `${s.role} • <span style="color:#e11d48; font-weight:bold;">Off-Duty</span>` : s.role;
+    const roleSub = (isOff ? `${s.role} • <span style="color:#e11d48; font-weight:bold;">Off-Duty</span>` : s.role) + alTag;
+
+    const bsColor = sMtdCust === 0 ? '#64748b' : (sBs >= 50 ? '#15803d' : (sBs < 40 ? '#dc2626' : '#b45309'));
+    const hbColor = sMtdTs === 0 ? '#64748b' : (sHbPct >= 40 ? '#0f766e' : '#dc2626');
+    const coachTag = (sMtdCust >= 5 && (sBs < 40 || sHbPct < 40)) ? '<div style="font-size:0.6rem; color:#dc2626; font-weight:800;">⚠️ Coach</div>' : '';
+
     tbody.innerHTML += `
       <tr>
         <td><b>${s.name}</b><br><span style="font-size:0.65rem; color:#666;">${roleSub}</span></td>
@@ -1017,13 +1058,23 @@ function renderDashboard() {
         <td>RM ${sDhb.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
         <td>RM ${sDhm.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
         <td>${s.dailyCust || 0}</td>
+        <td>
+          <span style="font-weight:800; color:${bsColor};">RM ${sBs.toFixed(1)}</span><br>
+          <span style="font-size:0.65rem; font-weight:800; color:${hbColor};">${sHbPct.toFixed(1)}% HB</span>
+          ${coachTag}
+        </td>
       </tr>
     `;
   });
 
-  // Render 6S Gondola Daily Photo Verification Section
+  // Render 6S Gondola & Store Audit Daily Photo Verification Section
   if (typeof render6sSection === 'function') {
     render6sSection();
+  }
+
+  // Render FY27 Daily Counter KPI Quick-Check Strip
+  if (typeof renderDailyCounterKpiStrip === 'function') {
+    renderDailyCounterKpiStrip();
   }
 
   // Render 5-Point Daily Briefing directly on App Dashboard
@@ -2064,19 +2115,28 @@ function computeBriefingSec1Text(summary, targets, matchedHist, staff, daysInMon
   const tsGapStr = tsPacingGap >= 0 ? `+RM ${Math.round(tsPacingGap).toLocaleString()} (Ahead 🟢)` : `-RM ${Math.round(Math.abs(tsPacingGap)).toLocaleString()} (Behind 🔴)`;
   const hbGapStr = hbPacingGap >= 0 ? `+RM ${Math.round(hbPacingGap).toLocaleString()} (Ahead 🟢)` : `-RM ${Math.round(Math.abs(hbPacingGap)).toLocaleString()} (Behind 🔴)`;
 
+  const bsNum = Number(avgBasket) || 0;
+  const bsTargetTag = bsNum >= 50 ? '✅ On Target (FY27 RM 50–60)' : (bsNum < 40 ? '🔴 Below RM 40 Floor (Target RM 50–60)' : '🟡 Building toward FY27 RM 50–60');
+  const branchCov = (typeof computeBranchAlCoverageSummary === 'function')
+    ? computeBranchAlCoverageSummary(staff, targets, daysInMonth || 31, currentDay)
+    : null;
+  const alAdjLine = (branchCov && branchCov.totalAlDays > 0)
+    ? `\n• Active Leave Adjustment: ${branchCov.staffOnAl.map(x => `${x.name} (${x.monthlyAl}d AL)`).join(', ')} — AL reductions shared across ${branchCov.totalActiveRemShifts} active shifts (+RM ${branchCov.sharedTsPerActiveShift.toLocaleString()} TS / +RM ${branchCov.sharedHbPerActiveShift.toLocaleString()} HB/shift) to hit full store target.`
+    : '';
+
   let takeaway = "";
   if (Number(hbPct) >= 40) {
-    takeaway = `💡 *Operational Takeaway:*\nStore HB achieved ${hbPct}%, surpassing the 40% benchmark! Basket size RM ${avgBasket} (HB Basket: RM ${hbBasket}) across ${dailyCust} transactions. Strong clinical conversion yesterday—let's maintain this momentum today!`;
+    takeaway = `💡 *Operational Takeaway:*\nStore HB achieved ${hbPct}%, surpassing the 40% benchmark! Basket size RM ${avgBasket} (${bsTargetTag}; HB Basket: RM ${hbBasket}) across ${dailyCust} transactions. Strong clinical conversion yesterday—apply DPOS 2 HB + 1 HM to lift Basket Size into RM 50–60!`;
   } else {
-    takeaway = `💡 *Operational Takeaway:*\nStore HB closed at ${hbPct}% with RM ${avgBasket} basket size and ${dailyCust} transactions. Strengthen 1+1 acute pairing at the counter today to push HB ratio beyond 40%!`;
+    takeaway = `💡 *Operational Takeaway:*\nStore HB closed at ${hbPct}% with RM ${avgBasket} basket size (${bsTargetTag}) and ${dailyCust} transactions. Strengthen Clinic-Standard 360° care & DPOS 2 HB + 1 HM pairing at the counter today to push HB ratio beyond 40% and Basket Size to RM 50–60!`;
   }
 
   const sec1Text = `• Total Sales (TS): RM ${dailyTs.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 • House Brand (HB): RM ${dailyHb.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${hbPct}%)
 • High Margin (HM): RM ${dailyHm.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${hmPct}%)
 • Customer Count: ${dailyCust} transactions
-• Average Basket Size: RM ${avgBasket} (HB Basket: RM ${hbBasket})
-• MTD Progress: TS ${formatRM(mtdTs)} / ${formatRM(targetTs)} (${mtdTsPct}% | ${tsGapStr}), HB ${formatRM(mtdHb)} / ${formatRM(targetHb)} (${mtdHbPct}% | ${hbGapStr})
+• Average Basket Size: RM ${avgBasket} — ${bsTargetTag} (HB Basket: RM ${hbBasket})
+• MTD Progress: TS ${formatRM(mtdTs)} / ${formatRM(targetTs)} (${mtdTsPct}% | ${tsGapStr}), HB ${formatRM(mtdHb)} / ${formatRM(targetHb)} (${mtdHbPct}% | ${hbGapStr})${alAdjLine}
 
 ${takeaway}`;
 
@@ -2172,11 +2232,11 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
   const dposTopic = (window.dposState && window.dposState.activeWeekTopic) || "Hypertension & Chronic Care";
   const featuredModule = (window.getPmgHouseBrandRecommendation && window.getPmgHouseBrandRecommendation(salesDateObj, dposTopic)) || (window.PMG_CLINICAL_UPSELL_MODULES && window.PMG_CLINICAL_UPSELL_MODULES[0]);
 
-  const sec2Default = `• [Sales Focus]: Daily store target TS RM ${dailyTargetTs.toLocaleString()}, HB target RM ${dailyTargetHb.toLocaleString()} (pushing for 40%+ HB ratio). Yesterday achieved ${sec1Data.hbPct}%—let's build on this momentum today!`;
+  const sec2Default = `• [Sales Focus]: Daily store target TS RM ${dailyTargetTs.toLocaleString()}, HB target RM ${dailyTargetHb.toLocaleString()} (pushing 40%+ HB ratio & FY27 Basket Size RM 50–60 via DPOS 2 HB + 1 HM). Yesterday achieved ${sec1Data.hbPct}% HB & RM ${sec1Data.avgBasket} Basket!\n• [Counter KPIs]: 📱 Public Medicare App (≥10% tx): Invite every > RM 50 receipt customer for voucher redemption strictly when NO queue is waiting. 🏥 PeKa B40 Referral (1/day = RM 5 via PMG Hub). ⭐ 5★ Google Review & 🩸 Morning Glucose Check (≥9% tx).`;
 
   const sec3Default = `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!\n`;
 
-  const sec4Default = `• Make sure follow FEFO\n• Clean gondola from front to back and snap photo in 6S section.\n• Refill stock and snap photo in 6S section.\n• Update price gondola and snap photo in 6S section.\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
+  const sec4Default = `• Make sure follow FEFO\n• Clean gondola from front to back (mini-vacuum dust check) and snap photo in 6S section.\n• Refill stock & update price tags and snap photos in 6S section.\n• Front-Door Bulk Display (≥180d slow-moving stock visible as door opens) & Pre-Counter PWP Setup (items + printed PWP list BEFORE checkout counter).\n• Strict Zero-Eating Rule: No eating in outlet except during rest time in the back area (never in front of customers).\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
 
   // Preserve PIC custom notes if existing briefing exists, while synchronizing incentive tracking line
   let existingBriefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
@@ -2801,13 +2861,31 @@ function openReportModal(type) {
     let totalCust = 0, totalOctTs = 0, totalOctHb = 0, totalTargetTs = 0, totalTargetHb = 0;
     let totalDailyQuotaTs = 0, totalDailyQuotaHb = 0;
     const modelRows = [];
+    const branchAlCov = (typeof computeBranchAlCoverageSummary === 'function')
+      ? computeBranchAlCoverageSummary(staff, targets, daysInMonth, currentDay)
+      : null;
 
     staff.forEach(s => {
-      const octTotalTsTarget = (s.targetTs || 0) * daysInMonth;
-      const octTotalHbTarget = (s.targetHb || 0) * daysInMonth;
-      const dailyQuotaTs = Math.max(0, (octTotalTsTarget - s.octMtdTs) / remainingDays);
-      const dailyQuotaHb = Math.max(0, (octTotalHbTarget - s.octMtdHb) / remainingDays);
+      const baseTsTarget = Math.round((s.targetTs || 0) * daysInMonth);
+      const baseHbTarget = Math.round((s.targetHb || 0) * daysInMonth);
+      const baseHmTarget = Math.round((s.targetHm || 0) * daysInMonth);
+      const alInfo = (typeof getStaffAlForPerson === 'function') ? getStaffAlForPerson(s) : { monthlyAl: 0, upcomingAl: 0 };
+      const wd = (typeof calculatePersonalWorkingDays === 'function')
+        ? calculatePersonalWorkingDays(daysInMonth, currentDay, alInfo.monthlyAl, alInfo.upcomingAl)
+        : { baseMonthWorkDays: daysInMonth, netMonthWorkDays: daysInMonth, netRemWorkDays: remainingDays, monthlyAl: 0 };
+      const adj = (typeof computeAlAdjustedTargets === 'function')
+        ? computeAlAdjustedTargets(baseTsTarget, baseHbTarget, baseHmTarget, wd)
+        : { adjTsTarget: baseTsTarget, adjHbTarget: baseHbTarget };
+
+      const octTotalTsTarget = adj.adjTsTarget;
+      const octTotalHbTarget = adj.adjHbTarget;
+      const effShiftsLeft = wd.netRemWorkDays > 0 ? wd.netRemWorkDays : remainingDays;
+      const dailyQuotaTs = Math.max(0, (octTotalTsTarget - s.octMtdTs) / effShiftsLeft);
+      const dailyQuotaHb = Math.max(0, (octTotalHbTarget - s.octMtdHb) / effShiftsLeft);
       const hbPct = s.octMtdTs > 0 ? ((s.octMtdHb / s.octMtdTs) * 100).toFixed(1) : "0.0";
+      const mtdBs = (s.octMtdCust || 0) > 0 ? (s.octMtdTs / s.octMtdCust) : 0;
+      const roleSubText = `${s.role || 'Staff'} • BS RM ${mtdBs.toFixed(0)}${alInfo.monthlyAl > 0 ? ` • ${alInfo.monthlyAl}d AL` : ''}`;
+      const unitLabel = alInfo.monthlyAl > 0 ? '/shift' : '/day';
       
       totalCust += s.octMtdCust || 0;
       totalOctTs += s.octMtdTs;
@@ -2819,27 +2897,27 @@ function openReportModal(type) {
 
       modelRows.push({
         name: s.name || '-',
-        role: s.role || 'Staff',
+        role: roleSubText,
         cust: String(s.octMtdCust || 0),
         mtdTs: formatRM(s.octMtdTs),
-        targetTs: formatRM(octTotalTsTarget),
-        dailyQuotaTs: `${formatRM(dailyQuotaTs)}/day`,
+        targetTs: formatRM(octTotalTsTarget) + (alInfo.monthlyAl > 0 ? ' (AL)' : ''),
+        dailyQuotaTs: `${formatRM(dailyQuotaTs)}${unitLabel}`,
         mtdHb: formatRM(s.octMtdHb),
-        targetHb: formatRM(octTotalHbTarget),
-        dailyQuotaHb: `${formatRM(dailyQuotaHb)}/day`,
+        targetHb: formatRM(octTotalHbTarget) + (alInfo.monthlyAl > 0 ? ' (AL)' : ''),
+        dailyQuotaHb: `${formatRM(dailyQuotaHb)}${unitLabel}`,
         hbPct: `${hbPct}%`
       });
 
       html += `<tr>
-        <td style="text-align:left;"><b>${s.name}</b><br><span style="font-size:0.6rem; color:#666;">${s.role}</span></td>
+        <td style="text-align:left;"><b>${s.name}</b><br><span style="font-size:0.6rem; color:#666;">${roleSubText}</span></td>
         <td>${s.octMtdCust || 0}</td>
         <td>${formatRM(s.octMtdTs)}</td>
-        <td>${formatRM(octTotalTsTarget)}</td>
-        <td style="color:#c62828; font-weight:bold;">${formatRM(dailyQuotaTs)}/day</td>
+        <td>${formatRM(octTotalTsTarget)}${alInfo.monthlyAl > 0 ? '<br><span style="font-size:0.58rem; color:#92400e;">(AL-Adj)</span>' : ''}</td>
+        <td style="color:#c62828; font-weight:bold;">${formatRM(dailyQuotaTs)}${unitLabel}</td>
         <td>${formatRM(s.octMtdHb)}</td>
-        <td>${formatRM(octTotalHbTarget)}</td>
-        <td style="color:#00796b; font-weight:bold;">${formatRM(dailyQuotaHb)}/day</td>
-        <td>${hbPct}%</td>
+        <td>${formatRM(octTotalHbTarget)}${alInfo.monthlyAl > 0 ? '<br><span style="font-size:0.58rem; color:#92400e;">(AL-Adj)</span>' : ''}</td>
+        <td style="color:#00796b; font-weight:bold;">${formatRM(dailyQuotaHb)}${unitLabel}</td>
+        <td style="${Number(hbPct) < 40 && s.octMtdTs > 0 ? 'color:#dc2626; font-weight:bold;' : ''}">${hbPct}%</td>
       </tr>`;
     });
 
@@ -2848,6 +2926,9 @@ function openReportModal(type) {
     const storeQuotaTs = Math.max(0, (storeTargetTs - (summary.mtdTs || totalOctTs)) / remainingDays);
     const storeQuotaHb = Math.max(0, (storeTargetHb - (summary.mtdHb || totalOctHb)) / remainingDays);
     const outletHbPct = (summary.mtdTs || totalOctTs) > 0 ? (((summary.mtdHb || totalOctHb) / (summary.mtdTs || totalOctTs)) * 100).toFixed(1) : "0.0";
+    const alFooterNote = (branchAlCov && branchAlCov.totalAlDays > 0)
+      ? ` (Incl. ${branchAlCov.totalAlDays}d team AL shared across active shifts)`
+      : '';
 
     currentReportDataModel = {
       type: 'teammates',
@@ -2857,15 +2938,15 @@ function openReportModal(type) {
         "Cust",
         `${curMonShort} MTD Sales`,
         `${curMonShort} TS Target`,
-        `Daily TS Quota (${remainingDays}d left)`,
+        `Shift TS Quota (${remainingDays}d left)`,
         `${curMonShort} MTD HB`,
         `${curMonShort} HB Target`,
-        `Daily HB Quota (${remainingDays}d left)`,
+        `Shift HB Quota (${remainingDays}d left)`,
         "HB %"
       ],
       rows: modelRows,
       footer: {
-        label: "OUTLET CUMULATIVE",
+        label: `OUTLET CUMULATIVE${alFooterNote}`,
         cust: String(summary.mtdCust || totalCust),
         mtdTs: formatRM(summary.mtdTs || totalOctTs),
         targetTs: formatRM(storeTargetTs),
@@ -2878,7 +2959,7 @@ function openReportModal(type) {
     };
 
     html += `<tr style="background:#f5f5f5; font-weight:bold;">
-      <td style="text-align:left;">OUTLET CUMULATIVE</td>
+      <td style="text-align:left;">OUTLET CUMULATIVE${alFooterNote}</td>
       <td>${summary.mtdCust || totalCust}</td>
       <td>${formatRM(summary.mtdTs || totalOctTs)}</td>
       <td>${formatRM(storeTargetTs)}</td>
@@ -3632,9 +3713,9 @@ function buildDefaultBriefingObject(branch) {
   const dailyTargetTs = Math.round(sec1Data.targetTs / daysInMonth);
   const dailyTargetHb = Math.round(sec1Data.targetHb / daysInMonth);
 
-  const sec2Default = `• [Sales Focus]: Daily store target TS RM ${dailyTargetTs.toLocaleString()}, HB target RM ${dailyTargetHb.toLocaleString()} (pushing for 40%+ HB ratio). Yesterday achieved ${sec1Data.hbPct}%—let's build on this momentum today!`;
+  const sec2Default = `• [Sales Focus]: Daily store target TS RM ${dailyTargetTs.toLocaleString()}, HB target RM ${dailyTargetHb.toLocaleString()} (pushing for 40%+ HB ratio & FY27 Basket Size RM 50–60 via 2 HB + 1 HM). Yesterday achieved ${sec1Data.hbPct}%—let's build on this momentum today!\n• [Counter KPIs]: 📱 Public Medicare App ≥10% tx (invite every >RM 50 receipt to install & claim voucher ONLY when no queue) | 🏥 PeKa B40 Clinic Referral (1/day = RM 5 via PMG Hub) | ⭐ 5★ Google Review & 🩸 Morning Glucose ≥9% tx.`;
   const sec3Default = `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!`;
-  const sec4Default = `• Make sure follow FEFO\n• Clean gondola from front to back and snap photo in 6S section.\n• Refill stock and snap photo in 6S section.\n• Update price gondola and snap photo in 6S section.\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
+  const sec4Default = `• Make sure follow FEFO\n• Clean gondola from front to back and snap photo in 6S section.\n• Refill stock and snap photo in 6S section.\n• Update price gondola and snap photo in 6S section.\n• Front-Door Bulk Slow-Moving Display (≥180d stock visible right as door opens) — snap photo in 6S section.\n• Pre-Counter PWP Setup (items + printed PWP list placed BEFORE checkout counter) — snap photo in 6S section.\n• Mini-Vacuum Dust Check & Zero Eating Rule (dust-free shelves; NO eating in outlet except rest time in back area, never in front of customers) — snap photo in 6S section.\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
 
   const sortedStaff = [...staff].sort((a, b) => Number(b.dailyHb || 0) - Number(a.dailyHb || 0));
   let rankingLines = [];
@@ -4002,6 +4083,8 @@ function translateBriefingSec1Deterministic(sec1, lang) {
       .replace(/• High Margin \(HM\):/g, "• 高利润商品 (HM):")
       .replace(/• Customer Count:/g, "• 顾客交易次数:")
       .replace(/• Average Basket Size:/g, "• 平均客单价 (Basket Size):")
+      .replace(/• FY27 Basket Size \(MTD\):/g, "• FY27 本月平均客单价 (MTD):")
+      .replace(/• AL Target Coverage:/g, "• 年假目标公平调配 (AL):")
       .replace(/\(HB Basket:/g, "(HB 客单价:")
       .replace(/transactions/g, "笔交易")
       .replace(/• MTD Progress:/g, "• 本月累计进度 (MTD):")
@@ -4019,6 +4102,8 @@ function translateBriefingSec1Deterministic(sec1, lang) {
       .replace(/• High Margin \(HM\):/g, "• Margin Tinggi (HM):")
       .replace(/• Customer Count:/g, "• Bilangan Pelanggan:")
       .replace(/• Average Basket Size:/g, "• Purata Saiz Bakul:")
+      .replace(/• FY27 Basket Size \(MTD\):/g, "• Saiz Bakul FY27 (MTD):")
+      .replace(/• AL Target Coverage:/g, "• Pelarasan Sasaran Cuti Tahunan (AL):")
       .replace(/\(HB Basket:/g, "(Bakul HB:")
       .replace(/transactions/g, "transaksi")
       .replace(/• MTD Progress:/g, "• Kemajuan Terkumpul MTD:")
@@ -4035,13 +4120,19 @@ function translateBriefingSec2Deterministic(sec2, lang) {
   if (lang === "zh") {
     t = t
       .replace(/• \[Sales Focus\]:/g, "• [今日销售重点]:")
-      .replace(/Daily store target TS RM ([0-9,.]+), HB target RM ([0-9,.]+) \(pushing for 40%\+ HB ratio\)\. Yesterday achieved ([0-9.]+)%—let's build on this momentum today!/g,
-        "今日门市总销售目标 TS RM $1，HB 目标 RM $2（冲刺 40%+ HB 占比）。昨日达成 $3%——让我们乘胜追击，今天再创佳绩！");
+      .replace(/• \[Counter KPIs\]:/g, "• [柜台每日关键指标 KPI]:")
+      .replace(/Daily store target TS RM ([0-9,.]+), HB target RM ([0-9,.]+) \(pushing for 40%\+ HB ratio(?: & FY27 Basket Size RM 50–60 via 2 HB \+ 1 HM)?\)\. Yesterday achieved ([0-9.]+)%—let's build on this momentum today!/g,
+        "今日门市总销售目标 TS RM $1，HB 目标 RM $2（冲刺 40%+ HB 占比 & 透过 2 HB + 1 HM 达成 FY27 客单价 RM 50–60）。昨日达成 $3%——让我们乘胜追击，今天再创佳绩！")
+      .replace(/📱 Public Medicare App ≥10% tx \(invite every >RM 50 receipt to install & claim voucher ONLY when no queue\) \| 🏥 PeKa B40 Clinic Referral \(1\/day = RM 5 via PMG Hub\) \| ⭐ 5★ Google Review & 🩸 Morning Glucose ≥9% tx\./g,
+        "📱 Public Medicare App ≥10% 交易（每张 >RM 50 收据仅在无人排队时邀请安装并领取优惠券）| 🏥 PeKa B40 诊所转介（每日 1 宗 = 透过 PMG Hub 获 RM 5 奖励）| ⭐ 5★ Google 好评 & 🩸 早间测血糖 ≥9% 交易。");
   } else if (lang === "ms") {
     t = t
       .replace(/• \[Sales Focus\]:/g, "• [Fokus Jualan Hari Ini]:")
-      .replace(/Daily store target TS RM ([0-9,.]+), HB target RM ([0-9,.]+) \(pushing for 40%\+ HB ratio\)\. Yesterday achieved ([0-9.]+)%—let's build on this momentum today!/g,
-        "Sasaran harian cawangan TS RM $1, sasaran HB RM $2 (sasaran 40%+ nisbah HB). Semalam capai $3%—mari kita bina kejayaan ini hari ini!");
+      .replace(/• \[Counter KPIs\]:/g, "• [KPI Kaunter Harian]:")
+      .replace(/Daily store target TS RM ([0-9,.]+), HB target RM ([0-9,.]+) \(pushing for 40%\+ HB ratio(?: & FY27 Basket Size RM 50–60 via 2 HB \+ 1 HM)?\)\. Yesterday achieved ([0-9.]+)%—let's build on this momentum today!/g,
+        "Sasaran harian cawangan TS RM $1, sasaran HB RM $2 (sasaran 40%+ nisbah HB & Saiz Bakul FY27 RM 50–60 melalui formula 2 HB + 1 HM). Semalam capai $3%—mari kita bina kejayaan ini hari ini!")
+      .replace(/📱 Public Medicare App ≥10% tx \(invite every >RM 50 receipt to install & claim voucher ONLY when no queue\) \| 🏥 PeKa B40 Clinic Referral \(1\/day = RM 5 via PMG Hub\) \| ⭐ 5★ Google Review & 🩸 Morning Glucose ≥9% tx\./g,
+        "📱 Aplikasi Public Medicare ≥10% transaksi (jemput setiap resit >RM 50 muat turun & tebus baucar HANYA bila tiada pelanggan beratur) | 🏥 Rujukan Klinik PeKa B40 (1/hari = insentif RM 5 melalui PMG Hub) | ⭐ Ulasan Google 5★ & 🩸 Ujian Glukosa Pagi ≥9% transaksi.");
   }
   return t;
 }
@@ -4092,14 +4183,23 @@ function translateBriefingSec4Deterministic(sec4, lang) {
     if (/make\s*sure\s*follow\s*fefo/i.test(raw)) {
       return lang === "zh" ? "• 严格遵守 FEFO(先到期先出)原则" : (lang === "ms" ? "• Pastikan patuhi prinsip FEFO (First-Expired, First-Out)" : raw);
     }
-    if (/clean\s*gondola.*google\s*chat/i.test(raw)) {
-      return lang === "zh" ? "• 从前到后彻底清洁货架，拍照发送至 Google Chat。" : (lang === "ms" ? "• Bersihkan gondola dari depan ke belakang dan hantar gambar ke Google Chat." : raw);
+    if (/clean\s*gondola.*(google\s*chat|6s\s*section)/i.test(raw)) {
+      return lang === "zh" ? "• 从前到后彻底清洁货架，并在 6S 专区拍照打卡。" : (lang === "ms" ? "• Bersihkan gondola dari depan ke belakang dan muat naik gambar di bahagian 6S." : raw);
     }
-    if (/refill\s*stock.*google\s*chat/i.test(raw)) {
-      return lang === "zh" ? "• 补齐排面缺货，拍照发送至 Google Chat。" : (lang === "ms" ? "• Tambah stok barang dan hantar gambar ke Google Chat." : raw);
+    if (/refill\s*stock.*(google\s*chat|6s\s*section)/i.test(raw)) {
+      return lang === "zh" ? "• 补齐排面缺货，并在 6S 专区拍照打卡。" : (lang === "ms" ? "• Tambah stok barang dan muat naik gambar di bahagian 6S." : raw);
     }
-    if (/update\s*price.*google\s*chat/i.test(raw)) {
-      return lang === "zh" ? "• 更新货架价格标签，拍照发送至 Google Chat。" : (lang === "ms" ? "• Kemas kini tanda harga gondola dan hantar gambar ke Google Chat." : raw);
+    if (/update\s*price.*(google\s*chat|6s\s*section)/i.test(raw)) {
+      return lang === "zh" ? "• 更新货架价格标签，并在 6S 专区拍照打卡。" : (lang === "ms" ? "• Kemas kini tanda harga gondola dan muat naik gambar di bahagian 6S." : raw);
+    }
+    if (/front-door\s*bulk\s*slow-moving/i.test(raw)) {
+      return lang === "zh" ? "• 门口慢销品整堆陈列（≥180天滞销库存须一开门即清晰可见）— 在 6S 专区拍照打卡。" : (lang === "ms" ? "• Paparan Pukal Stok Perlahan Depan Pintu (stok ≥180 hari kelihatan sebaik pintu dibuka) — muat naik gambar di bahagian 6S." : raw);
+    }
+    if (/pre-counter\s*pwp\s*setup/i.test(raw)) {
+      return lang === "zh" ? "• 收银台前 PWP 陈列（PWP 商品与清单必须摆放在结账台前方供排队顾客浏览）— 在 6S 专区拍照打卡。" : (lang === "ms" ? "• Susunan PWP Sebelum Kaunter (item & senarai PWP diletakkan SEBELUM kaunter bayaran) — muat naik gambar di bahagian 6S." : raw);
+    }
+    if (/mini-vacuum\s*dust\s*check|zero\s*eating\s*rule/i.test(raw)) {
+      return lang === "zh" ? "• 迷你吸尘器除尘检查 & 店内严禁进食守则（货架无尘；仅限休息时间在后方区域用餐，严禁在顾客面前进食）— 在 6S 专区拍照打卡。" : (lang === "ms" ? "• Semakan Habuk Vakum Mini & Peraturan Sifar Makan (rak bebas habuk; DILARANG makan di dalam farmasi kecuali waktu rehat di ruang belakang, jangan sekali-kali di hadapan pelanggan) — muat naik gambar di bahagian 6S." : raw);
     }
     return prefix + raw.replace(/^[•\-\*]\s*/, '');
   });
@@ -5216,6 +5316,7 @@ async function saveLeadersJobscopeFromModal() {
 
 // ─── PERSONAL DAILY TARGET CALCULATOR (1.5 OFF/WK + AL) & ROLE JOBSCOPE ──────
 var activePersonalStatsContext = null;
+var personalAlSyncTimers = {};
 
 function escapePersonalHtml(str) {
   return String(str == null ? '' : str)
@@ -5226,26 +5327,89 @@ function escapePersonalHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function getPersonalAlStorageKey(staffName) {
-  let ymKey = '';
+function getCurrentAlMonthKey() {
   try {
     const latestStr = (currentData && currentData.latestSalesDate) || '';
     const parsed = latestStr ? parseMytDate(latestStr) : parseMytDate(new Date());
     if (parsed) {
-      ymKey = `${parsed.year}-${String(parsed.month + 1).padStart(2, '0')}`;
+      return `${parsed.year}-${String(parsed.month + 1).padStart(2, '0')}`;
     }
   } catch (e) {}
-  if (!ymKey) {
-    const now = new Date();
-    ymKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  }
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getPersonalAlStorageKey(staffName) {
+  const ymKey = getCurrentAlMonthKey();
   const cleanName = String(staffName || (currentUser && (currentUser.username || currentUser.name)) || 'staff')
     .trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
   return `pmg_personal_al_${ymKey}_${cleanName}`;
 }
 
-function loadPersonalAlState(staffName) {
-  const key = getPersonalAlStorageKey(staffName);
+function getBranchAlMapStorageKey() {
+  const ymKey = getCurrentAlMonthKey();
+  const bKey = String(selectedBranch || (currentUser && currentUser.branch) || DEFAULT_BRANCH).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  return `pmg_branch_al_map_${bKey}_${ymKey}`;
+}
+
+function getMergedBranchAlMap() {
+  const merged = {};
+  const cloudMap = (currentData && currentData.staffAlMap && typeof currentData.staffAlMap === 'object') ? currentData.staffAlMap : {};
+  Object.keys(cloudMap).forEach(k => {
+    if (cloudMap[k]) merged[String(k).trim().toLowerCase()] = cloudMap[k];
+  });
+  try {
+    const localRaw = localStorage.getItem(getBranchAlMapStorageKey());
+    if (localRaw) {
+      const localMap = JSON.parse(localRaw);
+      Object.keys(localMap || {}).forEach(k => {
+        const keyLower = String(k).trim().toLowerCase();
+        const loc = localMap[k];
+        if (!loc) return;
+        const existing = merged[keyLower];
+        if (!existing || (loc.updatedAt && (!existing.updatedAt || String(loc.updatedAt) >= String(existing.updatedAt)))) {
+          merged[keyLower] = loc;
+        }
+      });
+    }
+  } catch (e) {}
+  return merged;
+}
+
+function getStaffAlForPerson(staffObjOrName) {
+  const nameStr = typeof staffObjOrName === 'string' ? staffObjOrName : (staffObjOrName && staffObjOrName.name) || '';
+  const userStr = typeof staffObjOrName === 'object' && staffObjOrName ? (staffObjOrName.username || '') : '';
+  const merged = getMergedBranchAlMap();
+  const candidates = [
+    String(userStr).trim().toLowerCase(),
+    String(nameStr).trim().toLowerCase()
+  ].filter(Boolean);
+
+  for (const c of candidates) {
+    if (merged[c]) {
+      return {
+        monthlyAl: Math.max(0, Number(merged[c].monthlyAl) || 0),
+        upcomingAl: Math.max(0, Number(merged[c].upcomingAl) || 0),
+        upcomingCustomized: Boolean(merged[c].upcomingCustomized)
+      };
+    }
+  }
+
+  // Fallback fuzzy match by name substring in merged map
+  if (nameStr) {
+    const nLow = String(nameStr).trim().toLowerCase();
+    const matchedKey = Object.keys(merged).find(k => k && (k.includes(nLow) || nLow.includes(k)));
+    if (matchedKey && merged[matchedKey]) {
+      return {
+        monthlyAl: Math.max(0, Number(merged[matchedKey].monthlyAl) || 0),
+        upcomingAl: Math.max(0, Number(merged[matchedKey].upcomingAl) || 0),
+        upcomingCustomized: Boolean(merged[matchedKey].upcomingCustomized)
+      };
+    }
+  }
+
+  // Fallback direct personal key
+  const key = getPersonalAlStorageKey(nameStr || userStr);
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
@@ -5260,15 +5424,73 @@ function loadPersonalAlState(staffName) {
   return { monthlyAl: 0, upcomingAl: 0, upcomingCustomized: false };
 }
 
-function savePersonalAlState(staffName, state) {
-  const key = getPersonalAlStorageKey(staffName);
+function loadPersonalAlState(staffName) {
+  return getStaffAlForPerson({
+    name: staffName,
+    username: (currentUser && currentUser.username) || ''
+  });
+}
+
+function savePersonalAlState(staffName, state, syncCloud = false) {
+  const ymKey = getCurrentAlMonthKey();
+  const cleanMonthly = Math.max(0, Math.min(25, Number(state.monthlyAl) || 0));
+  const cleanUpcoming = Math.max(0, Math.min(25, Number(state.upcomingAl) || 0));
+  const nowIso = new Date().toISOString();
+  const payloadRec = {
+    yearMonth: ymKey,
+    branch: String(selectedBranch || (currentUser && currentUser.branch) || DEFAULT_BRANCH).trim(),
+    username: String((currentUser && currentUser.username) || staffName || '').trim(),
+    staffName: String(staffName || (currentUser && currentUser.name) || 'Staff').trim(),
+    monthlyAl: cleanMonthly,
+    upcomingAl: cleanUpcoming,
+    upcomingCustomized: Boolean(state.upcomingCustomized),
+    updatedAt: nowIso
+  };
+
   try {
-    localStorage.setItem(key, JSON.stringify({
-      monthlyAl: Math.max(0, Number(state.monthlyAl) || 0),
-      upcomingAl: Math.max(0, Number(state.upcomingAl) || 0),
-      upcomingCustomized: Boolean(state.upcomingCustomized)
-    }));
+    localStorage.setItem(getPersonalAlStorageKey(staffName), JSON.stringify(payloadRec));
+    const mapKey = getBranchAlMapStorageKey();
+    const map = JSON.parse(localStorage.getItem(mapKey) || '{}');
+    if (payloadRec.username) map[payloadRec.username.toLowerCase()] = payloadRec;
+    if (payloadRec.staffName) map[payloadRec.staffName.toLowerCase()] = payloadRec;
+    localStorage.setItem(mapKey, JSON.stringify(map));
   } catch (e) {}
+
+  if (!currentData) currentData = {};
+  if (!currentData.staffAlMap) currentData.staffAlMap = {};
+  if (payloadRec.username) currentData.staffAlMap[payloadRec.username.toLowerCase()] = payloadRec;
+  if (payloadRec.staffName) currentData.staffAlMap[payloadRec.staffName.toLowerCase()] = payloadRec;
+
+  if (syncCloud) {
+    syncPersonalAlToCloud(payloadRec);
+  }
+}
+
+function syncPersonalAlToCloud(rec) {
+  if (!rec || typeof API_URL === 'undefined') return;
+  const timerKey = (rec.username || rec.staffName || 'staff').toLowerCase();
+  clearTimeout(personalAlSyncTimers[timerKey]);
+  personalAlSyncTimers[timerKey] = setTimeout(async () => {
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: 'saveStaffAl',
+          yearMonth: rec.yearMonth,
+          branch: rec.branch,
+          username: rec.username,
+          staffName: rec.staffName,
+          monthlyAl: rec.monthlyAl,
+          upcomingAl: rec.upcomingAl,
+          upcomingCustomized: rec.upcomingCustomized
+        })
+      });
+    } catch (err) {
+      console.warn("Background AL cloud sync notice:", err);
+    }
+  }, 600);
 }
 
 function calculatePersonalWorkingDays(daysInMonth, activePacingDay, monthlyAl = 0, upcomingAl = 0) {
@@ -5304,6 +5526,86 @@ function calculatePersonalWorkingDays(daysInMonth, activePacingDay, monthlyAl = 
   };
 }
 
+function computeAlAdjustedTargets(fullTsTarget, fullHbTarget, fullHmTarget, wd) {
+  const baseWork = Math.max(1, Number(wd && wd.baseMonthWorkDays) || 24);
+  const netWork = Math.max(0.5, Number(wd && wd.netMonthWorkDays) || baseWork);
+  const ratio = (wd && Number(wd.monthlyAl) > 0) ? Math.min(1, Math.max(0, netWork / baseWork)) : 1;
+
+  const baseTs = Math.max(0, Number(fullTsTarget) || 0);
+  const baseHb = Math.max(0, Number(fullHbTarget) || 0);
+  const baseHm = Math.max(0, Number(fullHmTarget) || 0);
+
+  const adjTsTarget = Math.round(baseTs * ratio);
+  const adjHbTarget = Math.round(baseHb * ratio);
+  const adjHmTarget = Math.round(baseHm * ratio);
+
+  return {
+    ratio,
+    baseTsTarget: baseTs,
+    baseHbTarget: baseHb,
+    baseHmTarget: baseHm,
+    adjTsTarget,
+    adjHbTarget,
+    adjHmTarget,
+    tsReduction: Math.max(0, baseTs - adjTsTarget),
+    hbReduction: Math.max(0, baseHb - adjHbTarget),
+    hmReduction: Math.max(0, baseHm - adjHmTarget)
+  };
+}
+
+function computeBranchAlCoverageSummary(staffList, targets, daysInMonth, activePacingDay) {
+  const list = Array.isArray(staffList) ? staffList : [];
+  const dMonth = Math.max(28, Number(daysInMonth) || 30);
+  const curDay = Math.min(dMonth, Math.max(1, Number(activePacingDay) || 1));
+
+  let totalAlGapTs = 0;
+  let totalAlGapHb = 0;
+  let totalAlDays = 0;
+  let totalActiveRemShifts = 0;
+  const staffOnAl = [];
+  const perStaff = {};
+
+  list.forEach(s => {
+    if (!s || !s.name) return;
+    const al = getStaffAlForPerson(s);
+    const wd = calculatePersonalWorkingDays(dMonth, curDay, al.monthlyAl, al.upcomingAl);
+    const fullTs = Math.round((Number(s.targetTs) || 0) * dMonth);
+    const fullHb = Math.round((Number(s.targetHb) || 0) * dMonth);
+    const fullHm = Math.round((Number(s.targetHm) || 0) * dMonth);
+    const adj = computeAlAdjustedTargets(fullTs, fullHb, fullHm, wd);
+
+    totalAlGapTs += adj.tsReduction;
+    totalAlGapHb += adj.hbReduction;
+    totalAlDays += al.monthlyAl;
+    totalActiveRemShifts += wd.netRemWorkDays;
+
+    if (al.monthlyAl > 0) {
+      staffOnAl.push({
+        name: s.name,
+        monthlyAl: al.monthlyAl,
+        upcomingAl: al.upcomingAl,
+        tsReduction: adj.tsReduction,
+        hbReduction: adj.hbReduction
+      });
+    }
+    perStaff[String(s.name).trim().toLowerCase()] = { al, wd, adj };
+  });
+
+  const denomShifts = Math.max(1, totalActiveRemShifts);
+  return {
+    totalAlDays,
+    totalAlGapTs: Math.round(totalAlGapTs),
+    totalAlGapHb: Math.round(totalAlGapHb),
+    totalActiveRemShifts: Math.round(totalActiveRemShifts * 2) / 2,
+    sharedTsPerActiveShift: totalAlGapTs > 0 ? Math.ceil(totalAlGapTs / denomShifts) : 0,
+    sharedHbPerActiveShift: totalAlGapHb > 0 ? Math.ceil(totalAlGapHb / denomShifts) : 0,
+    storeTargetTs: Number((targets && targets.ts) || 360000),
+    storeTargetHb: Number((targets && targets.hb) || 182200),
+    staffOnAl,
+    perStaff
+  };
+}
+
 function renderPersonalDailyTargetCalculator(syncInputsFromStorage = false) {
   const ctx = activePersonalStatsContext;
   if (!ctx || !ctx.myStats) return;
@@ -5322,21 +5624,66 @@ function renderPersonalDailyTargetCalculator(syncInputsFromStorage = false) {
   }
 
   const wd = calculatePersonalWorkingDays(ctx.daysInMonth, ctx.activePacingDay, alState.monthlyAl, alState.upcomingAl);
+  const adj = computeAlAdjustedTargets(ctx.fullTsTarget, ctx.fullHbTarget, ctx.fullHmTarget, wd);
 
-  const tsRem = Math.max(0, ctx.fullTsTarget - ctx.mtdTs);
-  const hbRem = Math.max(0, ctx.fullHbTarget - ctx.mtdHb);
+  const adjTsTarget = adj.adjTsTarget;
+  const adjHbTarget = adj.adjHbTarget;
+  const adjHmTarget = adj.adjHmTarget;
 
-  const monthlyTsQuota = ctx.fullTsTarget > 0 ? Math.ceil(ctx.fullTsTarget / wd.netMonthWorkDays) : 0;
-  const monthlyHbQuota = ctx.fullHbTarget > 0 ? Math.ceil(ctx.fullHbTarget / wd.netMonthWorkDays) : 0;
+  const tsRem = Math.max(0, adjTsTarget - ctx.mtdTs);
+  const hbRem = Math.max(0, adjHbTarget - ctx.mtdHb);
+  const hmRem = Math.max(0, adjHmTarget - (ctx.mtdHm || 0));
+
+  // Keep Personal KPI cards synced with Auto-Adjusted Monthly Target after AL
+  const pTsPct = adjTsTarget > 0 ? Math.min(100, (ctx.mtdTs / adjTsTarget) * 100) : 0;
+  const pHbPct = adjHbTarget > 0 ? Math.min(100, (ctx.mtdHb / adjHbTarget) * 100) : 0;
+  const elTsTarget = document.getElementById("valPersonalTsTarget");
+  const elTsLeft = document.getElementById("valPersonalTsLeft");
+  const elTsPct = document.getElementById("valPersonalTsPct");
+  const elTsBar = document.getElementById("personalTsBar");
+  if (elTsTarget) {
+    elTsTarget.innerHTML = wd.monthlyAl > 0
+      ? `${formatRM(adjTsTarget)} <span class="al-adj-pill">AL-Adj (${wd.monthlyAl}d)</span>`
+      : formatRM(adjTsTarget);
+  }
+  if (elTsLeft) elTsLeft.innerText = tsRem <= 0 && adjTsTarget > 0 ? "Achieved 🎉" : formatRM(tsRem);
+  if (elTsPct) elTsPct.innerText = `${pTsPct.toFixed(1)}%`;
+  if (elTsBar) elTsBar.style.width = `${pTsPct.toFixed(1)}%`;
+
+  const elHbTarget = document.getElementById("valPersonalHbTarget");
+  const elHbLeft = document.getElementById("valPersonalHbLeft");
+  const elHbPct = document.getElementById("valPersonalHbPct");
+  const elHbBar = document.getElementById("personalHbBar");
+  if (elHbTarget) {
+    elHbTarget.innerHTML = wd.monthlyAl > 0
+      ? `${formatRM(adjHbTarget)} <span class="al-adj-pill">AL-Adj (${wd.monthlyAl}d)</span>`
+      : formatRM(adjHbTarget);
+  }
+  if (elHbLeft) elHbLeft.innerText = hbRem <= 0 && adjHbTarget > 0 ? "Achieved 🎉" : formatRM(hbRem);
+  if (elHbPct) elHbPct.innerText = `${pHbPct.toFixed(1)}%`;
+  if (elHbBar) elHbBar.style.width = `${pHbPct.toFixed(1)}%`;
+
+  const remTargetEl = document.getElementById("valRemainingTarget");
+  if (remTargetEl) {
+    remTargetEl.innerHTML = `
+      • TS Target Left: <b>${formatRM(tsRem)}</b> <span style="font-size:0.7rem; color:#666;">(AL-Adjusted Target: ${formatRM(adjTsTarget)})</span><br>
+      • HB Target Left: <b>${formatRM(hbRem)}</b> <span style="font-size:0.7rem; color:#666;">(AL-Adjusted Target: ${formatRM(adjHbTarget)})</span><br>
+      • HM Target Left: <b>${formatRM(hmRem)}</b> <span style="font-size:0.7rem; color:#666;">(AL-Adjusted Target: ${formatRM(adjHmTarget)})</span>
+    `;
+  }
+
+  const monthlyTsQuota = adjTsTarget > 0 ? Math.ceil(adjTsTarget / wd.netMonthWorkDays) : 0;
+  const monthlyHbQuota = adjHbTarget > 0 ? Math.ceil(adjHbTarget / wd.netMonthWorkDays) : 0;
 
   const tsNeededEl = document.getElementById("valPersonalDailyTsNeeded");
   const tsQuotaEl = document.getElementById("valPersonalDailyTsQuota");
   const hbNeededEl = document.getElementById("valPersonalDailyHbNeeded");
   const hbQuotaEl = document.getElementById("valPersonalDailyHbQuota");
   const breakdownEl = document.getElementById("valPersonalWorkDaysBreakdown");
+  const storeShareEl = document.getElementById("valPersonalAlStoreShare");
 
   if (tsNeededEl) {
-    if (ctx.fullTsTarget <= 0) {
+    if (adjTsTarget <= 0) {
       tsNeededEl.innerText = "Target Pending";
       tsNeededEl.style.color = "#64748b";
     } else if (tsRem <= 0) {
@@ -5352,13 +5699,15 @@ function renderPersonalDailyTargetCalculator(syncInputsFromStorage = false) {
     }
   }
   if (tsQuotaEl) {
-    tsQuotaEl.innerText = ctx.fullTsTarget > 0
-      ? `Monthly quota: RM ${monthlyTsQuota.toLocaleString()}/shift (${wd.netMonthWorkDays} shifts)`
+    tsQuotaEl.innerText = adjTsTarget > 0
+      ? (wd.monthlyAl > 0
+          ? `AL-Adj Monthly: ${formatRM(adjTsTarget)} (from ${formatRM(ctx.fullTsTarget)}) • RM ${monthlyTsQuota.toLocaleString()}/shift`
+          : `Monthly quota: RM ${monthlyTsQuota.toLocaleString()}/shift (${wd.netMonthWorkDays} shifts)`)
       : "Awaiting monthly target allocation";
   }
 
   if (hbNeededEl) {
-    if (ctx.fullHbTarget <= 0) {
+    if (adjHbTarget <= 0) {
       hbNeededEl.innerText = "Target Pending";
       hbNeededEl.style.color = "#64748b";
     } else if (hbRem <= 0) {
@@ -5374,16 +5723,32 @@ function renderPersonalDailyTargetCalculator(syncInputsFromStorage = false) {
     }
   }
   if (hbQuotaEl) {
-    hbQuotaEl.innerText = ctx.fullHbTarget > 0
-      ? `Monthly quota: RM ${monthlyHbQuota.toLocaleString()}/shift (${wd.netMonthWorkDays} shifts)`
+    hbQuotaEl.innerText = adjHbTarget > 0
+      ? (wd.monthlyAl > 0
+          ? `AL-Adj Monthly: ${formatRM(adjHbTarget)} (from ${formatRM(ctx.fullHbTarget)}) • RM ${monthlyHbQuota.toLocaleString()}/shift`
+          : `Monthly quota: RM ${monthlyHbQuota.toLocaleString()}/shift (${wd.netMonthWorkDays} shifts)`)
       : "Awaiting monthly target allocation";
   }
 
   if (breakdownEl) {
+    const scalePct = Math.round(adj.ratio * 100);
     breakdownEl.innerHTML = `
       📅 <b>Remaining Shifts:</b> ${wd.remCalDays} calendar days left (Day ${wd.activePacingDay}/${wd.daysInMonth}) &minus; ${wd.remOffDays} off (1.5/wk) &minus; ${wd.upcomingAl} upcoming AL = <b>${wd.netRemWorkDays} work shifts left</b><br>
-      📆 <b>Full Month Basis:</b> ${wd.daysInMonth} days &minus; ${wd.totalMonthOffDays} off (1.5/wk) &minus; ${wd.monthlyAl} monthly AL = <b>${wd.netMonthWorkDays} total work shifts</b>
+      📆 <b>Auto-Adjusted Basis (${scalePct}%):</b> ${wd.netMonthWorkDays} net shifts &divide; ${wd.baseMonthWorkDays} base shifts (${wd.daysInMonth}d &minus; ${wd.totalMonthOffDays} off &minus; ${wd.monthlyAl} AL)
     `;
+  }
+
+  if (storeShareEl) {
+    const branchCov = computeBranchAlCoverageSummary(ctx.branchStaff || [], ctx.branchTargets || {}, ctx.daysInMonth, ctx.activePacingDay);
+    if (branchCov.totalAlDays > 0 && (branchCov.totalAlGapTs > 0 || branchCov.totalAlGapHb > 0)) {
+      storeShareEl.style.display = "block";
+      storeShareEl.innerHTML = `
+        🤝 <b>Branch Store-Target Coverage (${branchCov.totalAlDays}d total team AL):</b>
+        Personal AL reductions (TS ${formatRM(branchCov.totalAlGapTs)} / HB ${formatRM(branchCov.totalAlGapHb)}) are shared fairly across <b>${branchCov.totalActiveRemShifts} active on-duty shifts</b> (+RM ${branchCov.sharedTsPerActiveShift.toLocaleString()} TS / +RM ${branchCov.sharedHbPerActiveShift.toLocaleString()} HB per active shift) so the branch still hits full store target (${formatRM(branchCov.storeTargetTs)} TS / ${formatRM(branchCov.storeTargetHb)} HB).
+      `;
+    } else {
+      storeShareEl.style.display = "none";
+    }
   }
 }
 
@@ -5413,11 +5778,10 @@ function onPersonalAlInputChange(sourceField) {
   } else if (sourceField === 'remaining') {
     state.upcomingCustomized = true;
     if (cleanRemaining > cleanMonthly) {
-      // Keep monthly AL at least equal to upcoming AL for logical consistency
       if (monthlyInput) monthlyInput.value = cleanRemaining;
       state.monthlyAl = cleanRemaining;
       state.upcomingAl = cleanRemaining;
-      savePersonalAlState(staffName, state);
+      savePersonalAlState(staffName, state, true);
       renderPersonalDailyTargetCalculator(false);
       return;
     }
@@ -5425,8 +5789,173 @@ function onPersonalAlInputChange(sourceField) {
 
   state.monthlyAl = cleanMonthly;
   state.upcomingAl = cleanRemaining;
-  savePersonalAlState(staffName, state);
+  savePersonalAlState(staffName, state, true);
   renderPersonalDailyTargetCalculator(false);
+}
+
+// ─── FY27 BASKET SIZE (RM 50-60) S.M.A.R.T. GAUGE & DAILY COUNTER KPIS ──────
+function evaluateBasketSizeStatus(mtdBasket, mtdHbPct) {
+  const bs = Number(mtdBasket) || 0;
+  const hb = Number(mtdHbPct) || 0;
+  let tier = 'amber';
+  let label = '🟡 Building (RM 40–49.99)';
+  if (bs >= 50) {
+    tier = 'green';
+    label = bs >= 60 ? '🟢 Elite (≥ RM 60)' : '🟢 On Target (RM 50–60)';
+  } else if (bs < 40) {
+    tier = 'red';
+    label = '🔴 Below RM 40 Floor';
+  }
+  const gapTo50 = Math.max(0, 50 - bs);
+  const needsBasketCoaching = bs > 0 && bs < 40;
+  const needsHbCoaching = hb > 0 && hb < 40;
+  const fillPct = Math.min(100, Math.max(0, (bs / 70) * 100));
+  return { bs, hb, tier, label, gapTo50, needsBasketCoaching, needsHbCoaching, fillPct };
+}
+
+function renderBasketSizeGauge(prefix, mtdTs, mtdCust, dailyTs, dailyCust, mtdHb, extraCoachingNames) {
+  const pill = document.getElementById(`${prefix}BsStatusPill`);
+  const fill = document.getElementById(`${prefix}BsFillBar`);
+  const metricsEl = document.getElementById(`${prefix}BsMetricsText`);
+  const coachEl = document.getElementById(`${prefix}BsCoachFlag`);
+  if (!pill || !fill || !metricsEl) return;
+
+  const mtdBs = Number(mtdCust) > 0 ? Number(mtdTs) / Number(mtdCust) : 0;
+  const dailyBs = Number(dailyCust) > 0 ? Number(dailyTs) / Number(dailyCust) : 0;
+  const mtdHbPct = Number(mtdTs) > 0 ? (Number(mtdHb) / Number(mtdTs)) * 100 : 0;
+  const st = evaluateBasketSizeStatus(mtdBs, mtdHbPct);
+
+  pill.className = `smart-bs-pill bs-${st.tier}`;
+  pill.innerText = mtdCust > 0 ? `${st.label}` : 'Awaiting Sales';
+
+  fill.className = `smart-bs-fill${st.tier === 'amber' ? ' fill-amber' : (st.tier === 'red' ? ' fill-red' : '')}`;
+  fill.style.width = `${st.fillPct.toFixed(1)}%`;
+
+  const gapText = st.gapTo50 > 0
+    ? `<span style="color:#b45309; font-weight:800;">+RM ${st.gapTo50.toFixed(2)}/cust to RM 50</span>`
+    : `<span style="color:#15803d; font-weight:800;">FY27 Target Achieved ✅</span>`;
+
+  metricsEl.innerHTML = `
+    <span>MTD Basket: <b>RM ${mtdBs.toFixed(2)}</b> &bull; Latest Shift: <b>RM ${dailyBs.toFixed(2)}</b> &bull; HB%: <b>${mtdHbPct.toFixed(1)}%</b></span>
+    <span>${gapText}</span>
+  `;
+
+  if (coachEl) {
+    const flags = [];
+    if (st.needsBasketCoaching) {
+      flags.push(`Basket RM ${mtdBs.toFixed(2)} is below RM 40 floor — apply DPOS 2 HB + 1 HM & Pre-Counter PWP!`);
+    }
+    if (st.needsHbCoaching) {
+      flags.push(`HB Ratio ${mtdHbPct.toFixed(1)}% is below 40% coaching floor — strengthen acute 360° HB pairings!`);
+    }
+    if (Array.isArray(extraCoachingNames) && extraCoachingNames.length > 0) {
+      flags.push(`Coaching Focus (<RM 40 BS or <40% HB): ${extraCoachingNames.join(', ')}`);
+    }
+    if (flags.length > 0) {
+      coachEl.style.display = "block";
+      coachEl.innerHTML = `⚠️ <b>S.M.A.R.T. Coaching Alert:</b> ${flags.join(' • ')}`;
+    } else {
+      coachEl.style.display = "none";
+    }
+  }
+}
+
+function getDailyCounterKpiStorageKey() {
+  const bKey = String(selectedBranch || (currentUser && currentUser.branch) || DEFAULT_BRANCH).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  const todayKey = formatMytIsoDate(new Date());
+  return `pmg_counter_kpis_${bKey}_${todayKey}`;
+}
+
+function loadDailyCounterKpis() {
+  try {
+    const raw = localStorage.getItem(getDailyCounterKpiStorageKey());
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        pekaB40: Math.max(0, Number(p.pekaB40) || 0),
+        googleReviews: Math.max(0, Number(p.googleReviews) || 0),
+        morningGlucose: Math.max(0, Number(p.morningGlucose) || 0)
+      };
+    }
+  } catch (e) {}
+  return { pekaB40: 0, googleReviews: 0, morningGlucose: 0 };
+}
+
+function incrementCounterKpi(metricKey, delta) {
+  const kpis = loadDailyCounterKpis();
+  if (!(metricKey in kpis)) return;
+  kpis[metricKey] = Math.max(0, (Number(kpis[metricKey]) || 0) + (Number(delta) || 0));
+  try {
+    localStorage.setItem(getDailyCounterKpiStorageKey(), JSON.stringify(kpis));
+  } catch (e) {}
+  renderDailyCounterKpiStrip();
+}
+
+function renderDailyCounterKpiStrip() {
+  const grid = document.getElementById("dailyCounterKpiGrid");
+  if (!grid) return;
+
+  const branchName = selectedBranch || (currentUser && currentUser.branch) || DEFAULT_BRANCH;
+  const historyData = (currentData && currentData.history) || [];
+  const latestHist = historyData.length > 0 ? historyData[historyData.length - 1] : null;
+  const dailyCust = latestHist ? Number(latestHist.cust || 0) : 0;
+  const latestAppCount = latestHist && latestHist.pmgApp !== undefined
+    ? Number(latestHist.pmgApp || 0)
+    : Number(getActivePmgApp(branchName) || 0);
+  const appTargetCount = dailyCust > 0 ? Math.max(1, Math.ceil(dailyCust * 0.10)) : 10;
+  const appPct = dailyCust > 0 ? ((latestAppCount / dailyCust) * 100).toFixed(1) : '0.0';
+  const appHit = dailyCust > 0 ? Number(appPct) >= 10 : latestAppCount >= appTargetCount;
+
+  const kpis = loadDailyCounterKpis();
+  const pekaHit = kpis.pekaB40 >= 1;
+  const glucoseTarget = dailyCust > 0 ? Math.max(1, Math.ceil(dailyCust * 0.09)) : 8;
+  const glucosePct = dailyCust > 0 ? ((kpis.morningGlucose / dailyCust) * 100).toFixed(1) : '0.0';
+  const glucoseReviewHit = kpis.googleReviews >= 1 && kpis.morningGlucose >= glucoseTarget;
+
+  const dateBadge = document.getElementById("counterKpiDateBadge");
+  if (dateBadge) {
+    dateBadge.innerText = `📅 ${formatMytIsoDate(new Date())}`;
+  }
+
+  grid.innerHTML = `
+    <div class="counter-kpi-tile ${appHit ? 'kpi-hit' : ''}">
+      <div class="counter-kpi-top">
+        <span class="counter-kpi-name">📱 Public Medicare App</span>
+        <span class="counter-kpi-count">${latestAppCount}/${appTargetCount} (${appPct}%)</span>
+      </div>
+      <div class="counter-kpi-note">
+        <b>Target ≥10% tx:</b> Invite every <b>&gt; RM 50</b> receipt customer to install Medicare App for voucher redemption <b>strictly when NO queue is waiting</b>.
+      </div>
+    </div>
+
+    <div class="counter-kpi-tile ${pekaHit ? 'kpi-hit' : ''}">
+      <div class="counter-kpi-top">
+        <span class="counter-kpi-name">🏥 PeKa B40 Referral</span>
+        <span class="counter-kpi-count">${kpis.pekaB40} / 1 ${pekaHit ? '✅' : '⏳'}</span>
+      </div>
+      <div class="counter-kpi-note">
+        <b>Target 1/day (RM 5 incentive via PMG Hub):</b> Screen eligible B40 customers &amp; log clinic referrals.
+      </div>
+      <div class="counter-kpi-actions">
+        <button type="button" class="counter-kpi-btn" onclick="incrementCounterKpi('pekaB40', 1)">+1 Referral</button>
+        ${kpis.pekaB40 > 0 ? `<button type="button" class="counter-kpi-btn" onclick="incrementCounterKpi('pekaB40', -1)">−1</button>` : ''}
+      </div>
+    </div>
+
+    <div class="counter-kpi-tile ${glucoseReviewHit ? 'kpi-hit' : ''}">
+      <div class="counter-kpi-top">
+        <span class="counter-kpi-name">⭐ 5★ Review &amp; 🩸 Morning Glucose</span>
+        <span class="counter-kpi-count">⭐${kpis.googleReviews} • 🩸${kpis.morningGlucose}/${glucoseTarget} (${glucosePct}%)</span>
+      </div>
+      <div class="counter-kpi-note">
+        <b>Target:</b> 5★ Google Review daily + Morning Glucose Check <b>≥9% tx</b> (invite seniors for 28th Free SCP Screening).
+      </div>
+      <div class="counter-kpi-actions">
+        <button type="button" class="counter-kpi-btn" onclick="incrementCounterKpi('googleReviews', 1)">+1 ⭐ Review</button>
+        <button type="button" class="counter-kpi-btn" onclick="incrementCounterKpi('morningGlucose', 1)">+1 🩸 Glucose</button>
+      </div>
+    </div>
+  `;
 }
 
 function buildTeammateIdentityAliases(myStats, userObj) {
@@ -6517,16 +7046,27 @@ function render6sSection() {
   photos = normalize6sPhotosList(photos);
   if (currentData) currentData.sixSPhotos = photos;
 
-  // 1. Update status cards (Cleaning, Refill, Price Tag) — prioritize approved & viewable submissions
-  const findBestByCat = (kw) =>
-    photos.find(p => p.category && p.category.includes(kw) && (p.status || '').includes('Approved') && (isValid6sImgUrl(p.thumbUrl) || isValid6sImgUrl(p.fileUrl))) ||
-    photos.find(p => p.category && p.category.includes(kw) && (isValid6sImgUrl(p.thumbUrl) || isValid6sImgUrl(p.fileUrl))) ||
-    photos.find(p => p.category && p.category.includes(kw) && (p.status || '').includes('Approved')) ||
-    photos.find(p => p.category && p.category.includes(kw));
+  // 1. Update status cards (6 Audit Standards) — prioritize approved & viewable submissions
+  const matchesCatKeywords = (cat, kws) => {
+    const low = String(cat || '').toLowerCase();
+    return kws.some(k => low.includes(k));
+  };
+  const findBestByCat = (kws) => {
+    const list = Array.isArray(kws) ? kws : [String(kws || '').toLowerCase()];
+    return (
+      photos.find(p => matchesCatKeywords(p.category, list) && (p.status || '').includes('Approved') && (isValid6sImgUrl(p.thumbUrl) || isValid6sImgUrl(p.fileUrl))) ||
+      photos.find(p => matchesCatKeywords(p.category, list) && (isValid6sImgUrl(p.thumbUrl) || isValid6sImgUrl(p.fileUrl))) ||
+      photos.find(p => matchesCatKeywords(p.category, list) && (p.status || '').includes('Approved')) ||
+      photos.find(p => matchesCatKeywords(p.category, list))
+    );
+  };
 
-  const cleaning = findBestByCat("Cleaning");
-  const refill = findBestByCat("Refill");
-  const priceTag = findBestByCat("Price Tag");
+  const cleaning = findBestByCat(["cleaning"]);
+  const refill = findBestByCat(["refill"]);
+  const priceTag = findBestByCat(["price tag"]);
+  const frontDoor = findBestByCat(["front-door", "front door", "slow-moving", "slow moving"]);
+  const preCounterPwp = findBestByCat(["pre-counter", "pre counter", "pwp setup"]);
+  const dustZeroEating = findBestByCat(["mini-vacuum", "zero-eating", "zero eating", "dust"]);
 
   function updateStatus(cardId, badgeId, subInfoId, submission, defaultCat) {
     const badge = document.getElementById(badgeId);
@@ -6568,6 +7108,20 @@ function render6sSection() {
   updateStatus("sixSStatusCleaning", "badge6sCleaning", "sub6sCleaningInfo", cleaning, "Gondola Cleaning");
   updateStatus("sixSStatusRefill", "badge6sRefill", "sub6sRefillInfo", refill, "Gondola Refill");
   updateStatus("sixSStatusPriceTag", "badge6sPriceTag", "sub6sPriceTagInfo", priceTag, "Price Tag Update");
+  updateStatus("sixSStatusFrontDoor", "badge6sFrontDoor", "sub6sFrontDoorInfo", frontDoor, "Front-Door Slow-Moving Display");
+  updateStatus("sixSStatusPreCounterPwp", "badge6sPreCounterPwp", "sub6sPreCounterPwpInfo", preCounterPwp, "Pre-Counter PWP Setup");
+  updateStatus("sixSStatusDustZeroEating", "badge6sDustZeroEating", "sub6sDustZeroEatingInfo", dustZeroEating, "Mini-Vacuum Dust & Zero-Eating");
+
+  // Update 6S Audit Readiness Score Pill (Target >= 80% Good vs Fair 75-79.9%)
+  const auditCardsDone = [cleaning, refill, priceTag, frontDoor, preCounterPwp, dustZeroEating].filter(Boolean).length;
+  const auditPct = Math.round((auditCardsDone / 6) * 100);
+  const auditPill = document.getElementById("sixSAuditScorePill");
+  if (auditPill) {
+    const tierCls = auditPct >= 80 ? "audit-good" : (auditPct >= 50 ? "audit-fair" : "audit-low");
+    const tierTxt = auditPct >= 80 ? "Good ✅" : (auditPct >= 50 ? "Fair ⚠️" : "Action Needed");
+    auditPill.className = `sixs-audit-pill ${tierCls}`;
+    auditPill.innerText = `🎯 Audit: ${auditCardsDone}/6 (${auditPct}% • ${tierTxt})`;
+  }
 
   // 2. Render Gallery Stream
   const galleryBox = document.getElementById("sixSPhotosGalleryContainer");

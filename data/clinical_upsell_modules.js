@@ -617,6 +617,73 @@ window.PMG_CLINICAL_UPSELL_MODULES = [
     "scriptMs": "Selepas membersihkan luka dengan antiseptik, gel penyembuh luka hidrogel ini mempercepat pemulihan tisu dan mengelakkan parut tebal.",
     "redFlagsZh": "伤口深达肌肉骨骼、生锈铁器刺伤未接种破伤风、或红肿化脓高烧。",
     "redFlagsMs": "Luka dalam sampai tulang, tercucuk besi berkarat tanpa suntikan tetanus, atau luka bernanah merebak."
+  },
+  {
+    "id": 21,
+    "condition": "Fever 360° Clinic-Standard Care (2 HB + 1 HM)",
+    "chineseTitle": "发烧 360° 诊所级全方位护理 (2 HB + 1 HM)",
+    "assessmentQuestions": [
+      "1. Empathy + Family Circle: 'Aiyo, ada demam tinggi, mesti rasa susah. Adakah ahli keluarga lain di rumah pun ada demam atau simptom sama?'",
+      "2. How high is the temperature (°C), how many days has it lasted, and do you have a thermometer at home?",
+      "3. Any red flags: severe body ache/rash behind eyes (dengue), stiff neck, persistent vomiting, or breathing difficulty?"
+    ],
+    "standardOtc": "Biowell Terrafast 500mg Tablet (HB) + Medicplast Terracool Fever Cooling Patch (HB) + Digital Thermometer Check (HM)",
+    "hbProduct": "2 HB + 1 HM 360° Plan: Biowell Terrafast 500mg + Medicplast Terracool Cooling Patch + JH Nutrition Citazinc / Flvright Immune Support (plus Home-Use PWP like Shampoo if already buying supplements)",
+    "script": "Aiyo, having a high fever must feel really uncomfortable. Let me prepare a complete clinic-standard care set so you recover faster—may I check if anyone else at home has similar symptoms? Before I pack this: Terrafast lowers the fever safely, Terracool cools the forehead comfortably, a thermometer lets you monitor spikes, and Citazinc boosts immunity. Are you okay with these items? If you prefer not to take any one of them, it's completely okay—you can always come back anytime!",
+    "scriptZh": "哎呀，发高烧一定非常难受。让我为您准备一套诊所级的全方位退烧护理，帮您更快退烧恢复。请问家里其他成员也有类似发烧或感冒症状吗？打包前先跟您说明：Terrafast 帮您安全退烧，Terracool 退热贴物理降温更舒适，体温计方便居家监测体温，搭配 Citazinc 维他命C+锌提升免疫力。您看这样可以吗？如果暂时不需要某一样，没关系，以后有需要随时再来找我们！",
+    "redFlags": "Fever >39°C or >3 days, dengue warning signs (severe abdominal pain, persistent vomiting, bleeding gums/bruising, severe lethargy), febrile seizures, or infant <3 months.",
+    "keywords": [
+      "fever",
+      "demam",
+      "temperature",
+      "thermometer",
+      "cooling patch",
+      "terracool",
+      "360",
+      "发烧",
+      "退烧",
+      "退热贴",
+      "体温计"
+    ],
+    "msTitle": "Penjagaan Demam 360° Taraf Klinik (2 HB + 1 HM)",
+    "scriptMs": "Aiyo, ada demam tinggi, mesti rasa susah. Saya sediakan cara dan ubat lengkap supaya cepat turun demam ya. Adakah ahli keluarga lain di rumah pun ada simptom yang sama? Sebelum saya bungkus, saya terangkan dulu: Terrafast untuk turunkan demam, pelekat sejuk Terracool untuk keselesaan, termometer untuk pantau suhu, dan Citazinc untuk kuatkan imun badan. Encik/Puan setuju dengan semua ini? Kalau ada yang belum perlukan, tak apa—boleh datang semula bila-bila masa!",
+    "redFlagsZh": "持续高烧 >39°C 或超过 3 天、疑似登革热警示（剧烈腹痛、持续呕吐、牙龈出血、极度倦怠）、高热惊厥或 3 个月以下婴儿发烧。",
+    "redFlagsMs": "Demam >39°C atau >3 hari, tanda amaran denggi (sakit perut teruk, muntah berterusan, gusi berdarah, lesu melampau), sawan demam, atau bayi <3 bulan."
+  },
+  {
+    "id": 22,
+    "condition": "Chronic Care & Commercial Milk Soft Switch (Clinical HB Nutrition)",
+    "chineseTitle": "慢性病与商业奶粉温和升级推荐 (临床级自有品牌营养)",
+    "assessmentQuestions": [
+      "1. Empathy + Family Circle: 'Is this milk for yourself or your parents/elderly family members at home? How have their energy, appetite, or joints been lately?'",
+      "2. Are they managing diabetes, high blood pressure, cholesterol, or knee stiffness?",
+      "3. Would you like to compare the protein, calcium, and low-GI profile against our clinical House Brand nutrition (soft, zero-pressure tone)?"
+    ],
+    "standardOtc": "Customer's usual commercial adult milk or chronic refill + Daily Home-Use PWP (e.g., Shampoo / Personal Care — avoid extra supplement PWP)",
+    "hbProduct": "2 HB + 1 HM Clinical Nutrition Pairing: Nutribridge Flexsure Gold (Joint & Bone) OR JH Nutrition Alpha Gold Complete / Nutri Alpha (Diabetic-friendly Complete Nutrition) + Livemore Methylcobalamin / Neomega Plus (HM/HB)",
+    "script": "You take such good care of your family's health! Before we check out, may I gently share an option many of our regular seniors love? Compared to regular commercial milk, Nutribridge Flexsure Gold / Nutri Alpha gives balanced low-GI protein, calcium, and joint support at great daily value. Would you like to consider switching or trying a tin today? If you prefer sticking to your usual brand today, it's totally okay—just ask us anytime if you'd like to try it next visit!",
+    "scriptZh": "您真孝顺，很细心照顾家人的营养！结账前我可以温和地跟您分享一个很多老顾客喜欢的升级选择吗？对比普通商业奶粉，我们的 Nutribridge Flexsure Gold / Nutri Alpha 营养配方更全面、低升糖、护关节又高性价比。请问您今天有兴趣试试看换这款吗？如果还是习惯原本的品牌完全没关系，有需要随时回来找我们！",
+    "redFlags": "Advanced chronic kidney disease (CKD stage 4–5 requiring renal-specific low-potassium/low-phosphorus formula), severe dysphagia/aspiration risk, or uncontrolled hyperglycemia (>15 mmol/L).",
+    "keywords": [
+      "milk",
+      "ensure",
+      "glucerna",
+      "nutri alpha",
+      "alpha gold",
+      "flexsure",
+      "elderly",
+      "nutrition",
+      "chronic",
+      "susu",
+      "奶粉",
+      "营养奶",
+      "长辈",
+      "慢病"
+    ],
+    "msTitle": "Penukaran Lembut Susu Komersial ke Nutrisi Klinikal HB",
+    "scriptMs": "Bagusnya puan/tuan jaga kesihatan keluarga! Sebelum bayar, boleh saya kongsikan satu pilihan nutrisi yang ramai pelanggan tetap suka? Berbanding susu komersial biasa, Nutribridge Flexsure Gold / Nutri Alpha membekalkan protein seimbang, rendah GI dan sokongan sendi dengan nilai harian lebih jimat. Berminat nak cuba tukar hari ini? Tak apa kalau masih nak kekalkan jenama biasa dulu—bila-bila masa perlukan nanti boleh datang semula ya!",
+    "redFlagsZh": "晚期慢性肾病（CKD 4-5期需专用低钾低磷肾病配方）、严重吞咽困难呛咳风险、或血糖严重失控（>15 mmol/L）。",
+    "redFlagsMs": "Penyakit buah pinggang kronik tahap lanjut (CKD 4–5 perlukan formula renal khas), kesukaran menelan yang teruk, atau gula darah tidak terkawal (>15 mmol/L)."
   }
 ];
 

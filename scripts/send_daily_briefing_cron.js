@@ -39,9 +39,24 @@ async function runCronPush() {
       }
     }
 
+    let basketSummaryLog = '';
+    if (briefing && briefing.sec1 && typeof briefing.sec1 === 'string') {
+      const bm = briefing.sec1.match(/Average Basket Size:\s*RM\s*([0-9.,]+)/i);
+      if (bm) {
+        basketSummaryLog = `Basket Size RM ${bm[1].trim()} (FY27 Target RM 50-60)`;
+      }
+      const alm = briefing.sec1.match(/Active Leave Adjustment:[^\n]+/i);
+      if (alm) {
+        basketSummaryLog += (basketSummaryLog ? ' | ' : '') + alm[0].trim();
+      }
+    }
+    if (basketSummaryLog) {
+      console.log(`FY27 Metrics Snapshot: ${basketSummaryLog}`);
+    }
+
     // Header Title MUST be ASCII-safe for HTTP compliance
     const pushTitle = `PMG ${BRANCH}: Daily Briefing Ready!`;
-    const pushMsg = "Read daily sales report. Complete DPOS ASAP.";
+    const pushMsg = "Read daily sales report (FY27 RM50-60 Basket & AL Targets). Complete DPOS ASAP.";
     const pushUrl = "https://williamchai1.github.io/pmgareasales/?tab=briefing";
     const channel = "pmg-alert-" + BRANCH.toLowerCase().replace(/[^a-z0-9]/g, "");
 
