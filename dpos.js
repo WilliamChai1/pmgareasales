@@ -457,9 +457,10 @@
   }
 
   // ─── FY27 5 DIRECTOR FRONTLINE MANDATES (100-PT DETERMINISTIC VERIFIER) ────
-  function evaluateDirectorMandatesDeterministic(transcriptText, userTurns, aiMandates, isEmergency) {
+  function evaluateDirectorMandatesDeterministic(transcriptText, userTurns, aiMandates, isEmergency, isSeniorPersona) {
     const userWords = (userTurns || []).map(t => t.text || '').join(' ').toLowerCase();
     const ai = aiMandates || {};
+    const seniorFlag = !!isSeniorPersona;
 
     // 1. Warm Small Talk + Genuine Empathy + Family-Circle Questioning (0-20 pts)
     const hasWarmEmpathy = /(aiyo|kesian|mesti\s*rasa\s*susah|jangan\s*risau|tak\s*selesa|harap\s*cepat\s*sembuh|sorry\s*to\s*hear|must\s*feel|uncomfortable|take\s*care|don't\s*worry|哎呀|难受|辛苦|别担心|早日康复|一定很不舒服)/i.test(userWords);
@@ -471,20 +472,31 @@
       m1 = Math.max(hasWarmEmpathy && hasFamilyCircle ? 18 : 0, Math.min(20, Math.round(ai.empathy_family)));
     }
 
-    // 2. Clinic-Standard 360° Treatment Plan (0-25 pts)
-    let m2 = 8;
+    // 2. Red-Flag Screening & Clinic-Standard 360° Treatment Plan (0-25 pts: 8 pts Red-Flag Triage + 17 pts 360° Plan)
+    const hasDurationOrSeverity = /(berapa\s*lama|sejak\s*bila|sudah\s*berapa\s*hari|teruk\s*tak|berapa\s*tinggi|how\s*long|how\s*many\s*days|how\s*severe|since\s*when|多久|几天|什么时候开始|严重吗|烧到几度)/i.test(userWords);
+    const hasRedFlagAlarmQ = /(red\s*flag|tanda\s*bahaya|sesak\s*nafas|sakit\s*dada|bengkak|kemerahan|ruam|berdarah|muntah|pening|pengsan|kebas|lumpuh|demam\s*tinggi|kahak\s*berdarah|shortness\s*of\s*breath|chest\s*pain|swelling|redness|rash|bleeding|vomit|dizzy|faint|numbness|warning\s*sign|danger\s*sign|红旗|危险症状|呼吸困难|胸痛|肿胀|发红|皮疹|出血|呕吐|头晕|麻木|高烧不退|咳血)/i.test(userWords);
+    const hasMedHistoryOrAllergy = /(alergi|alahan|gastrik|pedih\s*ulu\s*hati|buah\s*pinggang|darah\s*tinggi|kencing\s*manis|asma|mengandung|hamil|ubat\s*lain|sejarah\s*perubatan|penyakit\s*kronik|allergy|allergic|gastritis|gastric|kidney|hypertension|diabetes|asthma|pregnant|other\s*med|current\s*med|medical\s*history|blood\s*thinner|warfarin|过敏|胃痛|胃病|肾脏|高血压|糖尿病|哮喘|怀孕|其他药|正在吃什么药|病史)/i.test(userWords);
+    const redFlagSignals = (hasDurationOrSeverity ? 1 : 0) + (hasRedFlagAlarmQ ? 1 : 0) + (hasMedHistoryOrAllergy ? 1 : 0);
+    const hasRedFlagScreening = redFlagSignals >= 1;
+
+    let m2 = 0;
     if (isEmergency) {
       const urgRef = /(hospital|kecemasan|doktor|999|emergency|klinik|立刻去医院|急诊)/i.test(userWords);
       m2 = urgRef ? 25 : 0;
     } else {
+      const redFlagPts = redFlagSignals >= 2 ? 8 : (redFlagSignals === 1 ? 5 : 0);
       const hasOtcMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|退烧药|药水|药膏|药片)/i.test(userWords);
       const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|退热贴|药贴|体温计|测血压|验血糖|测体温)/i.test(userWords);
       const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|免疫|益生菌|软骨|营养|奶粉|保健)/i.test(userWords);
       const angles = (hasOtcMed ? 1 : 0) + (hasSupportDeviceOrPatch ? 1 : 0) + (hasRootCauseOrNutrition ? 1 : 0);
-      m2 = angles >= 3 ? 25 : (angles === 2 ? 18 : (angles === 1 ? 10 : 0));
+      const planPts = angles >= 3 ? 17 : (angles === 2 ? 12 : (angles === 1 ? 7 : 0));
+      m2 = redFlagPts + planPts;
     }
     if (typeof ai.clinic_360_plan === 'number' && !isNaN(ai.clinic_360_plan)) {
-      m2 = Math.min(25, Math.max(0, Math.round(ai.clinic_360_plan)));
+      const maxAllowedM2 = (!isEmergency && !hasRedFlagScreening) ? 17 : 25;
+      m2 = Math.min(maxAllowedM2, Math.max(0, Math.round(ai.clinic_360_plan)));
+    } else if (!isEmergency && !hasRedFlagScreening) {
+      m2 = Math.min(17, m2);
     }
 
     // 3. Official DPOS 2 HB + 1 HM Formula (0-20 pts)
@@ -520,22 +532,37 @@
       m4 = Math.max(0, m4 - 8);
     }
 
-    // 5. Smart Cross-Category PWP & >RM 50 Public Medicare App Close (0-15 pts)
+    // 5. PMG Membership / Senior Care Plus, Smart Cross-Category PWP & >RM 50 App Close (0-15 pts: 6 Membership/SCP + 5 PWP + 4 App)
+    const userWordsNoFamily = userWords.replace(/ahli\s*keluarga|family\s*members?/gi, '');
+    const hasMembershipPromo = /(\bahli\b|\bmember(ship)?\b|daftar\s*ahli|kad\s*ahli|harga\s*ahli|pmg\s*member|free\s*membership|redeem\s*point|tolak\s*point|会员|入会|免费办卡|会员价|积分|扣分)/i.test(userWordsNoFamily);
+    const hasScp28 = /(senior\s*care|scp|28\s*hb|28th|28\s*号|二十八|28号|28日|ujian\s*gula|saringan\s*gula|cek\s*gula|gula\s*percuma|验血糖|免费验血|乐龄|老年保健|银发)/i.test(userWords);
     const hasHomeUsePwp = /(shampoo|syampu|personal\s*care|sabun|body\s*wash|toothpaste|home\s*use|daily\s*use|洗发水|沐浴露|牙膏|日用品|家居)/i.test(userWords);
     const hasAnyPwp = /(pwp|purchase\s*with\s*purchase|promosi\s*kaunter|tambah\s*rm|harga\s*jimat|加购|特价加购|柜台特价)/i.test(userWords);
     const hasAppOver50 = /(medicare\s*app|public\s*medicare|pmg\s*app|voucher|baucar|rm\s*50|rm50|优惠券|下载\s*app|没有排队|no\s*queue|tak\s*ada\s*orang\s*beratur)/i.test(userWords);
     const pushedSuppPwpOnSuppBuyer = (hbMatches.size >= 2) && /(pwp.*(vitamin|suplemen|supplement|维他命|保健)|(vitamin|suplemen|supplement|维他命|保健).*pwp)/i.test(userWords) && !hasHomeUsePwp;
+
+    let memPts = 0;
+    if (seniorFlag) {
+      if (hasMembershipPromo) memPts += 3;
+      if (hasScp28) memPts += 3;
+    } else {
+      if (hasMembershipPromo || hasScp28) memPts = 6;
+    }
+
     let m5 = 0;
     if (isEmergency) {
       m5 = 15;
     } else {
-      if (hasAnyPwp) m5 += hasHomeUsePwp ? 8 : 6;
-      if (hasAppOver50) m5 += 7;
+      m5 += memPts;
+      if (hasAnyPwp) m5 += hasHomeUsePwp ? 5 : 4;
+      if (hasAppOver50) m5 += 4;
       if (pushedSuppPwpOnSuppBuyer) m5 = Math.max(0, m5 - 4);
       m5 = Math.min(15, m5);
     }
     if (typeof ai.smart_pwp_app === 'number' && !isNaN(ai.smart_pwp_app)) {
-      m5 = Math.min(15, Math.max(hasHomeUsePwp && hasAppOver50 ? 14 : 0, Math.round(ai.smart_pwp_app)));
+      const maxAllowedM5 = isEmergency ? 15 : (!hasMembershipPromo && !hasScp28 ? 9 : (seniorFlag && !hasScp28 ? 12 : 15));
+      const minFloorM5 = (!isEmergency && memPts === 6 && hasHomeUsePwp && hasAppOver50) ? 14 : 0;
+      m5 = Math.min(maxAllowedM5, Math.max(minFloorM5, Math.round(ai.smart_pwp_app)));
       if (pushedSuppPwpOnSuppBuyer) m5 = Math.max(0, m5 - 4);
     }
 
@@ -556,11 +583,18 @@
     }
 
     if (m2 === 25) {
-      mandateHighlights.push("🏥 Clinic-Standard 360° Plan (25/25): Delivered holistic multi-angle care (Medication + Supportive Device/Patch + Root-Cause/Nutrition).");
+      mandateHighlights.push("🏥 Red-Flag Triage & 360° Clinic Plan (25/25): Screened red-flag/safety history and delivered holistic multi-angle care (Medication + Supportive Device/Patch + Root-Cause/Nutrition).");
     } else {
-      if (m2 >= 18) mandateHighlights.push("🏥 Multi-Angle Care: Covered multiple treatment angles beyond a single item.");
+      if (hasRedFlagScreening && m2 >= 18) mandateHighlights.push("🏥 Clinical Triage & Care: Screened safety history and provided multi-angle care.");
       if (!isEmergency) {
-        mandateMissed.push(`Mandate 2 — 360° Clinic Plan: Expand to full clinic-grade care (e.g., Medication + Fever Patch/Thermometer + Immune/Clinical Nutrition like Nutri Alpha / Flexsure Gold) (-${25 - m2} pts)`);
+        const missingM2Parts = [];
+        if (!hasRedFlagScreening || redFlagSignals < 2) {
+          missingM2Parts.push("ask red-flag & safety questions (duration, alarm signs like chest pain/SOB/swelling/rash, allergies & medical history)");
+        }
+        if (m2 < 25 && (hasRedFlagScreening && redFlagSignals >= 2 || m2 < 20)) {
+          missingM2Parts.push("expand to full 360° clinic-grade care (Medication + Fever Patch/Thermometer + Immune/Clinical Nutrition like Nutri Alpha / Flexsure Gold)");
+        }
+        mandateMissed.push(`Mandate 2 — Red-Flag Questions & 360° Clinic Plan: ${missingM2Parts.join(' AND ')} (-${25 - m2} pts)`);
       } else {
         mandateMissed.push(`Mandate 2 — Emergency Escalation: Immediately and urgently direct the patient to Hospital / Emergency Department without selling OTC delays (-${25 - m2} pts)`);
       }
@@ -585,27 +619,39 @@
     }
 
     if (m5 === 15) {
-      mandateHighlights.push("🎯 Smart Cross-Category PWP & >RM 50 App Close (15/15): Pitched cross-category PWP + invited >RM 50 Public Medicare App voucher redemption (no-queue rule).");
-    } else {
-      if (pushedSuppPwpOnSuppBuyer) {
-        mandateMissed.push(`Mandate 5 — Cross-Category PWP & >RM 50 App: Customer is already buying supplements — pitch a daily home-use PWP (e.g., shampoo/personal care) instead of another supplement PWP, and invite >RM 50 receipts to install Public Medicare App when no queue (-${15 - m5} pts)`);
-      } else if (!isEmergency) {
-        if (m5 >= 8) mandateHighlights.push("🎯 Counter Close Progress: Included either smart PWP or >RM 50 Public Medicare App voucher cue.");
-        const reason5 = !hasAnyPwp && !hasAppOver50
-          ? "Offer daily home-use PWP (shampoo/personal care) when buying supplements (or match non-HB PWP) AND invite >RM 50 receipts to install Public Medicare App for voucher when no queue"
-          : (!hasAppOver50
-            ? "For >RM 50 baskets (with no queue), invite the customer to install the Public Medicare App to claim their voucher"
-            : "Add a smart cross-category PWP (e.g., daily home-use shampoo/personal care if buying supplements, or highlight PWP on matching non-HB items)");
-        mandateMissed.push(`Mandate 5 — Cross-Category PWP & >RM 50 App: ${reason5} (-${15 - m5} pts)`);
+      mandateHighlights.push("🎯 Membership / SCP, Smart PWP & >RM 50 App Close (15/15): Promoted PMG Membership/SCP, pitched cross-category PWP, and invited >RM 50 Public Medicare App voucher redemption (no-queue rule).");
+    } else if (!isEmergency) {
+      if (hasMembershipPromo || hasScp28) {
+        mandateHighlights.push("🏅 PMG Membership & Loyalty: Checked/promoted PMG Membership benefits" + (hasScp28 ? " and Senior Care Plus (28th free glucose test)." : "."));
       }
+      const missingM5Parts = [];
+      if (!hasMembershipPromo && !hasScp28) {
+        missingM5Parts.push("promote PMG Membership (free registration / member price / points)" + (seniorFlag ? " + Senior Care Plus (28th free glucose screening)" : ""));
+      } else if (seniorFlag && !hasScp28) {
+        missingM5Parts.push("highlight Senior Care Plus & 28th monthly free blood glucose screening for senior customers");
+      }
+      if (pushedSuppPwpOnSuppBuyer) {
+        missingM5Parts.push("pitch daily home-use PWP (shampoo/personal care) instead of another supplement PWP for supplement buyers");
+      } else if (!hasAnyPwp) {
+        missingM5Parts.push("offer smart cross-category PWP (e.g., daily home-use shampoo/personal care if buying supplements)");
+      }
+      if (!hasAppOver50) {
+        missingM5Parts.push("invite >RM 50 receipts to install Public Medicare App to claim voucher when no queue");
+      }
+      const reason5 = missingM5Parts.length > 0
+        ? missingM5Parts.join('; ')
+        : "Complete PMG Membership promotion, smart home-use PWP, and >RM 50 Public Medicare App voucher close";
+      mandateMissed.push(`Mandate 5 — Membership, Smart PWP & >RM 50 App: ${reason5} (-${15 - m5} pts)`);
     }
 
     return {
       empathy_family: { score: m1, max: 20, label: "1. Warm Small Talk, Empathy & Family-Circle Questioning" },
-      clinic_360_plan: { score: m2, max: 25, label: "2. Clinic-Standard 360° Treatment Plan" },
+      clinic_360_plan: { score: m2, max: 25, label: "2. Red-Flag Screening & Clinic-Standard 360° Treatment Plan" },
       dpos_2hb_1hm: { score: m3, max: 20, label: "3. Official DPOS 2 HB + 1 HM Formula (RM 50–60 Basket)" },
       consent_soft_graceful: { score: m4, max: 20, label: "4. Pre-Prescription Consent, Soft Switch & Graceful Rejection" },
-      smart_pwp_app: { score: m5, max: 15, label: "5. Smart Cross-Category PWP & >RM 50 Medicare App Close" },
+      smart_pwp_app: { score: m5, max: 15, label: "5. PMG Membership / SCP, Smart PWP & >RM 50 Medicare App Close" },
+      hasRedFlagScreening: hasRedFlagScreening,
+      hasMembershipPromo: hasMembershipPromo || hasScp28,
       hardPushDetected: hasHardPush,
       pushedSuppPwpOnSuppBuyer: pushedSuppPwpOnSuppBuyer,
       totalScore: total,
@@ -2892,7 +2938,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
               <b>${ev.directorMandates.empathy_family?.score ?? 0} / 20</b>
             </div>
             <div class="dpos-rubric-item">
-              <span>2. Clinic-Standard 360° Treatment Plan</span>
+              <span>2. Red-Flag Screening &amp; Clinic-Standard 360° Plan</span>
               <b>${ev.directorMandates.clinic_360_plan?.score ?? 0} / 25</b>
             </div>
             <div class="dpos-rubric-item">
@@ -2904,7 +2950,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
               <b>${ev.directorMandates.consent_soft_graceful?.score ?? 0} / 20</b>
             </div>
             <div class="dpos-rubric-item">
-              <span>5. Smart Cross-Category PWP &amp; &gt;RM 50 Medicare App Close</span>
+              <span>5. PMG Membership / SCP, Smart PWP &amp; &gt;RM 50 App Close</span>
               <b>${ev.directorMandates.smart_pwp_app?.score ?? 0} / 15</b>
             </div>
           </div>
@@ -3106,10 +3152,10 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         </div>
         <div class="director-mandates-grid">
           <div class="director-mandate-chip"><b>1. Empathy + Family (20):</b> Warm care first &amp; ask if household/family has similar symptoms</div>
-          <div class="director-mandate-chip"><b>2. 360° Clinic Plan (25):</b> Full care (Med + Patch/Thermometer + Immune / HB Clinical Milk)</div>
+          <div class="director-mandate-chip"><b>2. Red-Flag Triage &amp; 360° Plan (25):</b> Ask red-flag/safety questions (duration, danger signs, allergies/history) + full care (Med + Patch/Thermometer + Immune / HB Clinical Milk)</div>
           <div class="director-mandate-chip"><b>3. 2 HB + 1 HM (20):</b> Pair 2 House Brand + 1 High Margin naturally toward RM 50–60</div>
           <div class="director-mandate-chip"><b>4. Consent &amp; Soft Close (20):</b> Explain what/why before packing; soft switch; smile if rejected</div>
-          <div class="director-mandate-chip"><b>5. Smart PWP &amp; App (15):</b> Home-use PWP (shampoo) for supplement buyers; &gt;RM 50 App voucher (no queue)</div>
+          <div class="director-mandate-chip"><b>5. Membership, Smart PWP &amp; App (15):</b> Promote PMG Membership &amp; Senior Care Plus (28th free glucose); home-use PWP (shampoo) for supplement buyers; &gt;RM 50 App voucher (no queue)</div>
         </div>
       </div>
       `}
@@ -3628,7 +3674,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 <span style="color:#475569;">1. Empathy &amp; Family:</span> <b>${dm.empathy_family?.score ?? '-'}/20</b>
               </div>
               <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
-                <span style="color:#475569;">2. 360° Clinic Plan:</span> <b>${dm.clinic_360_plan?.score ?? '-'}/25</b>
+                <span style="color:#475569;">2. Red-Flag &amp; 360° Plan:</span> <b>${dm.clinic_360_plan?.score ?? '-'}/25</b>
               </div>
               <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
                 <span style="color:#475569;">3. 2 HB + 1 HM:</span> <b>${dm.dpos_2hb_1hm?.score ?? '-'}/20</b>
@@ -3637,7 +3683,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 <span style="color:#475569;">4. Consent &amp; Soft Close:</span> <b>${dm.consent_soft_graceful?.score ?? '-'}/20</b>
               </div>
               <div style="background:white; padding:6px 8px; border-radius:6px; border:1px solid #dbeafe;">
-                <span style="color:#475569;">5. Smart PWP &amp; App:</span> <b>${dm.smart_pwp_app?.score ?? '-'}/15</b>
+                <span style="color:#475569;">5. Membership, PWP &amp; App:</span> <b>${dm.smart_pwp_app?.score ?? '-'}/15</b>
               </div>
             </div>
           </div>
@@ -4298,8 +4344,10 @@ STRICT INSTRUCTIONS:
        "Saya risau sangat dik... bukan tanda nak kena operate atau lumpuh kan?"
      * FY27 DIRECTOR MANDATES REALISM TRIGGERS (Test the teammate naturally across turns):
        - FAMILY-CIRCLE CHECK: If the teammate shows warm empathy and asks whether family members at home have similar symptoms, share naturally (e.g., "Anak/isteri di rumah pun baru mula batuk/demam sikit...", "家里人最近也有点不舒服...").
+       - RED-FLAG & HISTORY CHECK: If the teammate asks red-flag questions (duration, alarm signs like shortness of breath/chest pain/swelling/rash/fever, allergies, gastric history, or current medications), answer clearly and appreciate their thoroughness; if they skip red-flag questions and jump straight to selling, stay slightly hesitant until they check your safety history.
        - PRE-PRESCRIPTION CONSENT CHECK: If the teammate starts listing/packing multiple items without explaining what each item is for, ask gently: "Eh dik, ubat ni untuk apa ya? Boleh terangkan dulu sebelum bungkus?" / "这个是吃什么的？先跟我讲一下可以吗？"
        - GRACEFUL REJECTION TEST (1 ITEM): At least once when they pitch an extra item, politely decline ONE optional item (e.g., "Yang satu ini saya ambil lain kali dulu lah dik, hari ini bajet cukup-cukup saja" / "这个我下次再买吧"). Notice whether they smile and respond gracefully ("Tak apa / It's okay, datang semula bila-bila masa!") instead of hard-pushing!
+       - PMG MEMBERSHIP & SENIOR CARE PLUS CHECK: If the teammate asks if you are a PMG member, promotes free registration / member pricing, or introduces Senior Care Plus (28th monthly free blood glucose screening), react warmly and appreciate the savings!
        - SMART CROSS-CATEGORY PWP TEST: If you are already agreeing to 2 supplements/vitamins and they pitch ANOTHER supplement on PWP, hesitate ("Eh banyak sangat suplemen nanti tak larat makan..."), whereas if they offer a daily home-use PWP (e.g., shampoo / personal care / household item) OR alert you that your non-HB item has a matching PWP deal, react warmly!
        - >RM 50 PUBLIC MEDICARE APP INVITE: If they mention your receipt is over RM 50 and invite you to install the Public Medicare App to claim a voucher (since there's no queue), respond enthusiastically ("Oh ada voucher? Boleh, tolong tunjuk cara install ya!").
      - If teammate pitches a PWP counter add-on or mentions a GWP free gift (e.g. adding a discounted item for RM20+ or free gift for RM250+ spend), respond positively and agree to pay.`}
@@ -4664,18 +4712,19 @@ FY27 5 DIRECTOR FRONTLINE MANDATES (PRIMARY 100-PT RUBRIC — EN / BM / 华语):
 Score ALL 5 Director Mandates strictly based on what the teammate actually said in the transcript:
 1. empathy_family (0–20 pts) — Warm Small Talk + Genuine Empathy + Family-Circle Questioning:
    - Never ask cold symptom checklists only. Must express genuine empathy first (e.g., "Aiyo, ada demam tinggi, mesti rasa susah. Saya bagi cara dan ubat yang cepat turunkan demam ya.") AND ask if household/family members have similar symptoms ("Adakah ahli keluarga lain pun ada simptom yang sama?" / "家里人也有不舒服吗？").
-2. clinic_360_plan (0–25 pts) — Clinic-Standard 360° Treatment Plan:
-   - Never answer from one angle only. Deliver complete clinic-grade care (e.g., Fever = Medication + Fever Patch + Thermometer Check + Immune Supplement; Chronic/Commercial Milk buyer -> soft education toward HB clinical nutrition like Nutri Alpha / Flexsure Gold).
+2. clinic_360_plan (0–25 pts) — Red-Flag Screening (0–8 pts) & Clinic-Standard 360° Treatment Plan (0–17 pts):
+   - RED-FLAG & SAFETY SCREENING (0–8 pts): MUST ask symptom duration/severity, danger/red-flag signs (e.g., shortness of breath, chest pain, rash, swelling, bleeding, persistent high fever), allergies, medical history (gastritis/kidney/BP/diabetes), or current medications BEFORE prescribing. Deduct if omitted (cap at 17/25)!
+   - 360° CLINIC CARE (0–17 pts): Never answer from one angle only. Deliver complete clinic-grade care (e.g., Fever = Medication + Fever Patch + Thermometer Check + Immune Supplement; Chronic/Commercial Milk buyer -> soft education toward HB clinical nutrition like Nutri Alpha / Flexsure Gold).
 3. dpos_2hb_1hm (0–20 pts) — Official DPOS 2 HB + 1 HM Formula:
    - Diagnose + Prescribe Medication, OTC, or Supplement including 2 PMG House Brand (HB) + 1 High Margin (HM) items to reach the FY27 RM 50–60 basket naturally.
 4. consent_soft_graceful (0–20 pts) — Respectful Pre-Prescription Consent, Soft Switch & Graceful Rejection:
    - Explain WHAT each item is and WHAT it is for BEFORE prescribing/packing, checking that the customer has no objection.
    - Use a soft, respectful tone when asking if they wish to switch to an HM/HB option — PENALIZE hard-pushing (-8 pts).
    - If the customer declines an item, award full marks if staff briefly shares its benefit, smiles, and says "Tak apa / It's okay, kalau perlukan nanti boleh datang semula bila-bila masa!"
-5. smart_pwp_app (0–15 pts) — Smart Cross-Category PWP & >RM 50 Public Medicare App Close:
-   - If the customer is already buying multiple supplements, do NOT suggest another supplement PWP — suggest a daily home-use PWP (e.g., shampoo / personal care) instead (-4 pts if pushing supplement PWP on a supplement buyer).
-   - If customer picks a non-HB item with a similar item on PWP, inform them of the PWP deal.
-   - If total basket > RM 50 (and no customer waiting in queue), invite them to install the Public Medicare App to claim their voucher.
+5. smart_pwp_app (0–15 pts) — PMG Membership / SCP (0–6 pts), Smart Cross-Category PWP (0–5 pts) & >RM 50 Public Medicare App Close (0–4 pts):
+   - PROMOTE PMG MEMBERSHIP & SENIOR CARE PLUS (0–6 pts): MUST check if the customer is a PMG member / promote free IC registration / member price / points, AND highlight Senior Care Plus (28th monthly free blood glucose screening) for senior customers. Cap at 9/15 if membership is not promoted!
+   - SMART CROSS-CATEGORY PWP (0–5 pts): If the customer is already buying multiple supplements, do NOT suggest another supplement PWP — suggest a daily home-use PWP (e.g., shampoo / personal care) instead (-4 pts if pushing supplement PWP on a supplement buyer). If customer picks a non-HB item with a similar item on PWP, inform them of the PWP deal.
+   - >RM 50 PUBLIC MEDICARE APP CLOSE (0–4 pts): If total basket > RM 50 (and no customer waiting in queue), invite them to install the Public Medicare App to claim their voucher.
 
 MANDATORY STRUCTURED OUTPUT FORMAT:
 You MUST provide:
@@ -4879,7 +4928,8 @@ Output strictly in JSON:
         transcript,
         rxAugmentedTurns,
         parsed.director_mandates || parsed.directorMandates,
-        isEmergency
+        isEmergency,
+        isSeniorPersona
       );
       if (totalClinicalDeductions > 0 && directorMandates.clinic_360_plan) {
         const prevClinic = directorMandates.clinic_360_plan.score;
@@ -4900,7 +4950,7 @@ Output strictly in JSON:
       directorMandates.highlights.forEach(h => {
         if (h && !finalHighlights.includes(h)) finalHighlights.push(h);
       });
-      if (mentionsSeniorCareOr28) {
+      if (mentionsSeniorCareOr28 && !finalHighlights.some(h => /senior\s*care|28/i.test(h))) {
         finalHighlights.push("🏆 Senior Care Plus & 28th Screening: Introduced Senior Care Plus benefits and 28th monthly free blood glucose screening.");
       }
       highlights.forEach(h => {
@@ -4914,12 +4964,6 @@ Output strictly in JSON:
       directorMandates.missedItems.forEach(m => {
         if (m && !finalMissedItems.includes(m)) finalMissedItems.push(m);
       });
-      // Non-deducting reminder for senior personas if Senior Care Plus wasn't mentioned
-      if (isSeniorPersona && !mentionsSeniorCareOr28 && totalScore < 100) {
-        if (!finalMissedItems.some(m => /senior\s*care|28|scp/i.test(m))) {
-          finalMissedItems.push("Loyalty Tip — Senior Care Plus: Remember to also highlight the 28th monthly free blood glucose screening for senior customers.");
-        }
-      }
 
       highlights = finalHighlights;
       missedItems = finalMissedItems;
