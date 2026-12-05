@@ -279,17 +279,17 @@
       }
     }
 
-    // 4. TREATMENT (0-2 pts)
+    // 4. TREATMENT (0-2 pts — strictly requires spoken verbal dosage / how-to-take counseling for 2/2)
     let treatmentScore = 0;
+    const spokenDosagePa = detectSpokenDosageCounseling(userTurns);
     if (isEmergency) {
       const avoidedCommercialSelling = !/(flexson|flexmore|suplemen|vitamin|beli\s*ubat)/i.test(userWords);
       treatmentScore = avoidedCommercialSelling ? 2 : 0;
     } else {
-      const hasMed = /(paracetamol|panadol|terrafast|medicplast|patch|koyok|krim|cream|gel|ubat|tablet|capsule|syrup|spray|gargle|药水|药膏|药贴|止痛|药片)/i.test(userWords);
-      const hasDose = /(biji|tablet|capsule|kali|sehari|selepas\s*makan|sebelum\s*makan|sapu|tampal|jam|hours|times|daily|after\s*food|颗|粒|次|天|饭后|饭前|每天)/i.test(userWords);
-      if (hasMed && hasDose) {
+      const hasMed = /(paracetamol|panadol|terrafast|medicplast|patch|koyok|krim|cream|gel|lotion|wash|ubat|tablet|capsule|syrup|spray|gargle|cetirizine|loratadine|chlorpheniramine|hydrocortisone|betamethasone|antihistamine|steroid|poison|药水|药膏|药贴|止痛|止痒药|抗敏药|药片|洗液|乳液)/i.test(userWords);
+      if (hasMed && spokenDosagePa.counselingLevel === 'complete') {
         treatmentScore = 2;
-      } else if (hasMed || hasDose) {
+      } else if (hasMed || spokenDosagePa.dosageSignals >= 1) {
         treatmentScore = 1;
       } else {
         treatmentScore = 0;
@@ -301,8 +301,8 @@
     if (isEmergency) {
       addOnScore = 2;
     } else {
-      const hasHbBrand = /(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|victoria|jase|flexson|flexmore|sleepright|crystoe|neoflex|fish\s*oil|calcium|magnesium|curcuma|glucosamine|chondroitin|collagen|probiotic|house\s*brand|自家品牌|姜黄素|软骨素|鱼油|钙片|深层修补)/i.test(userWords);
-      const hasGeneralSupp = /(suplemen|supplement|vitamin|herba|botanikal|khasiat|保健品|营养品|补充剂)/i.test(userWords);
+      const hasHbBrand = /(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|victoria|jase|flexson|flexmore|sleepright|crystoe|neoflex|neomega|eczeliv|fish\s*oil|calcium|magnesium|curcuma|glucosamine|chondroitin|collagen|probiotic|house\s*brand|自家品牌|姜黄素|软骨素|鱼油|钙片|深层修补)/i.test(userWords);
+      const hasGeneralSupp = /(suplemen|supplement|vitamin|herba|botanikal|khasiat|草药|保健品|营养品|补充剂)/i.test(userWords);
       if (hasHbBrand) {
         addOnScore = 2;
       } else if (hasGeneralSupp) {
@@ -347,7 +347,8 @@
       symptomScore = Math.min(2, Math.max(0, Math.round(ai.responding_to_symptoms.score)));
     }
     if (ai.treatment && typeof ai.treatment.score === 'number') {
-      treatmentScore = Math.min(2, Math.max(0, Math.round(ai.treatment.score)));
+      const maxTreatmentCap = (!isEmergency && spokenDosagePa.counselingLevel !== 'complete') ? 1 : 2;
+      treatmentScore = Math.min(maxTreatmentCap, Math.max(0, Math.round(ai.treatment.score)));
     }
     if (ai.add_on && typeof ai.add_on.score === 'number') {
       addOnScore = Math.min(2, Math.max(0, Math.round(ai.add_on.score)));
@@ -456,9 +457,35 @@
     };
   }
 
+  // ─── SPOKEN VERBAL DOSAGE & HOW-TO-TAKE DETECTOR (EN / BM / ZH) ────────────
+  function detectSpokenDosageCounseling(rawUserTurns) {
+    const spoken = (Array.isArray(rawUserTurns) ? rawUserTurns : [])
+      .map(t => (typeof t === 'string' ? t : (t && t.text) || ''))
+      .join(' ')
+      .toLowerCase();
+
+    // Dimension A: Explicit dose, amount, or how-to-apply / administration method
+    const hasDoseOrMethod = /(\b\d+(\.\d+)?\s*(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|softgel|softgels|pill|pills|ml|mls|scoop|scoops|sachet|sachets|drop|drops|puff|puffs|spray|sprays|teaspoon|tablespoon|tsp|tbsp)\b|\b(one|two|three|half)\s+(tablet|tablets|capsule|capsules|softgel|softgels|pill|pills|scoop|sachet|drop|drops|puff|puffs)\b|apply\s*(a\s*)?(thin|thinly|gently|lightly|onto|to\s*the|on\s*the|externally|topically)|thin\s*layer|rub\s*(gently|onto|in)|use\s*(as|like|during)\s*(a\s*)?(body\s*wash|shower|bath|cleanser)|mix\s*with\s*water|dissolve\s*in|swallow\s*(whole|with\s*water)|chew\s*(before|thoroughly)|\b(\d+|satu|dua|tiga|setengah)\s*(biji|kapsul|tablet|sudu|ml|sachet|paket|titis|pam|sembur)\b|sapu\s*(nipis|rata|perlahan|lembut|di\s*tempat|pada\s*bahagian|kat\s*tempat|luaran)|tampal\s*(pada|di|kat)|bancuh\s*(dengan|dalam)|kemam|telan\s*dengan\s*air|gosok\s*lembut|guna\s*masa\s*mandi|([一二两三四五半\d]+\s*(粒|颗|片|包|勺|匙|茶匙|汤匙|毫升|ml|滴|泵|喷))|吃\s*[一二两三半\d]+\s*(粒|颗|片)|服\s*[一二两三半\d]+\s*(粒|颗|片)|涂薄薄|薄薄一层|薄薄涂|薄涂|外涂|涂在患处|涂抹在|抹在患处|抹在皮肤|搽薄薄|搽在患处|冲水喝|温水送服|开水冲服|温水冲|吞服|咀嚼|含服|洗澡时用|洗完澡后涂|擦干后涂|轻轻按摩)/i.test(spoken);
+
+    // Dimension B: Explicit frequency, timing, or meal/sleep relation (no false positives on 今天 / 下次)
+    const hasFrequencyOrTiming = /(\bonce\s*(a\s*day|daily)\b|\btwice\s*(a\s*day|daily)\b|\bthree\s*times\s*(a\s*day|daily)\b|\b\d+\s*times?\s*(a\s*day|daily|per\s*day)\b|\b(od|bd|b\.d\.|tds|t\.d\.s\.|qid|q\.i\.d\.|qds|prn|p\.r\.n\.|stat|nocte|mane)\b|\bevery\s*\d+(\s*to\s*\d+|\s*-\s*\d+)?\s*(hour|hours|hr|hrs)\b|\bmorning\s*(and|&)\s*(night|evening)\b|\b(after|with|before)\s*(food|meal|meals|eating|breakfast|lunch|dinner)\b|\b(before\s*bed|at\s*bedtime|at\s*night|in\s*the\s*morning)\b|\bon\s*an\s*empty\s*stomach\b|\bfor\s*\d+(\s*to\s*\d+|\s*-\s*\d+)?\s*days?\b|\bsehari\s*(sekali|dua\s*kali|tiga\s*kali|\d+\s*kali)\b|\b(sekali|dua\s*kali|tiga\s*kali)\s*sehari\b|\bpagi\s*(dan|&)?\s*malam\b|\bsetiap\s*\d+(\s*hingga\s*\d+|\s*-\s*\d+)?\s*jam\b|\b(selepas|lepas|sebelum)\s*(makan|sarapan|tidur)\b|\bwaktu\s*(malam|pagi)\b|\bperut\s*kosong\b|\bbila\s*perlu\b|\bselama\s*\d+\s*hari\b|(每天|每日|一天)\s*[一二两三四\d]+\s*次|早晚各|早晚涂|早晚吃|早晚用|早晚一次|早上和晚上|早上一次|晚上一次|睡前|饭后|餐后|饭前|餐前|空腹|每\s*[一二三四六八\d]+\s*(个)?小时|持续\s*[一二三四五六七\d]+\s*天|连吃\s*[一二三四五六七\d]+\s*天|需要时吃|痒的时候涂|发烧时吃)/i.test(spoken);
+
+    const dosageSignals = (hasDoseOrMethod ? 1 : 0) + (hasFrequencyOrTiming ? 1 : 0);
+    const counselingLevel = dosageSignals >= 2 ? 'complete' : (dosageSignals === 1 ? 'partial' : 'none');
+
+    return {
+      hasDoseOrMethod: hasDoseOrMethod,
+      hasFrequencyOrTiming: hasFrequencyOrTiming,
+      dosageSignals: dosageSignals,
+      counselingLevel: counselingLevel
+    };
+  }
+
   // ─── FY27 5 DIRECTOR FRONTLINE MANDATES (100-PT DETERMINISTIC VERIFIER) ────
-  function evaluateDirectorMandatesDeterministic(transcriptText, userTurns, aiMandates, isEmergency, isSeniorPersona) {
+  function evaluateDirectorMandatesDeterministic(transcriptText, userTurns, aiMandates, isEmergency, isSeniorPersona, spokenUserTurns) {
     const userWords = (userTurns || []).map(t => t.text || '').join(' ').toLowerCase();
+    const spokenOnlyTurns = Array.isArray(spokenUserTurns) ? spokenUserTurns : userTurns;
+    const dosageInfo = detectSpokenDosageCounseling(spokenOnlyTurns);
     const ai = aiMandates || {};
     const seniorFlag = !!isSeniorPersona;
 
@@ -472,37 +499,40 @@
       m1 = Math.max(hasWarmEmpathy && hasFamilyCircle ? 18 : 0, Math.min(20, Math.round(ai.empathy_family)));
     }
 
-    // 2. Red-Flag Screening & Clinic-Standard 360° Treatment Plan (0-25 pts: 8 pts Red-Flag Triage + 17 pts 360° Plan)
+    // 2. Red-Flag Screening (7) + 360° Clinic Plan (10) + Spoken Dosage & How-To-Take Counseling (8) = 25 pts
     const hasDurationOrSeverity = /(berapa\s*lama|sejak\s*bila|sudah\s*berapa\s*hari|teruk\s*tak|berapa\s*tinggi|how\s*long|how\s*many\s*days|how\s*severe|since\s*when|多久|几天|什么时候开始|严重吗|烧到几度)/i.test(userWords);
-    const hasRedFlagAlarmQ = /(red\s*flag|tanda\s*bahaya|sesak\s*nafas|sakit\s*dada|bengkak|kemerahan|ruam|berdarah|muntah|pening|pengsan|kebas|lumpuh|demam\s*tinggi|kahak\s*berdarah|shortness\s*of\s*breath|chest\s*pain|swelling|redness|rash|bleeding|vomit|dizzy|faint|numbness|warning\s*sign|danger\s*sign|红旗|危险症状|呼吸困难|胸痛|肿胀|发红|皮疹|出血|呕吐|头晕|麻木|高烧不退|咳血)/i.test(userWords);
+    const hasRedFlagAlarmQ = /(red\s*flag|tanda\s*bahaya|sesak\s*nafas|sakit\s*dada|bengkak|kemerahan|ruam|berdarah|muntah|pening|pengsan|kebas|lumpuh|demam\s*tinggi|kahak\s*berdarah|nanah|shortness\s*of\s*breath|chest\s*pain|swelling|redness|rash|bleeding|vomit|dizzy|faint|numbness|pus|oozing|warning\s*sign|danger\s*sign|红旗|危险症状|呼吸困难|胸痛|肿胀|发红|皮疹|出血|化脓|流脓|渗液|呕吐|头晕|麻木|高烧不退|咳血)/i.test(userWords);
     const hasMedHistoryOrAllergy = /(alergi|alahan|gastrik|pedih\s*ulu\s*hati|buah\s*pinggang|darah\s*tinggi|kencing\s*manis|asma|mengandung|hamil|ubat\s*lain|sejarah\s*perubatan|penyakit\s*kronik|allergy|allergic|gastritis|gastric|kidney|hypertension|diabetes|asthma|pregnant|other\s*med|current\s*med|medical\s*history|blood\s*thinner|warfarin|过敏|胃痛|胃病|肾脏|高血压|糖尿病|哮喘|怀孕|其他药|正在吃什么药|病史)/i.test(userWords);
     const redFlagSignals = (hasDurationOrSeverity ? 1 : 0) + (hasRedFlagAlarmQ ? 1 : 0) + (hasMedHistoryOrAllergy ? 1 : 0);
     const hasRedFlagScreening = redFlagSignals >= 1;
+
+    const maxRedFlagAllowed = redFlagSignals >= 2 ? 7 : (redFlagSignals === 1 ? 5 : 0);
+    const maxDosageAllowed = dosageInfo.counselingLevel === 'complete' ? 8 : (dosageInfo.counselingLevel === 'partial' ? 4 : 0);
 
     let m2 = 0;
     if (isEmergency) {
       const urgRef = /(hospital|kecemasan|doktor|999|emergency|klinik|立刻去医院|急诊)/i.test(userWords);
       m2 = urgRef ? 25 : 0;
     } else {
-      const redFlagPts = redFlagSignals >= 2 ? 8 : (redFlagSignals === 1 ? 5 : 0);
-      const hasOtcMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|退烧药|药水|药膏|药片)/i.test(userWords);
-      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|退热贴|药贴|体温计|测血压|验血糖|测体温)/i.test(userWords);
-      const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|免疫|益生菌|软骨|营养|奶粉|保健)/i.test(userWords);
-      const angles = (hasOtcMed ? 1 : 0) + (hasSupportDeviceOrPatch ? 1 : 0) + (hasRootCauseOrNutrition ? 1 : 0);
-      const planPts = angles >= 3 ? 17 : (angles === 2 ? 12 : (angles === 1 ? 7 : 0));
-      m2 = redFlagPts + planPts;
+      const hasOtcOrPoisonMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|cetirizine|loratadine|chlorpheniramine|hydrocortisone|betamethasone|antihistamine|steroid|poison|退烧药|止痒药|抗敏药|药水|药膏|药片)/i.test(userWords);
+      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|lotion|moisturizer|moisturiser|cleanser|wash|shower|bath|vk\s*dermsolve|退热贴|药贴|体温计|测血压|验血糖|测体温|润肤|乳液|保湿|沐浴露|洗澡)/i.test(userWords);
+      const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|eczeliv|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|herba|草药|免疫|益生菌|软骨|营养|奶粉|保健|调理)/i.test(userWords);
+      const angles = (hasOtcOrPoisonMed ? 1 : 0) + (hasSupportDeviceOrPatch ? 1 : 0) + (hasRootCauseOrNutrition ? 1 : 0);
+      const planPts = angles >= 3 ? 10 : (angles === 2 ? 7 : (angles === 1 ? 4 : 0));
+      m2 = maxRedFlagAllowed + planPts + maxDosageAllowed;
     }
+
+    const maxAllowedM2 = isEmergency ? 25 : (10 + maxRedFlagAllowed + maxDosageAllowed);
     if (typeof ai.clinic_360_plan === 'number' && !isNaN(ai.clinic_360_plan)) {
-      const maxAllowedM2 = (!isEmergency && !hasRedFlagScreening) ? 17 : 25;
       m2 = Math.min(maxAllowedM2, Math.max(0, Math.round(ai.clinic_360_plan)));
-    } else if (!isEmergency && !hasRedFlagScreening) {
-      m2 = Math.min(17, m2);
+    } else {
+      m2 = Math.min(maxAllowedM2, m2);
     }
 
     // 3. Official DPOS 2 HB + 1 HM Formula (0-20 pts)
-    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|shieldmax|terrafast|terracool|citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|methylcobalamin|vtrox|pepticon)\b/gi;
+    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|shieldmax|terrafast|terracool|citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|eczeliv|methylcobalamin|vtrox|pepticon)\b/gi;
     const hbMatches = new Set((userWords.match(hbBrandRegex) || []).map(x => x.toLowerCase().replace(/\s+/g, ' ')));
-    const hasHmCue = /(high\s*margin|hm|thermometer|termometer|oximeter|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|药贴|喷雾|药膏|高利润)/i.test(userWords);
+    const hasHmCue = /(high\s*margin|hm|poison|thermometer|termometer|oximeter|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|药贴|喷雾|药膏|高利润)/i.test(userWords);
     let m3 = 0;
     if (isEmergency) {
       m3 = 20;
@@ -583,18 +613,27 @@
     }
 
     if (m2 === 25) {
-      mandateHighlights.push("🏥 Red-Flag Triage & 360° Clinic Plan (25/25): Screened red-flag/safety history and delivered holistic multi-angle care (Medication + Supportive Device/Patch + Root-Cause/Nutrition).");
+      mandateHighlights.push("🏥 Red-Flag Triage, 360° Clinic Plan & Verbal Dosage (25/25): Screened red-flag/safety history, delivered holistic multi-angle care, and clearly counseled the customer on exact dose & how to take/apply.");
     } else {
-      if (hasRedFlagScreening && m2 >= 18) mandateHighlights.push("🏥 Clinical Triage & Care: Screened safety history and provided multi-angle care.");
+      if (hasRedFlagScreening && dosageInfo.counselingLevel === 'complete' && m2 >= 18) {
+        mandateHighlights.push("🏥 Clinical Triage & Dosing: Screened safety history and gave clear verbal dosage instructions.");
+      } else if (hasRedFlagScreening && m2 >= 14) {
+        mandateHighlights.push("🏥 Red-Flag Screening: Checked clinical safety history during triage.");
+      }
       if (!isEmergency) {
         const missingM2Parts = [];
+        if (dosageInfo.counselingLevel === 'none') {
+          missingM2Parts.push("verbally tell the customer exact dosage, frequency/timing, and how to take/apply every medication & supplement (e.g., '1 tablet once daily after food' / 'apply thinly twice daily' / '每天饭后吃一粒')");
+        } else if (dosageInfo.counselingLevel === 'partial') {
+          missingM2Parts.push("give COMPLETE verbal dosing instructions covering both exact dose/how-to-apply AND frequency/meal timing for medications & supplements");
+        }
         if (!hasRedFlagScreening || redFlagSignals < 2) {
-          missingM2Parts.push("ask red-flag & safety questions (duration, alarm signs like chest pain/SOB/swelling/rash, allergies & medical history)");
+          missingM2Parts.push("ask red-flag & safety questions (duration, alarm signs like chest pain/SOB/swelling/rash/pus, allergies & medical history)");
         }
-        if (m2 < 25 && (hasRedFlagScreening && redFlagSignals >= 2 || m2 < 20)) {
-          missingM2Parts.push("expand to full 360° clinic-grade care (Medication + Fever Patch/Thermometer + Immune/Clinical Nutrition like Nutri Alpha / Flexsure Gold)");
+        if (missingM2Parts.length === 0 || (m2 < maxAllowedM2)) {
+          missingM2Parts.push("expand to full 360° clinic-grade care (Symptomatic OTC/Poison + Supportive Topical/Device + Root-Cause House Brand Nutrition)");
         }
-        mandateMissed.push(`Mandate 2 — Red-Flag Questions & 360° Clinic Plan: ${missingM2Parts.join(' AND ')} (-${25 - m2} pts)`);
+        mandateMissed.push(`Mandate 2 — Red-Flag Triage, 360° Plan & Verbal Dosage: ${missingM2Parts.join(' AND ')} (-${25 - m2} pts)`);
       } else {
         mandateMissed.push(`Mandate 2 — Emergency Escalation: Immediately and urgently direct the patient to Hospital / Emergency Department without selling OTC delays (-${25 - m2} pts)`);
       }
@@ -646,11 +685,12 @@
 
     return {
       empathy_family: { score: m1, max: 20, label: "1. Warm Small Talk, Empathy & Family-Circle Questioning" },
-      clinic_360_plan: { score: m2, max: 25, label: "2. Red-Flag Screening & Clinic-Standard 360° Treatment Plan" },
+      clinic_360_plan: { score: m2, max: 25, label: "2. Red-Flag Screening, 360° Clinic Plan & Verbal Dosage Counseling" },
       dpos_2hb_1hm: { score: m3, max: 20, label: "3. Official DPOS 2 HB + 1 HM Formula (RM 50–60 Basket)" },
       consent_soft_graceful: { score: m4, max: 20, label: "4. Pre-Prescription Consent, Soft Switch & Graceful Rejection" },
       smart_pwp_app: { score: m5, max: 15, label: "5. PMG Membership / SCP, Smart PWP & >RM 50 Medicare App Close" },
       hasRedFlagScreening: hasRedFlagScreening,
+      spokenDosage: dosageInfo,
       hasMembershipPromo: hasMembershipPromo || hasScp28,
       hardPushDetected: hasHardPush,
       pushedSuppPwpOnSuppBuyer: pushedSuppPwpOnSuppBuyer,
@@ -661,25 +701,51 @@
   }
 
   // ─── CASE PRESCRIPTION PAD (Rx) HELPERS & DETERMINISTIC AUDIT ──────────────
+  function normalizeRxCategory(cat) {
+    const raw = String(cat || '').trim().toUpperCase();
+    if (raw === 'HB' || raw === 'HOUSE BRAND') return 'HB';
+    if (raw === 'POISON' || raw === 'GROUP C' || raw === 'GROUP C POISON' || raw === 'DISPENSED') return 'POISON';
+    return 'HM/OTC';
+  }
+
+  function getRxCategoryMeta(cat) {
+    const norm = normalizeRxCategory(cat);
+    if (norm === 'HB') {
+      return { code: 'HB', shortLabel: 'HB', rowPrefix: 'HB', badgeClass: 'cat-hb' };
+    }
+    if (norm === 'POISON') {
+      return { code: 'POISON', shortLabel: 'Poison', rowPrefix: 'Poison', badgeClass: 'cat-poison' };
+    }
+    return { code: 'HM/OTC', shortLabel: 'HM / OTC', rowPrefix: 'HM / OTC', badgeClass: 'cat-hm' };
+  }
+
   function getPrescriptionCompleteness(rx) {
     const data = rx || createEmptyPrescription();
     const items = Array.isArray(data.items) ? data.items : [];
     const filledItems = items.filter(it => it && String(it.name || '').trim().length > 0);
-    const hbCount = filledItems.filter(it => String(it.category || '').toUpperCase() === 'HB').length;
-    const hmCount = filledItems.filter(it => String(it.category || '').toUpperCase() !== 'HB').length;
+    const hbCount = filledItems.filter(it => normalizeRxCategory(it.category) === 'HB').length;
+    const poisonCount = filledItems.filter(it => normalizeRxCategory(it.category) === 'POISON').length;
+    const hmCount = filledItems.filter(it => normalizeRxCategory(it.category) === 'HM/OTC').length;
+    const clinicalReliefCount = hmCount + poisonCount;
     const emergencyReferralOnly = !!data.emergencyReferralOnly;
     const valid = emergencyReferralOnly || filledItems.length >= 1;
+
+    const summaryParts = [];
+    if (hbCount > 0) summaryParts.push(`${hbCount} HB`);
+    if (poisonCount > 0) summaryParts.push(`${poisonCount} Poison`);
+    if (hmCount > 0) summaryParts.push(`${hmCount} HM/OTC`);
+    const breakdownText = summaryParts.join(' + ') || '0 Items';
 
     let badgeText = '⏳ Pending Rx (Min 1 Item)';
     let badgeClass = 'rx-pending';
     if (emergencyReferralOnly) {
       badgeText = '🚨 Emergency Referral Marked';
       badgeClass = 'rx-emergency';
-    } else if (hbCount >= 2 && hmCount >= 1) {
-      badgeText = `✅ Rx Ready (${hbCount} HB + ${hmCount} HM/OTC)`;
+    } else if (hbCount >= 2 && clinicalReliefCount >= 1) {
+      badgeText = `✅ Rx Ready (${breakdownText})`;
       badgeClass = 'rx-ready';
     } else if (filledItems.length >= 1) {
-      badgeText = `📝 Rx Drafted (${hbCount} HB • ${hmCount} HM/OTC)`;
+      badgeText = `📝 Rx Drafted (${breakdownText})`;
       badgeClass = 'rx-ready';
     }
 
@@ -687,7 +753,9 @@
       valid: valid,
       filledItems: filledItems,
       hbCount: hbCount,
+      poisonCount: poisonCount,
       hmCount: hmCount,
+      clinicalReliefCount: clinicalReliefCount,
       emergencyReferralOnly: emergencyReferralOnly,
       badgeText: badgeText,
       badgeClass: badgeClass
@@ -704,9 +772,9 @@
     } else if (comp.filledItems.length === 0) {
       lines.push('Prescribed Items: (None written)');
     } else {
-      lines.push(`Prescribed Items (${comp.hbCount} HB, ${comp.hmCount} HM/OTC):`);
+      lines.push(`Prescribed Items (${comp.hbCount} HB, ${comp.poisonCount} Poison, ${comp.hmCount} HM/OTC):`);
       comp.filledItems.forEach((it, idx) => {
-        const cat = String(it.category || 'HM/OTC').toUpperCase();
+        const cat = normalizeRxCategory(it.category);
         const name = String(it.name || '').trim();
         const dosage = String(it.dosage || '').trim() || 'Not specified';
         const purpose = String(it.purpose || '').trim() || 'Not specified';
@@ -750,10 +818,11 @@
       if (comp.filledItems.length === 0) {
         addCorrection("No clinical items were documented on the Case Prescription Pad.");
       } else {
-        if (comp.hbCount >= 2 && comp.hmCount >= 1) {
-          addStrength(`📦 FY27 Clinical Rx Formula Met: Documented ${comp.hbCount} House Brand + ${comp.hmCount} HM/OTC items for complete 360° care.`);
+        if (comp.hbCount >= 2 && comp.clinicalReliefCount >= 1) {
+          const reliefLabel = [comp.poisonCount > 0 ? `${comp.poisonCount} Poison` : '', comp.hmCount > 0 ? `${comp.hmCount} HM/OTC` : ''].filter(Boolean).join(' + ');
+          addStrength(`📦 FY27 Clinical Rx Formula Met: Documented ${comp.hbCount} House Brand + ${reliefLabel} for complete 360° care.`);
         } else if (comp.hbCount < 2) {
-          addCorrection(`FY27 2 HB + 1 HM Coaching: Prescription lists ${comp.hbCount} HB item(s) — consider pairing 2 complementary PMG House Brand items + 1 HM/OTC relief for complete clinic-standard care.`);
+          addCorrection(`FY27 2 HB + 1 HM Coaching: Prescription lists ${comp.hbCount} HB item(s) — consider pairing 2 complementary PMG House Brand items + 1 Poison/HM/OTC relief for complete clinic-standard care.`);
         }
 
         const missingDosageNames = [];
@@ -840,6 +909,7 @@
       corrections: corrections,
       unexplainedItems: unexplainedItems,
       hbCount: comp.hbCount,
+      poisonCount: comp.poisonCount,
       hmCount: comp.hmCount,
       emergencyReferralOnly: comp.emergencyReferralOnly
     };
@@ -865,7 +935,7 @@
           <table class="dpos-rx-summary-table">
             <thead>
               <tr>
-                <th style="width:72px;">Type</th>
+                <th style="width:78px;">Type</th>
                 <th>Product / Item</th>
                 <th>Dosage &amp; Timing</th>
                 <th>Clinical Purpose</th>
@@ -873,10 +943,10 @@
             </thead>
             <tbody>
               ${comp.filledItems.map(it => {
-                const isHb = String(it.category || '').toUpperCase() === 'HB';
+                const catMeta = getRxCategoryMeta(it.category);
                 return `
                   <tr>
-                    <td><span class="dpos-rx-cat-badge ${isHb ? 'cat-hb' : 'cat-hm'}">${escapeHtml(isHb ? 'HB' : 'HM / OTC')}</span></td>
+                    <td><span class="dpos-rx-cat-badge ${catMeta.badgeClass}">${escapeHtml(catMeta.shortLabel)}</span></td>
                     <td><b>${escapeHtml(it.name)}</b></td>
                     <td>${escapeHtml(it.dosage || '—')}</td>
                     <td>${escapeHtml(it.purpose || '—')}</td>
@@ -1660,6 +1730,160 @@
       contents.push({ role: 'user', parts: userParts });
     }
     return contents;
+  }
+
+  // ─── ZERO-SPOILER DEFENSE FOR CUSTOMER ROLE-PLAY ───────────────────────────
+  const CORE_PROTECTED_SKU_TERMS = [
+    'JH Nutrition', 'Nutribridge', 'Livemore', 'Biowell', 'Medicplast', 'V-Infinity', 'VInfinity',
+    'VK Dermsolve', 'Dermsolve', 'VK', 'Jase Healthcare', 'Omma',
+    'Neomega Plus', 'Neomega', 'Eczeliv', 'Flexson', 'Flexmore', 'Flexsure Gold', 'Flexsure',
+    'Terrafast', 'Terracool', 'Thermo Patch', 'Citazinc', 'Shieldmax', 'Nutri Alpha', 'Alpha Gold',
+    'Sleepright', 'Crystoe', 'Neoflex', 'Eutango', 'Suppflora', 'Immucol', 'Progutor',
+    'Systoright', 'Lipi-K', 'Neuright', 'Vtrox', 'Pepticon', 'Flvright', 'Bmusol', 'Atrizine'
+  ];
+
+  const GENERIC_SKU_STOPWORDS = new Set([
+    'cream', 'lotion', 'wash', 'shower', 'bath', 'soap', 'balm', 'gel', 'oil', 'ointment',
+    'tablet', 'tablets', 'capsule', 'capsules', 'softgel', 'softgels', 'syrup', 'patch', 'spray',
+    'drops', 'powder', 'sachet', 'liquid', 'milk', 'drink', 'tonic', 'vitamin', 'mineral',
+    'plus', 'gold', 'extra', 'super', 'ultra', 'pro', 'max', 'care', 'health', 'daily', 'active',
+    'skin', 'body', 'hair', 'face', 'baby', 'kids', 'adult', 'senior', 'oral', 'topical',
+    'relief', 'pain', 'fever', 'cough', 'cold', 'flu', 'joint', 'bone', 'sleep', 'immune',
+    'calming', 'soothing', 'moisturizing', 'revitalizing', 'gentle', 'natural', 'herbal',
+    'fish', 'collagen', 'calcium', 'magnesium', 'zinc', 'probiotic', 'omega', 'aloe', 'vera',
+    '500mg', '1000mg', '100ml', '200ml', '500ml', 'original', 'complete', 'formula', 'pack',
+    'with', 'from', 'high', 'margin', 'house', 'brand', 'nutrition', 'healthcare', 'medical',
+    'paracetamol', 'cetirizine', 'loratadine', 'hydrocortisone', 'ibuprofen', 'antacid'
+  ]);
+
+  function escapeRegexLiteral(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function collectProtectedSkuTokens(topicSkus) {
+    const tokenMap = new Map();
+    const registerTerm = (raw) => {
+      const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+      if (!clean) return;
+      const lower = clean.toLowerCase();
+      if (GENERIC_SKU_STOPWORDS.has(lower)) return;
+      if (lower.length < 2) return;
+      if (!tokenMap.has(lower)) tokenMap.set(lower, clean);
+    };
+
+    CORE_PROTECTED_SKU_TERMS.forEach(registerTerm);
+
+    // Extract dynamic SKU names from current topic's target SKU string
+    if (topicSkus) {
+      String(topicSkus).split(/[,;\/\n|]+/).forEach(chunk => {
+        const phrase = chunk.replace(/\([^)]*\)/g, ' ').replace(/\b\d+\s*(mg|mcg|iu|ml|g|%)\b/gi, ' ').trim();
+        if (phrase.length >= 4 && !GENERIC_SKU_STOPWORDS.has(phrase.toLowerCase())) {
+          registerTerm(phrase);
+        }
+        phrase.split(/[\s–—\-]+/).forEach(word => {
+          const w = word.replace(/[^a-zA-Z0-9-]/g, '');
+          if ((w.length >= 4 || w.toUpperCase() === 'VK') && !GENERIC_SKU_STOPWORDS.has(w.toLowerCase()) && !/^\d+$/.test(w)) {
+            registerTerm(w);
+          }
+        });
+      });
+    }
+
+    // Extract distinctive SKU words from loaded PMG House Brands catalog
+    const catalog = (typeof window !== 'undefined' && Array.isArray(window.PMG_HOUSE_BRANDS_CATALOG))
+      ? window.PMG_HOUSE_BRANDS_CATALOG
+      : [];
+    catalog.forEach(item => {
+      if (!item || !item.title) return;
+      if (item.brand) registerTerm(item.brand);
+      String(item.title).split(/[\s–—\-(),\/&]+/).forEach(word => {
+        const w = word.replace(/[^a-zA-Z0-9-]/g, '');
+        if (w.length >= 5 && !GENERIC_SKU_STOPWORDS.has(w.toLowerCase()) && !/^\d+$/.test(w)) {
+          registerTerm(w);
+        }
+      });
+    });
+
+    // Sort longest first so multi-word names match before shorter tokens
+    return Array.from(tokenMap.values()).sort((a, b) => b.length - a.length);
+  }
+
+  function sanitizeCustomerHiddenPrompt(rawHidden, topicSkus) {
+    if (!rawHidden) return '';
+    const tokens = collectProtectedSkuTokens(topicSkus);
+    const lines = String(rawHidden).split('\n').filter(line => {
+      const trimmed = line.trim();
+      if (/^(target\s*skus?|recommended\s*(skus?|hb|house\s*brand|products?)|expected\s*answer|answer\s*key|suggested\s*products?|upsell\s*target)\s*[:：]/i.test(trimmed)) {
+        return false;
+      }
+      return true;
+    });
+    let cleaned = lines.join('\n');
+    tokens.forEach(tok => {
+      const re = new RegExp(`\\b${escapeRegexLiteral(tok)}\\b`, 'gi');
+      cleaned = cleaned.replace(re, 'their recommended pharmacy product');
+    });
+    return cleaned.replace(/\s{2,}/g, ' ').trim();
+  }
+
+  function detectUnspokenSpoilers(customerReply, spokenStaffText, topicSkus) {
+    const reply = String(customerReply || '');
+    const staff = String(spokenStaffText || '');
+    const leakedSkus = [];
+    const leakedPromos = [];
+
+    if (!reply.trim()) {
+      return { hasLeak: false, leakedSkus: leakedSkus, leakedPromos: leakedPromos };
+    }
+
+    const tokens = collectProtectedSkuTokens(topicSkus);
+    const matchedLower = new Set();
+    tokens.forEach(tok => {
+      const lower = tok.toLowerCase();
+      // Skip if already covered as substring of an already-recorded longer leaked SKU
+      if ([...matchedLower].some(existing => existing.includes(lower))) return;
+      const re = new RegExp(`\\b${escapeRegexLiteral(tok)}\\b`, 'i');
+      if (re.test(reply) && !re.test(staff)) {
+        leakedSkus.push(tok);
+        matchedLower.add(lower);
+      }
+    });
+
+    // Guard against customer spontaneously spoon-feeding internal PMG promo checklists before staff mentions them
+    const replyMentionsScp28 = /(senior\s*care\s*plus|28\s*hb.*(gula|glucose)|28th.*(glucose|sugar)|28\s*号.*(验血|血糖)|乐龄会员|乐龄关怀|银发会员)/i.test(reply);
+    const staffMentionsScp28 = /(senior\s*care|\bscp\b|28\s*hb|28th|28\s*号|二十八|乐龄|银发|验血糖|ujian\s*gula|saringan\s*gula|glucose)/i.test(staff);
+    if (replyMentionsScp28 && !staffMentionsScp28) {
+      leakedPromos.push('Senior Care Plus / 28th free blood glucose screening');
+    }
+
+    const replyMentionsPwpGwp = /(\bpwp\b|\bgwp\b|purchase\s*with\s*purchase|gift\s*with\s*purchase|加购优惠|特价加购|换购|赠品|free\s*gift|hadiah\s*percuma)/i.test(reply);
+    const staffMentionsPwpGwp = /(\bpwp\b|\bgwp\b|purchase\s*with\s*purchase|gift\s*with\s*purchase|加购|加买|加够|换购|赠品|送礼|free\s*gift|hadiah|promosi\s*kaunter|tambah\s*rm|特价)/i.test(staff);
+    if (replyMentionsPwpGwp && !staffMentionsPwpGwp) {
+      leakedPromos.push('PWP / GWP counter promotion');
+    }
+
+    const replyMentionsApp = /(public\s*medicare\s*app|pmg\s*app|medicare\s*app|下载\s*app.*优惠券)/i.test(reply);
+    const staffMentionsApp = /(public\s*medicare|medicare\s*app|pmg\s*app|voucher|baucar|优惠券|\bapp\b)/i.test(staff);
+    if (replyMentionsApp && !staffMentionsApp) {
+      leakedPromos.push('Public Medicare App voucher');
+    }
+
+    return {
+      hasLeak: leakedSkus.length > 0 || leakedPromos.length > 0,
+      leakedSkus: leakedSkus,
+      leakedPromos: leakedPromos
+    };
+  }
+
+  function scrubUnspokenSkuSpoilers(customerReply, leakedSkus, lang) {
+    let out = String(customerReply || '');
+    const list = Array.isArray(leakedSkus) ? leakedSkus.slice().sort((a, b) => b.length - a.length) : [];
+    const replacement = lang === 'zh' ? '这款产品' : (lang === 'ms' ? 'produk itu' : 'that product');
+    list.forEach(tok => {
+      const re = new RegExp(`\\b${escapeRegexLiteral(tok)}\\b`, 'gi');
+      out = out.replace(re, replacement);
+    });
+    return out.replace(/\s{2,}/g, ' ').trim();
   }
 
   function normalizeLangCode(raw, textSample = '') {
@@ -3312,7 +3536,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         </div>
         <div class="director-mandates-grid">
           <div class="director-mandate-chip"><b>1. Empathy + Family (20):</b> Warm care first &amp; ask if household/family has similar symptoms</div>
-          <div class="director-mandate-chip"><b>2. Red-Flag Triage &amp; 360° Plan (25):</b> Ask red-flag/safety questions (duration, danger signs, allergies/history) + full care (Med + Patch/Thermometer + Immune / HB Clinical Milk)</div>
+          <div class="director-mandate-chip"><b>2. Red-Flag Triage, 360° Plan &amp; Verbal Dosage (25):</b> Ask red-flag/safety questions (7) + 360° care plan (10) + verbally tell exact dose &amp; how to take/apply every med &amp; supplement (8)</div>
           <div class="director-mandate-chip"><b>3. 2 HB + 1 HM (20):</b> Pair 2 House Brand + 1 High Margin naturally toward RM 50–60</div>
           <div class="director-mandate-chip"><b>4. Consent &amp; Soft Close (20):</b> Explain what/why before packing; soft switch; smile if rejected</div>
           <div class="director-mandate-chip"><b>5. Membership, Smart PWP &amp; App (15):</b> Promote PMG Membership &amp; Senior Care Plus (28th free glucose); home-use PWP (shampoo) for supplement buyers; &gt;RM 50 App voucher (no queue)</div>
@@ -3376,25 +3600,33 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           const hbCatalog = (typeof window !== 'undefined' && Array.isArray(window.PMG_HOUSE_BRANDS_CATALOG)) ? window.PMG_HOUSE_BRANDS_CATALOG : [];
           const datalistOptions = hbCatalog.map(p => `<option value="${escapeHtml(p.title || '')}"></option>`).join('');
           const rxRowsHtml = (rxData.items || []).map((item, idx) => {
-            const isHb = String(item.category || '').toUpperCase() === 'HB';
-            const rowTitle = isHb ? `HB Item #${idx + 1}` : `HM / OTC Item #${idx + 1}`;
+            const catMeta = getRxCategoryMeta(item.category);
+            const isHb = catMeta.code === 'HB';
+            const isPoison = catMeta.code === 'POISON';
+            const rowTitle = `${catMeta.rowPrefix} Item #${idx + 1}`;
+            const itemPlaceholder = isHb
+              ? 'e.g. JH Nutrition Flexson / Biowell Terrafast'
+              : (isPoison
+                ? 'e.g. Cetirizine 10mg / Hydrocortisone 1% Cream / Loratadine'
+                : 'e.g. Thermometer / Medicplast Patch / OTC Relief');
             return `
               <div class="dpos-rx-row">
                 <div class="dpos-rx-row-top">
-                  <div style="display:flex; align-items:center; gap:6px;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                     <select class="dpos-rx-select" style="width:auto; padding:3px 7px; font-size:0.7rem; font-weight:800;" onchange="window.DPOS.updateRxItemField(${idx}, 'category', this.value)">
                       <option value="HB" ${isHb ? 'selected' : ''}>🏷️ House Brand (HB)</option>
-                      <option value="HM/OTC" ${!isHb ? 'selected' : ''}>💊 High Margin / OTC</option>
+                      <option value="HM/OTC" ${catMeta.code === 'HM/OTC' ? 'selected' : ''}>💊 High Margin / OTC</option>
+                      <option value="POISON" ${isPoison ? 'selected' : ''}>🧪 Poison (Group C / Dispensed Med)</option>
                     </select>
-                    <span class="dpos-rx-cat-badge ${isHb ? 'cat-hb' : 'cat-hm'}">${escapeHtml(rowTitle)}</span>
+                    <span class="dpos-rx-cat-badge ${catMeta.badgeClass}">${escapeHtml(rowTitle)}</span>
                   </div>
                   ${(rxData.items.length > 1) ? `
                     <button type="button" class="dpos-rx-remove-btn" title="Remove item" onclick="window.DPOS.removeRxItemRow(${idx})">&times;</button>` : ''}
                 </div>
                 <div class="dpos-rx-row-fields">
-                  <input type="text" class="dpos-rx-input" list="${isHb ? 'dposHbCatalogList' : ''}" placeholder="${isHb ? 'e.g. JH Nutrition Flexson / Biowell Terrafast' : 'e.g. Thermometer / Medicplast Patch / OTC Relief'}" value="${escapeHtml(item.name || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'name', this.value)">
+                  <input type="text" class="dpos-rx-input" list="${isHb ? 'dposHbCatalogList' : ''}" placeholder="${itemPlaceholder}" value="${escapeHtml(item.name || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'name', this.value)">
                   <input type="text" class="dpos-rx-input" placeholder="Dosage &amp; timing (e.g. 1 tab BD after food)" value="${escapeHtml(item.dosage || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'dosage', this.value)">
-                  <input type="text" class="dpos-rx-input" placeholder="Clinical purpose (e.g. Reduce fever / Cartilage repair)" value="${escapeHtml(item.purpose || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'purpose', this.value)">
+                  <input type="text" class="dpos-rx-input" placeholder="Clinical purpose (e.g. Reduce itch / Anti-inflammatory)" value="${escapeHtml(item.purpose || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'purpose', this.value)">
                 </div>
               </div>
             `;
@@ -3415,7 +3647,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 <div>
                   <div style="font-size:0.82rem; font-weight:800; color:#0f766e;">📝 Case Prescription Pad (Rx)</div>
                   <div style="font-size:0.69rem; color:#64748b; margin-top:2px;">
-                    Write down your clinical prescription for this case (aim for <b>2 HB + 1 HM/OTC</b> with dosage &amp; purpose — PWP is optional at cashier and excluded here).
+                    Write down your clinical prescription for this case (select <b>House Brand</b>, <b>Poison</b>, or <b>HM/OTC</b> with dosage &amp; purpose — aim for <b>2 HB + 1 Poison/HM</b>; PWP is optional at cashier and excluded here).
                   </div>
                 </div>
                 <span id="dposRxStatusPill" class="dpos-rx-status-pill ${rxStatus.badgeClass}">${escapeHtml(rxStatus.badgeText)}</span>
@@ -4388,6 +4620,9 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         part0Directive = `Turn #${turnNumber}: Transcribe the teammate's audio VERBATIM in the exact language spoken (never translate) and reply as ${customerName} in that exact same language.`;
       }
 
+      const topicSkus = (state.currentWeek && state.currentWeek.skus) || '';
+      const safeCustomerBackground = sanitizeCustomerHiddenPrompt(personaObj.hiddenPrompt, topicSkus);
+
       const forbiddenRepeatsBlock = priorCustomerReplies.length > 0
         ? `\nFORBIDDEN REPEATS (YOU ALREADY SAID THESE IN EARLIER TURNS — NEVER REPEAT OR PARAPHRASE THEM):\n${priorCustomerReplies.map((r, i) => `- Turn ${i + 1}: "${r}"`).join('\n')}`
         : '';
@@ -4396,15 +4631,21 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
 
 ${langDirective}
 
-CUSTOMER CASE & CLINICAL BACKGROUND:
-${personaObj.hiddenPrompt}
+CUSTOMER CASE & CLINICAL BACKGROUND (LAYPERSON PATIENT ONLY):
+${safeCustomerBackground}
 ${arch ? `
 PERSONALITY ARCHETYPE: ${arch.name} (${arch.trait})
 ${arch.behaviorPrompt}
 ` : ''}
-PMG GLOSSARY (for accurate speech transcription):
-- House Brands: JH Nutrition (Flexson, Eutango, Citazinc, Sleepright, Fish Oil), Nutribridge (Flexsure Gold, Nutri Alpha, Crystoe, Calcium D3 K2, Magnesium), Livemore (Flexmore), Biowell (Terrafast 500mg), Medicplast (Thermo Patch, Terracool), V-Infinity (Neoflex), VK Dermsolve, Shieldmax, Omma.
-- Promos & Loyalty: PWP (add-on deal / 加购 / promosi kaunter), GWP (RM250+ free gift / 赠品), PMG Membership (ahli PMG / 会员), Senior Care Plus (SCP / 乐龄关怀 / 28hb ujian gula percuma / 28号免费验血糖), Public Medicare App (baucar >RM50 / 优惠券).
+STRICT ZERO-SPOILER RULE (CRITICAL — NEVER BREAK CHARACTER):
+- You are an ordinary layperson walk-in customer. You DO NOT know PMG Pharmacy's internal House Brand product names (e.g., Neomega, Eczeliv, VK Dermsolve, Flexson, Flexmore, Terrafast, Citazinc, Shieldmax, Nutri Alpha, Flexsure, Sleepright, etc.) and you DO NOT know PMG's internal promo scripts (Senior Care Plus, 28th monthly free glucose test, PWP, GWP, Public Medicare App voucher).
+- NEVER name, suggest, ask for, or hint at ANY brand/SKU name or specific promo program in "customer_reply" UNLESS the pharmacy staff has ALREADY explicitly spoken that exact product or promo name in their speech!
+- If the staff speaks vaguely (e.g., "这个草药 / 洗澡用的 / lotion / 止痒药" without naming the brand), refer to it generically ("这款草药 / 那支沐浴露 / that lotion / ubat tu") or naturally ask "请问这是什么牌子？ / What brand is that?" — NEVER fill in the brand name for them!
+- If the staff only asks "Do you have PMG member?", reply simply ("Not sure / not yet, can you check or help me register?") — NEVER spontaneously mention "28号免费验血糖", "乐龄会员", "加购优惠 / PWP", or "赠品 / GWP" unless the staff brings it up first!
+
+SPEECH-TO-TEXT TRANSCRIPTION GLOSSARY (FOR TRANSCRIBING STAFF AUDIO ONLY — CUSTOMER DOES NOT KNOW THESE NAMES):
+- House Brands: JH Nutrition (Flexson, Eutango, Citazinc, Sleepright, Fish Oil), Nutribridge (Flexsure Gold, Nutri Alpha, Crystoe, Calcium D3 K2, Magnesium), Livemore (Flexmore, Neomega, Eczeliv), Biowell (Terrafast 500mg), Medicplast (Thermo Patch, Terracool), V-Infinity (Neoflex), VK Dermsolve, Shieldmax, Omma.
+- Promos & Loyalty: PWP, GWP, PMG Membership, Senior Care Plus (SCP / 28hb ujian gula percuma / 28号免费验血糖), Public Medicare App.
 
 CONVERSATION PROGRESSION & ANTI-REPETITION RULES:
 1. If the audio is completely silent or unintelligible noise, return "transcript": "" and "customer_reply": "".
@@ -4413,10 +4654,10 @@ CONVERSATION PROGRESSION & ANTI-REPETITION RULES:
    - NEVER repeat your opening symptom complaint or any sentence from earlier turns!
    - Respond DIRECTLY to what the teammate JUST asked or recommended in this latest audio clip:
      ${isEmergency ? `* EMERGENCY CASE: You have severe red-flag symptoms. If the teammate urgently refers you to the Hospital / Emergency Department, feel relieved, thank them, and agree to go immediately! If they try to sell OTC pills instead, say your symptoms feel dangerous and ask if you need a hospital.` : `* If they asked red-flag / history / family-circle questions -> answer naturally with new details (duration, allergies/gastric history, whether family at home has symptoms).
-     * If they recommended products without explaining what each is for -> ask gently what the item is for before packing.
+     * If they recommended products without explaining what each is for or how to take/use them -> ask gently what it is for or how to take it (WITHOUT guessing or naming any unspoken brand!).
      * Raise AT MOST ONE realistic hesitation matching your personality (${arch ? arch.name : 'Customer'}) if not yet addressed; once they explain clearly, accept that point and move forward!
      * Once during product pitching (if not already done), politely decline 1 optional item to see if they respond gracefully ("Tak apa / It's okay") vs hard-pushing.
-     * React naturally to PMG Membership / Senior Care Plus (28th free glucose), prefer daily home-use PWP (shampoo/personal care) over extra supplement PWP if already buying supplements, and welcome the >RM 50 Public Medicare App voucher invite.`}
+     * ONLY AFTER the staff explicitly brings up membership, Senior Care Plus, PWP, or the Public Medicare App -> react naturally to what they just offered (preferring daily home-use PWP over extra supplement PWP if already buying supplements).`}
 4. Keep "customer_reply" natural, human, and concise (1–3 sentences).
 
 Output strictly valid JSON:
@@ -4433,7 +4674,7 @@ Output strictly valid JSON:
   }
 }`;
 
-      const turnDirective = `${part0Directive}${forbiddenRepeatsBlock}\nAdvance the consultation naturally to Turn #${turnNumber} based strictly on what the teammate says in this audio clip.`;
+      const turnDirective = `${part0Directive}${forbiddenRepeatsBlock}\nAdvance the consultation naturally to Turn #${turnNumber} based strictly on what the teammate says in this audio clip. Remember: NEVER name any PMG House Brand SKU or promo that the teammate has not spoken.`;
       const contents = buildMultiTurnRolePlayContents(state.rolePlayTurns, turnDirective, audioObj);
 
       // Primary audio model: gemini-3.1-flash-lite (3x faster audio input latency in Gemini 3.x family)
@@ -4480,28 +4721,43 @@ Output strictly valid JSON:
         replyLang = chosenLang;
       }
 
-      // Anti-Repetition Safety Net: if AI echoed an earlier customer turn, run 1 sub-second text-only rewrite (zero audio re-upload)
-      if (priorCustomerReplies.length > 0 && isDuplicateCustomerReply(customerReply, priorCustomerReplies)) {
+      // Combined Anti-Repetition & Zero-Spoiler Safety Net (at most 1 sub-second text-only rewrite, zero audio re-upload)
+      const allSpokenStaffText = priorUserTurns.map(t => t.text || '').concat([userText]).join(' ');
+      const isDupReply = priorCustomerReplies.length > 0 && isDuplicateCustomerReply(customerReply, priorCustomerReplies);
+      const spoilerCheck = detectUnspokenSpoilers(customerReply, allSpokenStaffText, topicSkus);
+
+      if (isDupReply || spoilerCheck.hasLeak) {
         try {
           const langLabel = replyLang === 'zh' ? 'Simplified Chinese (简体中文华语)' : (replyLang === 'en' ? 'Malaysian English' : 'Bahasa Melayu');
-          const rewritePrompt = `You are role-playing pharmacy customer ${customerName} (${arch ? arch.name : 'Customer'}) in Sarawak.
-Clinical background: ${personaObj.hiddenPrompt}
-Previous customer replies ALREADY spoken (FORBIDDEN to repeat or paraphrase):
-${priorCustomerReplies.map((r, i) => `${i + 1}. "${r}"`).join('\n')}
-
+          const forbiddenTerms = spoilerCheck.leakedSkus.concat(spoilerCheck.leakedPromos);
+          const rewritePrompt = `You are role-playing an ordinary layperson walk-in pharmacy customer ${customerName} (${arch ? arch.name : 'Customer'}) in Sarawak.
+Clinical background: ${safeCustomerBackground}
+${priorCustomerReplies.length > 0 ? `Previous customer replies ALREADY spoken (FORBIDDEN to repeat or paraphrase):\n${priorCustomerReplies.map((r, i) => `${i + 1}. "${r}"`).join('\n')}\n` : ''}
+${forbiddenTerms.length > 0 ? `FORBIDDEN SPOILER TERMS (the pharmacy staff has NOT mentioned these yet — you MUST NOT name, hint at, or ask about ANY of them):\n- ${forbiddenTerms.join('\n- ')}\n` : ''}
 In Turn #${turnNumber}, the pharmacy staff just said:
 "${userText}"
 
-Write a NEW, progressive 1–2 sentence reply in ${langLabel} that directly answers/reacts to what the staff just said and moves the consultation forward without repeating any previous reply.
+Write a NEW, natural 1–2 sentence customer reply in ${langLabel} that directly answers/reacts ONLY to what the staff actually said. Refer to unnamed items generically (e.g., "这款草药 / 那支洗护 / that lotion / ubat itu") and NEVER name unspoken brand names or unspoken pharmacy promos.
 Return strictly JSON: { "customer_reply": "..." }`;
           const rewriteRes = await dposGenerate('gemini-3.5-flash-lite', rewritePrompt, null, { thinkingLevel: 'MINIMAL' });
           const rewriteParsed = extractJson(rewriteRes.candidates?.[0]?.content?.parts?.[0]?.text || "{}") || {};
           const freshReply = String(rewriteParsed.customer_reply || "").trim();
-          if (freshReply && !isDuplicateCustomerReply(freshReply, priorCustomerReplies)) {
-            customerReply = freshReply;
+          if (freshReply) {
+            const freshDup = priorCustomerReplies.length > 0 && isDuplicateCustomerReply(freshReply, priorCustomerReplies);
+            const freshSpoiler = detectUnspokenSpoilers(freshReply, allSpokenStaffText, topicSkus);
+            if (!freshDup || spoilerCheck.hasLeak) {
+              customerReply = freshSpoiler.leakedSkus.length > 0
+                ? scrubUnspokenSkuSpoilers(freshReply, freshSpoiler.leakedSkus, replyLang)
+                : freshReply;
+            }
+          } else if (spoilerCheck.leakedSkus.length > 0) {
+            customerReply = scrubUnspokenSkuSpoilers(customerReply, spoilerCheck.leakedSkus, replyLang);
           }
         } catch (rewriteErr) {
-          console.warn("Anti-repeat rewrite fallback skipped:", rewriteErr);
+          console.warn("Anti-repeat / zero-spoiler rewrite fallback skipped:", rewriteErr);
+          if (spoilerCheck.leakedSkus.length > 0) {
+            customerReply = scrubUnspokenSkuSpoilers(customerReply, spoilerCheck.leakedSkus, replyLang);
+          }
         }
       }
 
@@ -4639,7 +4895,7 @@ Return strictly JSON: { "customer_reply": "..." }`;
       items: (state.writtenPrescription.items || [])
         .filter(it => it && String(it.name || '').trim().length > 0)
         .map(it => ({
-          category: String(it.category || 'HM/OTC').toUpperCase() === 'HB' ? 'HB' : 'HM/OTC',
+          category: normalizeRxCategory(it.category),
           name: String(it.name || '').trim(),
           dosage: String(it.dosage || '').trim(),
           purpose: String(it.purpose || '').trim()
@@ -4691,8 +4947,9 @@ ${formattedRxText}
 PRESCRIPTION AUDIT DIRECTIVE:
 - Cross-check the Written Case Prescription (Rx) against the spoken transcript AND clinical pharmacology safety:
   1. Dosage & safety: Verify safe adult/pediatric dosing (e.g. Paracetamol max 4g/day, NSAIDs after food, Flexson vegetarian vs Flexmore fish/egg allergen, no OTC antibiotics for viral illness, no OTC dispensing in emergency red-flag cases).
-  2. Voice-to-Rx pre-prescription consent: Check that items written on the Rx were clearly explained to the customer verbally before packing.
-  3. Accurate written PMG House Brand SKUs clarify spoken brand names that speech-to-text may have misspelled.
+  2. Group C Poison ([POISON]) counseling: When dispensing Group C Poisons (e.g. oral antihistamines, topical hydrocortisone/steroids, NSAIDs), verify clear pharmacist-level dosing, drowsiness/thin-layer/short-course/after-food safety counseling.
+  3. Voice-to-Rx pre-prescription consent: Check that items written on the Rx were clearly explained to the customer verbally (including HOW TO TAKE / APPLY and DOSE) before packing.
+  4. Accurate written PMG House Brand SKUs clarify spoken brand names that speech-to-text may have misspelled, BUT written dosages do NOT excuse failing to verbally tell the patient how to take them!
 
 VOICE METRICS RECORDED:
 - Vocal Warmth & Intonation: ${avgWarmth}/10
@@ -4716,10 +4973,10 @@ Score ONLY what was explicitly stated by the teammate in the transcript. Do NOT 
    ${arch ? `- Adaptability to customer personality (${arch.name}): Did teammate effectively acknowledge their personality and handle their objection (e.g. price hesitation with daily breakdown/PWP, chemical worry with natural botanical safety, elderly hearing with loud patience and Senior Care Plus, skepticism with cartilage wear root cause, anxiousness with reassuring triage)?` : ''}
 4. Clinical DPOS & House Brand Explanation (0-35):
    - Diagnosis triage (0-10): Did teammate ask clarifying symptom questions, screen red flags (swelling/redness/fever/severity), or check medical history (gastritis/kidney/blood thinners)? (Award 0 if not asked).
-   - OTC immediate relief (0-10): Did teammate advise safe symptomatic relief (e.g., paracetamol/Terrafast dosage, topical patch/cream)? (Award 0 if omitted).
-   - PMG House Brand supplement root cause (0-15):
-     Did teammate recommend and explain a relevant PMG House Brand supplement (e.g. from Jase Healthcare: Nutribridge, JH Nutrition, Biowell, Livemore, Medicplast, V-Infinity, etc.)?
-     Accept phonetic variations and multilingual descriptions. (Award 0 ONLY if teammate completely omitted recommending any House Brand supplement).
+   - OTC / Poison immediate relief & VERBAL DOSAGE COUNSELING (0-10): Did teammate advise safe symptomatic relief AND verbally tell the customer exact dose, frequency, timing (before/after food), or how to apply? DEDUCT at least 5–8 pts if the teammate did NOT verbally state the dose & how to take/apply!
+   - PMG House Brand supplement root cause & VERBAL DOSAGE COUNSELING (0-15):
+     Did teammate recommend and explain a relevant PMG House Brand supplement (e.g. from Jase Healthcare: Nutribridge, JH Nutrition, Biowell, Livemore, Medicplast, V-Infinity, VK Dermsolve, etc.) AND verbally tell the customer how to take/use it?
+     Accept phonetic variations and multilingual descriptions. (Award 0 ONLY if teammate completely omitted recommending any House Brand supplement; deduct if dose/how-to-take was omitted!).
    - CLINICAL ACCURACY & PHARMACOLOGICAL INTEGRITY:
      * NSAID Adverse Effect vs True Allergy:
        Gastric burning/pain or ulcers from NSAIDs (e.g., Ibuprofen, Diclofenac) is a well-known PHARMACOLOGICAL ADVERSE EFFECT (COX-1 inhibition reducing protective gastric mucus), NOT a drug allergy / hypersensitivity (which presents as urticaria, angioedema, bronchospasm, or anaphylaxis).
@@ -4749,7 +5006,7 @@ Conduct an uncompromising clinical audit on every medical statement made by the 
 2. ADVERSE EFFECT VS ALLERGY: Did teammate distinguish pharmacological side effects (NSAID gastric irritation via COX-1 inhibition, ACEi dry cough, antihistamine drowsiness) from true allergies (urticaria, angioedema, anaphylaxis)? Never call side effects "allergies"!
 3. ANTIMICROBIAL STEWARDSHIP: Viral colds, flu, and uncomplicated bronchitis do NOT need antibiotics. Recommending antibiotics for viral illness is a critical violation.
 4. PRODUCT INGREDIENTS & ALLERGENS: Accurately cross-check product formulations (e.g. JH Nutrition Flexson is pure herbal Turmeric + Boswellia with zero fish/egg; Livemore Flexmore has fish collagen and eggshell membrane). Do not invent nonexistent ingredients.
-5. DOSAGE & TIMING: Paracetamol max 4g/day (max 8 tabs of 500mg); NSAIDs strictly after food; Antacids spaced 2h from other meds.
+5. DOSAGE & TIMING: Paracetamol max 4g/day (max 8 tabs of 500mg); NSAIDs strictly after food; Antacids spaced 2h from other meds; Topical steroids applied thinly short-term.
 `}
 
 OFFICIAL 8-SCHEME PHARMACIST ASSISTANT (PA) ASSESSMENT RUBRIC (TOTAL 20 PTS):
@@ -4767,10 +5024,10 @@ Evaluate the teammate according to the 8 compulsory PA training schemes:
    - 0: Unable to identify
    - 1: With doubt/ asked pharmacist
    - 2: Able to identify accurately
-4. TREATMENT (0-2 pts):
+4. TREATMENT (0-2 pts — STRICT SPOKEN DOSE CHECK):
    - 0: No clue what to give/ Wrong indication
-   - 1: Dispense medicines that address some of the symptoms only
-   - 2: Dispense medicines that address all symptoms, with correct dose
+   - 1: Dispense medicines that address some of the symptoms only, OR failed to verbally tell the customer the exact dose & how to take/apply
+   - 2: Dispense medicines that address all symptoms AND verbally counseled exact dose, frequency, and how to take/apply (NEVER award 2 if verbal dosage counseling was omitted!)
 5. ADD ON (0-2 pts):
    - 0: Did not add on supplement
    - 1: Add on but not the most appropriate option
@@ -4794,9 +5051,10 @@ FY27 5 DIRECTOR FRONTLINE MANDATES (PRIMARY 100-PT RUBRIC — EN / BM / 华语):
 Score ALL 5 Director Mandates strictly based on what the teammate actually said in the transcript:
 1. empathy_family (0–20 pts) — Warm Small Talk + Genuine Empathy + Family-Circle Questioning:
    - Never ask cold symptom checklists only. Must express genuine empathy first (e.g., "Aiyo, ada demam tinggi, mesti rasa susah. Saya bagi cara dan ubat yang cepat turunkan demam ya.") AND ask if household/family members have similar symptoms ("Adakah ahli keluarga lain pun ada simptom yang sama?" / "家里人也有不舒服吗？").
-2. clinic_360_plan (0–25 pts) — Red-Flag Screening (0–8 pts) & Clinic-Standard 360° Treatment Plan (0–17 pts):
-   - RED-FLAG & SAFETY SCREENING (0–8 pts): MUST ask symptom duration/severity, danger/red-flag signs (e.g., shortness of breath, chest pain, rash, swelling, bleeding, persistent high fever), allergies, medical history (gastritis/kidney/BP/diabetes), or current medications BEFORE prescribing. Deduct if omitted (cap at 17/25)!
-   - 360° CLINIC CARE (0–17 pts): Never answer from one angle only. Deliver complete clinic-grade care (e.g., Fever = Medication + Fever Patch + Thermometer Check + Immune Supplement; Chronic/Commercial Milk buyer -> soft education toward HB clinical nutrition like Nutri Alpha / Flexsure Gold).
+2. clinic_360_plan (0–25 pts) — Red-Flag Screening (0–7 pts) + 360° Clinic Plan (0–10 pts) + Spoken Verbal Dosage & How-To-Take Counseling (0–8 pts):
+   - RED-FLAG & SAFETY SCREENING (0–7 pts): MUST ask symptom duration/severity, danger/red-flag signs (e.g., shortness of breath, chest pain, rash, swelling, bleeding, pus/oozing, persistent high fever), allergies, medical history (gastritis/kidney/BP/diabetes), or current medications BEFORE prescribing. Deduct if omitted!
+   - 360° CLINIC CARE (0–10 pts): Never answer from one angle only. Deliver complete clinic-grade care (Symptomatic OTC/Poison + Supportive Topical/Device + Root-Cause House Brand Supplement/Nutrition).
+   - SPOKEN VERBAL DOSAGE & HOW-TO-TAKE COUNSELING (0–8 pts — STRICTLY MANDATORY): Teammate MUST verbally tell the customer in the spoken transcript the exact dose, frequency/timing (before/after food, once/twice daily), and how to take or apply BOTH the medication AND supplement! Even if typed on the Rx Pad, NEVER award full marks (cap <=17/25 if omitted, <=21/25 if partial)!
 3. dpos_2hb_1hm (0–20 pts) — Official DPOS 2 HB + 1 HM Formula:
    - Diagnose + Prescribe Medication, OTC, or Supplement including 2 PMG House Brand (HB) + 1 High Margin (HM) items to reach the FY27 RM 50–60 basket naturally.
 4. consent_soft_graceful (0–20 pts) — Respectful Pre-Prescription Consent, Soft Switch & Graceful Rejection:
@@ -4983,6 +5241,16 @@ Output strictly in JSON:
         dposScore = Math.max(0, dposScore - totalClinicalDeductions);
       }
 
+      // Enforce spoken verbal dosage & how-to-take counseling cap on legacy DPOS score as well
+      const spokenDosageCheck = detectSpokenDosageCounseling(userTurns);
+      if (!isEmergency) {
+        if (spokenDosageCheck.counselingLevel === 'none') {
+          dposScore = Math.min(25, dposScore);
+        } else if (spokenDosageCheck.counselingLevel === 'partial') {
+          dposScore = Math.min(30, dposScore);
+        }
+      }
+
       const cleanBreakdown = {
         warmth: Math.min(10, Math.max(0, warmth)),
         fluency: Math.min(10, Math.max(0, fluency)),
@@ -5003,6 +5271,7 @@ Output strictly in JSON:
 
       // FY27 5 Director Frontline Mandates (Primary 100-Pt Score)
       // Include aligned written Rx item names in a synthetic turn ONLY when Voice-to-Rx matched, so STT spelling typos on HB brands don't penalize Mandate 3
+      // Strictly pass raw spoken `userTurns` as spokenUserTurns so typed Rx Pad dosages NEVER substitute for verbal patient dosing counseling!
       const rxAugmentedTurns = (!isEmergency && prescriptionReview.unexplainedItems.length === 0 && rxSnapshot.items.length > 0)
         ? userTurns.concat([{ text: rxSnapshot.items.map(it => `${it.category} ${it.name}`).join(' ') }])
         : userTurns;
@@ -5011,7 +5280,8 @@ Output strictly in JSON:
         rxAugmentedTurns,
         parsed.director_mandates || parsed.directorMandates,
         isEmergency,
-        isSeniorPersona
+        isSeniorPersona,
+        userTurns
       );
       if (totalClinicalDeductions > 0 && directorMandates.clinic_360_plan) {
         const prevClinic = directorMandates.clinic_360_plan.score;
@@ -5332,6 +5602,11 @@ Output strictly in JSON:
     normalizeAudioMimeType: normalizeAudioMimeType,
     isDuplicateCustomerReply: isDuplicateCustomerReply,
     buildMultiTurnRolePlayContents: buildMultiTurnRolePlayContents,
+    sanitizeCustomerHiddenPrompt: sanitizeCustomerHiddenPrompt,
+    detectUnspokenSpoilers: detectUnspokenSpoilers,
+    scrubUnspokenSkuSpoilers: scrubUnspokenSkuSpoilers,
+    detectSpokenDosageCounseling: detectSpokenDosageCounseling,
+    computePaAssessment: computePaAssessment,
     detectPersonaGender: detectPersonaGender,
     getPersonaCustomerLabel: getPersonaCustomerLabel,
     pickVoice: pickVoice,
@@ -5339,10 +5614,12 @@ Output strictly in JSON:
     computeConfidence: computeConfidence,
     auditClinicalIntegrity: auditClinicalIntegrity,
     evaluateDirectorMandatesDeterministic: evaluateDirectorMandatesDeterministic,
+    normalizeRxCategory: normalizeRxCategory,
     createEmptyPrescription: createEmptyPrescription,
     getPrescriptionCompleteness: getPrescriptionCompleteness,
     formatPrescriptionForPrompt: formatPrescriptionForPrompt,
     evaluateWrittenPrescriptionDeterministic: evaluateWrittenPrescriptionDeterministic,
+    renderPrescriptionSummaryHtml: renderPrescriptionSummaryHtml,
     parseOptionalScore: parseOptionalScore,
     computeTopicCompletionStatus: computeTopicCompletionStatus
   };

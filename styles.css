@@ -1739,6 +1739,7 @@ th { background: #ffebee; color: var(--primary-dark); }
 }
 .dpos-rx-cat-badge.cat-hb { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
 .dpos-rx-cat-badge.cat-hm { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.dpos-rx-cat-badge.cat-poison { background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }
 
 .dpos-rx-add-btn {
   background: #f0fdfa;
