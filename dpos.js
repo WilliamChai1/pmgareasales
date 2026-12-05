@@ -1538,6 +1538,130 @@
     }
   }
 
+  function normalizeAudioMimeType(rawMime) {
+    const clean = String(rawMime || '').split(';')[0].trim().toLowerCase();
+    if (!clean) return null;
+    if (clean === 'audio/webm' || clean === 'video/webm') return 'audio/webm';
+    if (clean === 'audio/mp4' || clean === 'audio/x-m4a' || clean === 'audio/m4a' || clean === 'video/mp4') return 'audio/mp4';
+    if (clean === 'audio/ogg' || clean === 'application/ogg') return 'audio/ogg';
+    if (clean === 'audio/mpeg' || clean === 'audio/mp3') return 'audio/mpeg';
+    if (clean === 'audio/aac') return 'audio/aac';
+    if (clean === 'audio/wav' || clean === 'audio/x-wav' || clean === 'audio/wave') return 'audio/wav';
+    if (clean === 'audio/flac') return 'audio/flac';
+    return null;
+  }
+
+  // Fast direct base64 encoding for native compressed browser audio (~15-30 KB vs ~430 KB WAV)
+  async function blobToGeminiAudio(blob) {
+    const cleanMime = normalizeAudioMimeType(blob && blob.type);
+    if (cleanMime && cleanMime !== 'audio/wav' && typeof FileReader !== 'undefined' && blob && blob.size > 0) {
+      try {
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const commaIdx = res.indexOf(',');
+            const base64 = commaIdx !== -1 ? res.slice(commaIdx + 1) : res;
+            if (!base64) return reject(new Error('Empty base64 audio'));
+            resolve({ base64: base64, mimeType: cleanMime });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        console.warn("Direct compressed audio encode failed, falling back to WAV16k:", e);
+      }
+    }
+    return blobToWav16k(blob);
+  }
+
+  function extractComparableShingles(text) {
+    const norm = String(text || '')
+      .toLowerCase()
+      .replace(/[*_#`~>"'“”‘’!?.,;:()\[\]\-—–\/\\，。！？；：（）【】、…]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const set = new Set();
+    if (!norm) return { norm: '', set: set };
+    // Word tokens for Latin / EN / BM words only
+    const latinOnly = norm.replace(/[\u4e00-\u9fa5]/g, ' ');
+    latinOnly.split(/\s+/).forEach(tok => {
+      if (tok.length >= 2) set.add('w:' + tok);
+    });
+    // Character unigrams + bigrams for Mandarin / CJK
+    const cjk = norm.replace(/[^\u4e00-\u9fa5]/g, '');
+    for (let i = 0; i < cjk.length; i++) {
+      set.add('u:' + cjk[i]);
+      if (i < cjk.length - 1) {
+        set.add('c:' + cjk.slice(i, i + 2));
+      }
+    }
+    return { norm: norm, set: set };
+  }
+
+  function isDuplicateCustomerReply(newReply, priorReplies) {
+    const cand = extractComparableShingles(newReply);
+    if (!cand.norm) return false;
+    const list = Array.isArray(priorReplies) ? priorReplies : [];
+    for (let i = 0; i < list.length; i++) {
+      const prev = extractComparableShingles(list[i]);
+      if (!prev.norm) continue;
+      if (cand.norm === prev.norm) return true;
+      if (cand.norm.length >= 16 && prev.norm.length >= 16) {
+        if (cand.norm.includes(prev.norm) || prev.norm.includes(cand.norm)) return true;
+      }
+      if (cand.set.size >= 3 && prev.set.size >= 3) {
+        let inter = 0;
+        cand.set.forEach(k => { if (prev.set.has(k)) inter++; });
+        const union = cand.set.size + prev.set.size - inter;
+        const jaccard = union > 0 ? inter / union : 0;
+        const minLen = Math.min(cand.set.size, prev.set.size);
+        const overlap = minLen > 0 ? inter / minLen : 0;
+        if (jaccard >= 0.68 || overlap >= 0.82) return true;
+      }
+    }
+    return false;
+  }
+
+  function buildMultiTurnRolePlayContents(priorTurns, currentTurnDirective, audioObj) {
+    const contents = [];
+    const list = Array.isArray(priorTurns) ? priorTurns : [];
+    list.forEach(t => {
+      if (!t || !t.text) return;
+      const role = t.speaker === 'user' ? 'user' : 'model';
+      const partText = role === 'user'
+        ? `Teammate spoke: ${t.text}`
+        : JSON.stringify({
+            detected_language: t.lang || 'ms',
+            reply_language: t.lang || 'ms',
+            transcript: '(prior turn)',
+            customer_reply: t.text
+          });
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts.push({ text: partText });
+      } else {
+        contents.push({ role: role, parts: [{ text: partText }] });
+      }
+    });
+
+    const userParts = [{ text: currentTurnDirective }];
+    if (audioObj && audioObj.base64 && audioObj.mimeType) {
+      userParts.push({
+        inlineData: {
+          mimeType: audioObj.mimeType,
+          data: audioObj.base64
+        }
+      });
+    }
+
+    if (contents.length > 0 && contents[contents.length - 1].role === 'user') {
+      contents[contents.length - 1].parts.push(...userParts);
+    } else {
+      contents.push({ role: 'user', parts: userParts });
+    }
+    return contents;
+  }
+
   function normalizeLangCode(raw, textSample = '') {
     const s = String(raw || '').toLowerCase().trim();
     if (s.startsWith('zh') || s.includes('chinese') || s.includes('mandarin') || s.includes('华') || s.includes('中') || s.includes('普通话') || s.includes('国语')) return 'zh';
@@ -1787,46 +1911,81 @@
     return raw.split(/[\s,;]+/).map(k => k.replace(/['"]/g, '').trim()).filter(k => k.length >= 10);
   }
 
-  async function dposGenerate(requestedModel, promptOrContents, systemInstruction) {
+  async function dposGenerate(requestedModel, promptOrContents, systemInstruction, options) {
+    const opts = options || {};
     const keys = getGeminiApiKeys();
+    const primaryModel = requestedModel || 'gemini-3.5-flash-lite';
     const candidateModels = [
-      requestedModel || 'gemini-3.5-flash-lite',
+      primaryModel,
+      'gemini-3.1-flash-lite',
       'gemini-3.5-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
-      'gemini-2.0-flash',
-      'gemini-1.5-flash'
+      'gemini-3.6-flash',
+      'gemini-3.8-flash'
     ].filter((m, idx, arr) => m && arr.indexOf(m) === idx);
+
+    const normalizedContents = Array.isArray(promptOrContents)
+      ? promptOrContents
+      : [{ role: 'user', parts: [{ text: String(promptOrContents || '') }] }];
+
+    function buildGenConfig(includeThinking) {
+      const gc = {
+        responseMimeType: "application/json"
+      };
+      if (typeof opts.temperature === 'number') {
+        gc.temperature = opts.temperature;
+      }
+      if (typeof opts.maxOutputTokens === 'number') {
+        gc.maxOutputTokens = opts.maxOutputTokens;
+      }
+      if (includeThinking) {
+        gc.thinkingConfig = {
+          thinkingLevel: String(opts.thinkingLevel || 'MINIMAL').toUpperCase()
+        };
+      }
+      return gc;
+    }
 
     let lastError = null;
 
-    // 1. Try local client keys with auto-failover
+    // 1. Try local client keys with auto-failover across Gemini 3.x tiers
     for (let kIdx = 0; kIdx < keys.length; kIdx++) {
       const curKey = keys[kIdx];
       for (const chosenModel of candidateModels) {
         try {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel}:generateContent?key=${curKey}`;
-          const payload = {
-            contents: Array.isArray(promptOrContents) ? promptOrContents : [{ parts: [{ text: promptOrContents }] }]
-          };
-          if (systemInstruction) {
-            payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-          }
-          payload.generationConfig = {
-            temperature: 0.3,
-            responseMimeType: "application/json"
+          const buildBody = (includeThinking) => {
+            const p = {
+              contents: normalizedContents,
+              generationConfig: buildGenConfig(includeThinking)
+            };
+            if (systemInstruction) {
+              p.systemInstruction = { parts: [{ text: systemInstruction }] };
+            }
+            return p;
           };
 
-          const resp = await fetch(url, {
+          let resp = await fetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'x-goog-api-key': curKey
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(buildBody(true))
           });
-          const data = await resp.json();
+          let data = await resp.json();
+
+          if (data && data.error && resp.status === 400 && String(data.error.message || '').toLowerCase().includes('thinking')) {
+            resp = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': curKey
+              },
+              body: JSON.stringify(buildBody(false))
+            });
+            data = await resp.json();
+          }
+
           if (data.error) {
             throw new Error(data.error.message || `Gemini direct error (${chosenModel})`);
           }
@@ -1843,33 +2002,34 @@
       }
     }
 
-    // 2. Fall back to server proxy
-    for (const chosenModel of candidateModels) {
-      try {
-        const proxyPayload = {
-          model: chosenModel,
-          contents: Array.isArray(promptOrContents) ? promptOrContents : [{ parts: [{ text: promptOrContents }] }]
+    // 2. Fall back to server proxy (single pass — geminiProxy handles multi-key & Gemini 3.x model cascade server-side)
+    try {
+      const makeProxyPayload = (includeThinking) => {
+        const p = {
+          model: primaryModel,
+          contents: normalizedContents,
+          generationConfig: buildGenConfig(includeThinking)
         };
         if (systemInstruction) {
-          proxyPayload.systemInstruction = { parts: [{ text: systemInstruction }] };
+          p.systemInstruction = { parts: [{ text: systemInstruction }] };
         }
-        proxyPayload.generationConfig = {
-          temperature: 0.3,
-          responseMimeType: "application/json"
-        };
+        return p;
+      };
 
-        const res = await dposApi('geminiProxy', proxyPayload);
-        if (!res.success) {
-          throw new Error(res.message || `Failed to contact Gemini proxy (${chosenModel})`);
-        }
-        return res.data;
-      } catch (err) {
-        console.warn(`Proxy model ${chosenModel} failed:`, err.message);
-        lastError = err;
+      let res = await dposApi('geminiProxy', makeProxyPayload(true));
+      if (!res.success && String(res.message || '').toLowerCase().includes('thinking')) {
+        res = await dposApi('geminiProxy', makeProxyPayload(false));
       }
+      if (!res.success) {
+        throw new Error(res.message || `Failed to contact Gemini proxy (${primaryModel})`);
+      }
+      return res.data;
+    } catch (err) {
+      console.warn(`Proxy model ${primaryModel} failed:`, err.message);
+      lastError = err;
     }
 
-    throw lastError || new Error("All candidate Gemini models and API keys failed.");
+    throw lastError || new Error("All candidate Gemini 3.x models and API keys failed.");
   }
 
   // ─── INIT & DATA FETCHING ──────────────────────────────────────────────────
@@ -4020,6 +4180,10 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
   async function startRecording() {
     if (state.isRecording) return;
     state.discardCurrentRecording = false;
+    // Immediately stop any active customer TTS so speaker audio never bleeds into the microphone
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (!isPointerDown) {
@@ -4036,7 +4200,11 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
       source.connect(state.analyserNode);
 
       state.audioChunks = [];
-      state.mediaRecorder = new MediaRecorder(stream);
+      try {
+        state.mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+      } catch (recOptsErr) {
+        state.mediaRecorder = new MediaRecorder(stream);
+      }
       state.mediaRecorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
       };
@@ -4172,13 +4340,13 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     }
 
     try {
-      const wavObj = await blobToWav16k(audioBlob);
+      const audioObj = await blobToGeminiAudio(audioBlob);
       const personaRaw = (state.currentWeek && (state.currentWeek.persona || state.currentWeek.topic)) || "";
       const personaObj = splitPersona(personaRaw);
       const customerLabel = getPersonaCustomerLabel(personaRaw);
       const customerName = (state.currentWeek && state.currentWeek.customerName) || customerLabel.replace(/^[^A-Za-z0-9]+/, '').trim() || "Customer";
       const isEmergency = !!(state.currentWeek && state.currentWeek.isEmergencyRedFlag);
-      
+
       let arch = (state.currentWeek && state.currentWeek.customerArchetype) || null;
       if (!arch && state.weeklyTopic && state.weeklyTopic.customerArchetype) {
         arch = state.weeklyTopic.customerArchetype;
@@ -4187,190 +4355,74 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         ensureWeeklyArchetype(state.currentWeek || state.weeklyTopic);
         arch = (state.currentWeek && state.currentWeek.customerArchetype) || CUSTOMER_ARCHETYPES[0];
       }
-      
-      // Build conversation history text
-      const historyText = state.rolePlayTurns.map(t => `${t.speaker === 'user' ? 'Teammate' : 'Customer'}: ${t.text}`).join('\n');
+
+      const priorUserTurns = state.rolePlayTurns.filter(t => t.speaker === 'user');
+      const priorCustomerReplies = state.rolePlayTurns.filter(t => t.speaker === 'customer').map(t => t.text).filter(Boolean);
+      const turnNumber = priorUserTurns.length + 1;
 
       const chosenLang = state.rolePlayLang || 'auto';
       let langDirective = "";
       let part0Directive = "";
 
       if (chosenLang === 'zh') {
-        langDirective = `
-================================================================================
-CRITICAL LANGUAGE LOCK - ENFORCED MANDARIN CHINESE (华语):
-The teammate has explicitly selected MANDARIN CHINESE (华语) as their speaking language.
-1. TRANSCRIPTION IN CHINESE CHARACTERS ONLY:
-   - You MUST transcribe the teammate's audio speech VERBATIM into Simplified Chinese characters (简体中文, 汉字).
-   - ABSOLUTE PROHIBITION: DO NOT TRANSLATE into English or Malay! (For example: NEVER write "Good morning Uncle, how can I help you?" or "Selamat pagi...").
-   - Transcribe brand names, numbers, and promo terms as spoken (e.g., "早安Uncle，请问哪里痛？", "这个JH Nutrition Flexson是天然姜黄素，每天吃一颗", "买满RM20可以PWP特价加购").
-2. CUSTOMER REPLY LANGUAGE:
-   - The customer (${customerName}) MUST reply in natural conversational Mandarin Chinese (华语) using Chinese characters.
-   - DO NOT reply in English or Malay.
-3. LANGUAGE FIELDS:
-   - "detected_language": "zh"
-   - "reply_language": "zh"
-================================================================================`;
-        part0Directive = `The teammate is speaking in MANDARIN CHINESE (华语). Transcribe their audio VERBATIM in Simplified Chinese characters (汉字). DO NOT TRANSLATE TO ENGLISH OR MALAY! Reply in character as ${customerName} in conversational Mandarin Chinese (华语).`;
+        langDirective = `CRITICAL LANGUAGE LOCK — MANDARIN CHINESE (华语):
+- Transcribe the teammate's audio VERBATIM into Simplified Chinese characters (简体中文). NEVER translate into English or Malay.
+- Keep spoken English brand names/promo codes intact (e.g., "JH Nutrition Flexson", "PWP", "RM50").
+- ${customerName} MUST reply in natural conversational Mandarin Chinese (华语). Set "detected_language": "zh", "reply_language": "zh".`;
+        part0Directive = `Turn #${turnNumber}: Teammate is speaking MANDARIN CHINESE (华语). Transcribe VERBATIM in Simplified Chinese characters (汉字) and reply as ${customerName} in Mandarin.`;
       } else if (chosenLang === 'ms') {
-        langDirective = `
-================================================================================
-CRITICAL LANGUAGE LOCK - ENFORCED BAHASA MELAYU:
-The teammate has explicitly selected BAHASA MELAYU as their speaking language.
-1. TRANSCRIPTION IN BAHASA MELAYU:
-   - Transcribe the teammate's audio speech VERBATIM into Bahasa Melayu.
-   - ABSOLUTE PROHIBITION: DO NOT TRANSLATE into English or Chinese!
-2. CUSTOMER REPLY LANGUAGE:
-   - The customer (${customerName}) MUST reply in natural conversational Bahasa Melayu (Sarawak Malay).
-3. LANGUAGE FIELDS:
-   - "detected_language": "ms"
-   - "reply_language": "ms"
-================================================================================`;
-        part0Directive = `The teammate is speaking in BAHASA MELAYU. Transcribe their audio VERBATIM in Bahasa Melayu. DO NOT TRANSLATE TO ENGLISH OR CHINESE! Reply in character as ${customerName} in conversational Bahasa Melayu.`;
+        langDirective = `CRITICAL LANGUAGE LOCK — BAHASA MELAYU:
+- Transcribe the teammate's audio VERBATIM into Bahasa Melayu. NEVER translate into English or Chinese.
+- ${customerName} MUST reply in natural Sarawak / Malaysian Bahasa Melayu. Set "detected_language": "ms", "reply_language": "ms".`;
+        part0Directive = `Turn #${turnNumber}: Teammate is speaking BAHASA MELAYU. Transcribe VERBATIM in Bahasa Melayu and reply as ${customerName} in Bahasa Melayu.`;
       } else if (chosenLang === 'en') {
-        langDirective = `
-================================================================================
-CRITICAL LANGUAGE LOCK - ENFORCED ENGLISH:
-The teammate has explicitly selected ENGLISH as their speaking language.
-1. TRANSCRIPTION IN ENGLISH:
-   - Transcribe the teammate's audio speech VERBATIM into English. DO NOT TRANSLATE.
-2. CUSTOMER REPLY LANGUAGE:
-   - The customer (${customerName}) MUST reply in English.
-3. LANGUAGE FIELDS:
-   - "detected_language": "en"
-   - "reply_language": "en"
-================================================================================`;
-        part0Directive = `The teammate is speaking in ENGLISH. Transcribe their audio VERBATIM in English. DO NOT TRANSLATE! Reply in character as ${customerName} in conversational English.`;
+        langDirective = `CRITICAL LANGUAGE LOCK — ENGLISH:
+- Transcribe the teammate's audio VERBATIM into English. NEVER translate.
+- ${customerName} MUST reply in natural Malaysian English. Set "detected_language": "en", "reply_language": "en".`;
+        part0Directive = `Turn #${turnNumber}: Teammate is speaking ENGLISH. Transcribe VERBATIM in English and reply as ${customerName} in Malaysian English.`;
       } else {
-        langDirective = `
-================================================================================
-CRITICAL ANTI-TRANSLATION DIRECTIVE - AUTO-DETECT & STRICT LANGUAGE MATCHING:
-You are an audio transcriber and conversational role-play engine.
-A common bug is translating the speaker's speech into another language (e.g. transcribing Chinese speech into English or Malay).
-YOU MUST NEVER TRANSLATE THE USER'S AUDIO SPEECH!
-1. VERBATIM TRANSCRIPTION IN ORIGINAL SPOKEN LANGUAGE:
-   - If the teammate speaks Mandarin Chinese:
-     * "transcript" MUST be written in Chinese characters (汉字, e.g. "早安Uncle，请问哪里痛？", "这个药膏是搽关节的").
-     * ABSOLUTE PROHIBITION: DO NOT TRANSLATE TO ENGLISH ("Good morning...") OR MALAY ("Selamat pagi...")!
-     * "detected_language": "zh"
-     * "reply_language": "zh"
-     * "customer_reply": MUST be in conversational Mandarin Chinese (华语 characters)!
-   - If the teammate speaks Bahasa Melayu:
-     * "transcript" MUST be written in Bahasa Melayu. DO NOT translate to English or Chinese!
-     * "detected_language": "ms"
-     * "reply_language": "ms"
-     * "customer_reply": MUST be in conversational Bahasa Melayu!
-   - If the teammate speaks English:
-     * "transcript" MUST be written in English.
-     * "detected_language": "en"
-     * "reply_language": "en"
-     * "customer_reply": MUST be in English!
-================================================================================`;
-        part0Directive = `Transcribe the teammate's audio input VERBATIM in the exact language spoken. DO NOT TRANSLATE (if Mandarin, transcribe in Chinese characters 汉字; if Malay, in Malay; if English, in English). Reply in character as ${customerName} matching the exact same language.`;
+        langDirective = `CRITICAL AUTO-DETECT & STRICT LANGUAGE MATCHING (NEVER TRANSLATE):
+- Transcribe the teammate's speech VERBATIM in the exact language spoken (Mandarin -> Chinese characters 汉字 "zh"; Malay -> Bahasa Melayu "ms"; English -> English "en").
+- NEVER translate speech into another language.
+- ${customerName}'s "customer_reply" MUST strictly match the exact language spoken by the teammate in this turn.`;
+        part0Directive = `Turn #${turnNumber}: Transcribe the teammate's audio VERBATIM in the exact language spoken (never translate) and reply as ${customerName} in that exact same language.`;
       }
 
-      const systemInstruction = `You are a virtual customer role-play engine for PMG Pharmacy in Sarawak, Malaysia.
+      const forbiddenRepeatsBlock = priorCustomerReplies.length > 0
+        ? `\nFORBIDDEN REPEATS (YOU ALREADY SAID THESE IN EARLIER TURNS — NEVER REPEAT OR PARAPHRASE THEM):\n${priorCustomerReplies.map((r, i) => `- Turn ${i + 1}: "${r}"`).join('\n')}`
+        : '';
 
-MULTILINGUAL SARAWAK COMMUNITY CONTEXT:
-In Sarawak, patients and pharmacy staff interact fluently across Mandarin Chinese (华语), Bahasa Melayu, and English.
-Regardless of the language in which the persona background notes below were written, ${customerName} can converse in whichever language the teammate uses!
-If addressed in Mandarin, ${customerName} replies in Mandarin Chinese (华语).
-If addressed in Malay, ${customerName} replies in Malay.
-If addressed in English, ${customerName} replies in English.
+      const systemInstruction = `You are ${customerName}, a real walk-in pharmacy customer in Sarawak, Malaysia (speaking Mandarin 华语, Bahasa Melayu, or English to match the staff).
 
 ${langDirective}
 
-CUSTOMER PERSONA & CLINICAL BACKGROUND:
+CUSTOMER CASE & CLINICAL BACKGROUND:
 ${personaObj.hiddenPrompt}
 ${arch ? `
-ASSIGNED PERSONALITY ARCHETYPE: ${arch.name}
-TRAIT DESCRIPTION: ${arch.trait}
-BEHAVIOR & JABBING INSTRUCTIONS:
+PERSONALITY ARCHETYPE: ${arch.name} (${arch.trait})
 ${arch.behaviorPrompt}
 ` : ''}
+PMG GLOSSARY (for accurate speech transcription):
+- House Brands: JH Nutrition (Flexson, Eutango, Citazinc, Sleepright, Fish Oil), Nutribridge (Flexsure Gold, Nutri Alpha, Crystoe, Calcium D3 K2, Magnesium), Livemore (Flexmore), Biowell (Terrafast 500mg), Medicplast (Thermo Patch, Terracool), V-Infinity (Neoflex), VK Dermsolve, Shieldmax, Omma.
+- Promos & Loyalty: PWP (add-on deal / 加购 / promosi kaunter), GWP (RM250+ free gift / 赠品), PMG Membership (ahli PMG / 会员), Senior Care Plus (SCP / 乐龄关怀 / 28hb ujian gula percuma / 28号免费验血糖), Public Medicare App (baucar >RM50 / 优惠券).
 
-PRIOR CONVERSATION:
-${historyText || '(No prior turns, teammate is speaking first)'}
+CONVERSATION PROGRESSION & ANTI-REPETITION RULES:
+1. If the audio is completely silent or unintelligible noise, return "transcript": "" and "customer_reply": "".
+2. TURN 1 ONLY: If this is Turn #1 and the teammate greeted you, state your main symptom/discomfort naturally in 1–2 sentences.
+3. TURN 2+ (MANDATORY FORWARD PROGRESSION):
+   - NEVER repeat your opening symptom complaint or any sentence from earlier turns!
+   - Respond DIRECTLY to what the teammate JUST asked or recommended in this latest audio clip:
+     ${isEmergency ? `* EMERGENCY CASE: You have severe red-flag symptoms. If the teammate urgently refers you to the Hospital / Emergency Department, feel relieved, thank them, and agree to go immediately! If they try to sell OTC pills instead, say your symptoms feel dangerous and ask if you need a hospital.` : `* If they asked red-flag / history / family-circle questions -> answer naturally with new details (duration, allergies/gastric history, whether family at home has symptoms).
+     * If they recommended products without explaining what each is for -> ask gently what the item is for before packing.
+     * Raise AT MOST ONE realistic hesitation matching your personality (${arch ? arch.name : 'Customer'}) if not yet addressed; once they explain clearly, accept that point and move forward!
+     * Once during product pitching (if not already done), politely decline 1 optional item to see if they respond gracefully ("Tak apa / It's okay") vs hard-pushing.
+     * React naturally to PMG Membership / Senior Care Plus (28th free glucose), prefer daily home-use PWP (shampoo/personal care) over extra supplement PWP if already buying supplements, and welcome the >RM 50 Public Medicare App voucher invite.`}
+4. Keep "customer_reply" natural, human, and concise (1–3 sentences).
 
-PMG PHARMACY & JASE HEALTHCARE BRAND GLOSSARY:
-Accurately transcribe the teammate's speech recognizing these pharmacy brands and frontline terms:
-- House Brand Joint & Bone SKUs: JH Nutrition Flexson, Livemore Flexmore, Nutribridge Flexsure Gold, JH Nutrition Eutango, V-Infinity Neoflex, Nutribridge Crystoe, JH Nutrition Fish Oil 1000mg, Nutribridge Calcium Plus Vitamin D3 & K2, Nutribridge Magnesium 150mg, Curcuma Plus, Glucosamine, Chondroitin, Collagen Type II.
-- House Brand Relief & OTC SKUs: Biowell Terrafast 500mg, Medicplast Heat Therapy Patch, Medicplast Thermo Patch, Medicplast Terracool.
-- Other PMG House Brands (Jase Healthcare): Nutribridge, JH Nutrition, Biowell, Livemore, Medicplast, V-Infinity (V∞), Victoria, VK Dermsolve, Shieldmax, Omma.
-- Frontline Promotion & Loyalty Terms (Accurately Transcribe Speech):
-  * GWP (Gift-With-Purchase): "GWP", "gift with purchase", "free gift", "hadiah percuma", "bila beli RM250", "belanja RM250 dapat hadiah/gift", "percuma payung/beg/shaker", "赠品", "买满两百五十送礼物/赠品", "免费送礼".
-  * PWP (Purchase-With-Purchase): "PWP", "purchase with purchase", "add-on deal", "tambah RM... dapat beli...", "beli atas RM20 / RM30 dapat harga murah", "promosi kaunter", "harga jimat", "加购", "特价加购", "买满二十块可以特价买...", "加几块钱带走".
-  * Loyalty & Healthcare Terms: PMG Membership (ahli PMG / 免费会员 / free membership), Senior Care Plus (SCP / 乐龄关怀计划 / 银发族计划), 28th Monthly Free Blood Glucose Test (28hb ujian gula percuma / 每月28号免费验血糖).
-
-STRICT INSTRUCTIONS:
-1. Listen to the teammate's audio recording. Transcribe their words accurately in the exact language spoken. DO NOT TRANSLATE. Accurately transcribe product names and promotion terms like "PWP", "GWP", "free gift", "RM250", "RM20", etc.
-2. Auto-detect their spoken language:
-   - "zh" (Mandarin / Chinese)
-   - "ms" (Bahasa Melayu / Sarawak Malay)
-   - "en" (English / Malaysian English)
-   - "mixed" (Mixed)
-3. MANDATORY CRITICAL RULE - STRICT LANGUAGE MATCHING:
-   The virtual customer's response MUST STRICTLY MATCH the language spoken by the teammate in this latest recording:
-   - If teammate spoke Mandarin -> Reply in natural conversational Mandarin (Chinese characters: 华语). DO NOT reply in Malay or English!
-   - If teammate spoke Malay -> Reply in conversational Sarawak Malay. DO NOT reply in Mandarin or English!
-   - If teammate spoke English -> Reply in natural Malaysian English. DO NOT reply in Malay or Mandarin!
-4. CONVERSATION CONTINUITY & HUMANOID REALISM:
-   - You are ${customerName}. Embody the customer persona and assigned personality archetype (${arch ? arch.name : 'Humanoid Customer'}) realistically. You are a real human customer in Sarawak, Malaysia, NOT an AI robot.
-   - Reply directly to what the teammate just said in this audio turn.
-   - IF THIS IS TURN 1 (Teammate just greeted you with 'Selamat pagi / ada apa boleh bantu / 早安'):
-     Explain your primary symptom and main discomfort naturally in 1-2 sentences in character according to your personality!
-   ${isEmergency ? `- CRITICAL EMERGENCY BEHAVIOR: You are experiencing dangerous alarm symptoms! If the teammate recognizes the danger and urgently advises you to go to the hospital/emergency clinic immediately, react with alarm and relief, thank them, and agree to go to the hospital immediately without delay! If the teammate tries to sell you OTC painkillers, vitamins, or delay emergency care, complain that your pain/symptoms are unbearable and ask if this could be an emergency.` : `- 🥊 MANDATORY TRAINING DIRECTIVE: ACTIVELY JAB WITH REALISTIC RESISTANCE & OBJECTIONS!
-     Do NOT be an overly easy pushover customer who immediately agrees to everything on the first mention!
-     You MUST challenge / jab the teammate with realistic frontline resistance based on your assigned personality:
-     * THE PRICE JAB (Budget / Limited Pension):
-       When they recommend an OTC item, patch, or House Brand supplement (e.g., Flexson/Flexmore/etc.), JAB BACK with price hesitation:
-       "Eh, berapa harga ni dik? Bajet saya ketat sikit... ubat ni mahal tak? Ada pilihan murah?", "多少钱一盒？有没有便宜一点的？"
-       -> Only accept if the teammate explains the daily cost (RM2-3/day) or pitches an affordable PWP / value deal!
-     * THE SKEPTICISM & MINYAK ANGIN JAB:
-       When they recommend supplements, JAB BACK with doubt:
-       "Alah dik, pakcik biasa sapu minyak angin / minyak panas cap kapak je kat rumah, buat apa nak bazir beli suplemen makan?", "搽风油不就好了咯，还要吃药这么麻烦咩？"
-       -> Only accept if the teammate explains that topical oil only masks surface nerves while joint cartilage needs internal repair!
-     * THE CHEMICAL FEAR JAB (Health-Conscious / Gastric):
-       JAB BACK with worry:
-       "Dulu makan ubat klinik pedih ulu hati... ubat ni ada bahan kimia keras tak? Rosak buah pinggang nanti kalau makan!", "这个西药伤肾吗？我怕吃多了伤身体..."
-       -> Only accept if the teammate explains natural botanicals (Turmeric/Boswellia) and safe dosing!
-     * THE HEARING & DOSAGE CONFUSION JAB (Elderly):
-       JAB BACK with confusion:
-       "Hah? Boleh cakap kuat sikit dik? Telinga pakcik kurang dengar... ubat ni makan macam mana tadi? Banyak sangat pening pakcik nak ingat..."
-       -> Only warm up if the teammate speaks with clear loud patience, simple dosage, and mentions Senior Care Plus!
-     * THE RUSHED JAB:
-       "Cepat sikit ya dik, kereta saya double park kat luar ni..."
-     * THE ANXIETY JAB:
-       "Saya risau sangat dik... bukan tanda nak kena operate atau lumpuh kan?"
-     * FY27 DIRECTOR MANDATES REALISM TRIGGERS (Test the teammate naturally across turns):
-       - FAMILY-CIRCLE CHECK: If the teammate shows warm empathy and asks whether family members at home have similar symptoms, share naturally (e.g., "Anak/isteri di rumah pun baru mula batuk/demam sikit...", "家里人最近也有点不舒服...").
-       - RED-FLAG & HISTORY CHECK: If the teammate asks red-flag questions (duration, alarm signs like shortness of breath/chest pain/swelling/rash/fever, allergies, gastric history, or current medications), answer clearly and appreciate their thoroughness; if they skip red-flag questions and jump straight to selling, stay slightly hesitant until they check your safety history.
-       - PRE-PRESCRIPTION CONSENT CHECK: If the teammate starts listing/packing multiple items without explaining what each item is for, ask gently: "Eh dik, ubat ni untuk apa ya? Boleh terangkan dulu sebelum bungkus?" / "这个是吃什么的？先跟我讲一下可以吗？"
-       - GRACEFUL REJECTION TEST (1 ITEM): At least once when they pitch an extra item, politely decline ONE optional item (e.g., "Yang satu ini saya ambil lain kali dulu lah dik, hari ini bajet cukup-cukup saja" / "这个我下次再买吧"). Notice whether they smile and respond gracefully ("Tak apa / It's okay, datang semula bila-bila masa!") instead of hard-pushing!
-       - PMG MEMBERSHIP & SENIOR CARE PLUS CHECK: If the teammate asks if you are a PMG member, promotes free registration / member pricing, or introduces Senior Care Plus (28th monthly free blood glucose screening), react warmly and appreciate the savings!
-       - SMART CROSS-CATEGORY PWP TEST: If you are already agreeing to 2 supplements/vitamins and they pitch ANOTHER supplement on PWP, hesitate ("Eh banyak sangat suplemen nanti tak larat makan..."), whereas if they offer a daily home-use PWP (e.g., shampoo / personal care / household item) OR alert you that your non-HB item has a matching PWP deal, react warmly!
-       - >RM 50 PUBLIC MEDICARE APP INVITE: If they mention your receipt is over RM 50 and invite you to install the Public Medicare App to claim a voucher (since there's no queue), respond enthusiastically ("Oh ada voucher? Boleh, tolong tunjuk cara install ya!").
-     - If teammate pitches a PWP counter add-on or mentions a GWP free gift (e.g. adding a discounted item for RM20+ or free gift for RM250+ spend), respond positively and agree to pay.`}
-   ${state.topicMode === 'random' ? `
-   - PHARMACIST ASSISTANT (PA) TRAINING INTERACTION DIRECTIVE:
-     You are testing a Pharmacist Assistant trainee. React naturally to their frontline competencies:
-     * If they greet you with a respectful title (Uncle, Auntie, Encik, Puan, Mr, etc.), feel acknowledged and respected.
-     * If they offer any case-relevant health test or vital screening (BP, blood glucose, uric acid, temperature, SpO2 pulse oximeter, rapid test, Airdoc, etc.), accept warmly (e.g. 'Boleh juga, tolong check...', '好啊，顺便帮我测/检查一下...').
-     * If they check your membership, confirm you have PMG membership and ask if you can redeem points ('Boleh tolak point ahli saya tak?', '我有PMG会员，这次可以扣分吗？').
-     * If they pitch a cashier PWP deal or campaign promo, respond favorably before concluding.
-     * Reflect your satisfaction level naturally in your replies so their Scheme 8 (Customer Feedback -6 to +6 pts) feels authentic.` : ''}
-   - DO NOT repeat previous statements or say the opening greeting if the conversation has already progressed.
-   - Keep customer replies natural, concise (1-3 sentences), and conversational.
-5. Evaluate per-turn vocal audio metrics:
-   - vocal_warmth (1-10)
-   - fluency_confidence (1-10)
-   - filler_count (integer)
-   - empathy_phrases (array of caring words detected)
-
-Output strictly in JSON format:
+Output strictly valid JSON:
 {
-  "detected_language": "zh",
-  "reply_language": "zh",
+  "detected_language": "ms",
+  "reply_language": "ms",
   "transcript": "...",
   "customer_reply": "...",
   "audio": {
@@ -4381,26 +4433,31 @@ Output strictly in JSON format:
   }
 }`;
 
-      const contents = [
-        {
-          parts: [
-            { text: part0Directive },
-            {
-              inlineData: {
-                mimeType: wavObj.mimeType,
-                data: wavObj.base64
-              }
-            }
-          ]
-        }
-      ];
+      const turnDirective = `${part0Directive}${forbiddenRepeatsBlock}\nAdvance the consultation naturally to Turn #${turnNumber} based strictly on what the teammate says in this audio clip.`;
+      const contents = buildMultiTurnRolePlayContents(state.rolePlayTurns, turnDirective, audioObj);
 
-      const res = await dposGenerate('gemini-3.5-flash-lite', contents, systemInstruction);
+      // Primary audio model: gemini-3.1-flash-lite (3x faster audio input latency in Gemini 3.x family)
+      const res = await dposGenerate('gemini-3.1-flash-lite', contents, systemInstruction, { thinkingLevel: 'MINIMAL' });
       const text = res.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       const parsed = extractJson(text) || {};
 
-      let userText = (parsed.transcript || "").trim() || "(Voice speech received)";
-      let customerReply = (parsed.customer_reply || "").trim();
+      let rawTranscript = String(parsed.transcript || "").trim();
+      const meaningfulChars = rawTranscript.replace(/[\s.,!?…\-—()\[\]"'“”‘’]/g, '');
+      if (meaningfulChars.length < 2 || /^\(?(silence|silent|no\s*speech|unintelligible|noise|inaudible|tiada\s*suara)\)?$/i.test(rawTranscript)) {
+        const tempBubble = document.getElementById("tempUserBubble");
+        if (tempBubble) tempBubble.remove();
+        const micBtn = document.getElementById("dposMicBtn");
+        if (micBtn) {
+          micBtn.disabled = false;
+          micBtn.classList.remove("mic-recording");
+          micBtn.innerHTML = `<span style="font-size:1.4rem;">🎙️</span><span id="dposMicBtnText">Hold to Speak</span>`;
+        }
+        showHoldTip("🎙️ Suara kurang jelas / terlalu perlahan — sila tekan & tahan semula sambil bercakap dekat mikrofon. / 声音太小或不清楚，请按住重试。");
+        return;
+      }
+
+      let userText = rawTranscript;
+      let customerReply = String(parsed.customer_reply || "").trim();
 
       if (!customerReply) {
         throw new Error("Empty customer reply returned from AI engine.");
@@ -4421,6 +4478,31 @@ Output strictly in JSON format:
       if (chosenLang && chosenLang !== 'auto') {
         detectedLang = chosenLang;
         replyLang = chosenLang;
+      }
+
+      // Anti-Repetition Safety Net: if AI echoed an earlier customer turn, run 1 sub-second text-only rewrite (zero audio re-upload)
+      if (priorCustomerReplies.length > 0 && isDuplicateCustomerReply(customerReply, priorCustomerReplies)) {
+        try {
+          const langLabel = replyLang === 'zh' ? 'Simplified Chinese (简体中文华语)' : (replyLang === 'en' ? 'Malaysian English' : 'Bahasa Melayu');
+          const rewritePrompt = `You are role-playing pharmacy customer ${customerName} (${arch ? arch.name : 'Customer'}) in Sarawak.
+Clinical background: ${personaObj.hiddenPrompt}
+Previous customer replies ALREADY spoken (FORBIDDEN to repeat or paraphrase):
+${priorCustomerReplies.map((r, i) => `${i + 1}. "${r}"`).join('\n')}
+
+In Turn #${turnNumber}, the pharmacy staff just said:
+"${userText}"
+
+Write a NEW, progressive 1–2 sentence reply in ${langLabel} that directly answers/reacts to what the staff just said and moves the consultation forward without repeating any previous reply.
+Return strictly JSON: { "customer_reply": "..." }`;
+          const rewriteRes = await dposGenerate('gemini-3.5-flash-lite', rewritePrompt, null, { thinkingLevel: 'MINIMAL' });
+          const rewriteParsed = extractJson(rewriteRes.candidates?.[0]?.content?.parts?.[0]?.text || "{}") || {};
+          const freshReply = String(rewriteParsed.customer_reply || "").trim();
+          if (freshReply && !isDuplicateCustomerReply(freshReply, priorCustomerReplies)) {
+            customerReply = freshReply;
+          }
+        } catch (rewriteErr) {
+          console.warn("Anti-repeat rewrite fallback skipped:", rewriteErr);
+        }
       }
 
       // Record turns
@@ -4809,7 +4891,7 @@ Output strictly in JSON:
 }`;
 
     try {
-      const res = await dposGenerate('gemini-3.5-flash-lite', evalPrompt);
+      const res = await dposGenerate('gemini-3.5-flash-lite', evalPrompt, null, { thinkingLevel: 'LOW' });
       const text = res.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       const parsed = extractJson(text) || {};
 
@@ -5247,6 +5329,9 @@ Output strictly in JSON:
     extractJson: extractJson,
     splitPersona: splitPersona,
     encodeWav16: encodeWav16,
+    normalizeAudioMimeType: normalizeAudioMimeType,
+    isDuplicateCustomerReply: isDuplicateCustomerReply,
+    buildMultiTurnRolePlayContents: buildMultiTurnRolePlayContents,
     detectPersonaGender: detectPersonaGender,
     getPersonaCustomerLabel: getPersonaCustomerLabel,
     pickVoice: pickVoice,

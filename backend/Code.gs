@@ -1242,21 +1242,28 @@ function geminiProxy(req) {
     const requestedModel = String(req.model || 'gemini-3.5-flash-lite').trim();
     var candidateModels = [
       requestedModel || 'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
       'gemini-3.5-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-2.5-flash',
-      'gemini-2.5-flash-lite',
-      'gemini-1.5-flash'
+      'gemini-3.6-flash',
+      'gemini-3.8-flash'
     ].filter(function(m, idx, arr) { return m && arr.indexOf(m) === idx; });
 
-    const payload = {
-      contents: req.contents
-    };
-    if (req.systemInstruction) {
-      payload.systemInstruction = req.systemInstruction;
-    }
-    if (req.generationConfig) {
-      payload.generationConfig = req.generationConfig;
+    function buildPayload(includeThinking) {
+      var p = { contents: req.contents };
+      if (req.systemInstruction) {
+        p.systemInstruction = req.systemInstruction;
+      }
+      if (req.generationConfig) {
+        var gc = {};
+        for (var prop in req.generationConfig) {
+          if (Object.prototype.hasOwnProperty.call(req.generationConfig, prop)) {
+            if (!includeThinking && prop === 'thinkingConfig') continue;
+            gc[prop] = req.generationConfig[prop];
+          }
+        }
+        p.generationConfig = gc;
+      }
+      return p;
     }
 
     var lastError = "";
@@ -1265,13 +1272,14 @@ function geminiProxy(req) {
       for (var m = 0; m < candidateModels.length; m++) {
         var chosenModel = candidateModels[m];
         var url = "https://generativelanguage.googleapis.com/v1beta/models/" + chosenModel + ":generateContent?key=" + curKey;
+        var payloadObj = buildPayload(true);
         var options = {
           method: "post",
           contentType: "application/json",
           headers: {
             "x-goog-api-key": curKey
           },
-          payload: JSON.stringify(payload),
+          payload: JSON.stringify(payloadObj),
           muteHttpExceptions: true
         };
 
@@ -1279,6 +1287,14 @@ function geminiProxy(req) {
           var resp = UrlFetchApp.fetch(url, options);
           var code = resp.getResponseCode();
           var text = resp.getContentText();
+
+          // Safe retry without thinkingConfig if endpoint rejects thinkingConfig with HTTP 400
+          if (code === 400 && payloadObj.generationConfig && payloadObj.generationConfig.thinkingConfig && text.toLowerCase().indexOf('thinking') !== -1) {
+            options.payload = JSON.stringify(buildPayload(false));
+            resp = UrlFetchApp.fetch(url, options);
+            code = resp.getResponseCode();
+            text = resp.getContentText();
+          }
 
           if (code >= 200 && code < 300) {
             return { success: true, data: JSON.parse(text) };
