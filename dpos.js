@@ -3210,8 +3210,9 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             : '<span style="color:#64748b;">Press & hold button while speaking • Release to send • Customer matches your language</span>'}
         </div>
         <div id="dposHoldTip" class="dpos-hold-tip" style="display:none;"></div>
-        
-        ${!state.evaluation ? (function() {
+      </div>
+
+      ${!state.evaluation ? (function() {
           const hbCatalog = (typeof window !== 'undefined' && Array.isArray(window.PMG_HOUSE_BRANDS_CATALOG)) ? window.PMG_HOUSE_BRANDS_CATALOG : [];
           const datalistOptions = hbCatalog.map(p => `<option value="${escapeHtml(p.title || '')}"></option>`).join('');
           const rxRowsHtml = (rxData.items || []).map((item, idx) => {
@@ -3296,7 +3297,6 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             </div>
           `;
         })() : ''}
-      </div>
 
       <!-- EVALUATION RESULTS -->
       ${evalHtml}
