@@ -5,6 +5,20 @@
 (function(global) {
   'use strict';
 
+  // ─── PRESCRIPTION PAD FACTORY (NO PWP — CLINICAL Rx ONLY) ──────────────────
+  function createEmptyPrescription() {
+    return {
+      assessment: '',
+      emergencyReferralOnly: false,
+      items: [
+        { category: 'HB', name: '', dosage: '', purpose: '' },
+        { category: 'HB', name: '', dosage: '', purpose: '' },
+        { category: 'HM/OTC', name: '', dosage: '', purpose: '' }
+      ],
+      counselingNotes: ''
+    };
+  }
+
   // ─── STATE MANAGEMENT ───────────────────────────────────────────────────────
   const state = {
     topicMode: 'weekly', // 'weekly' | 'random'
@@ -23,6 +37,7 @@
     isTranslatingQuiz: false,
     quizTranslations: {},
     rolePlayTurns: [], // { speaker: 'user'|'customer', text, audioScore, lang }
+    writtenPrescription: createEmptyPrescription(),
     isRecording: false,
     isSpeaking: false,
     isEvaluating: false,
@@ -599,6 +614,334 @@
     };
   }
 
+  // ─── CASE PRESCRIPTION PAD (Rx) HELPERS & DETERMINISTIC AUDIT ──────────────
+  function getPrescriptionCompleteness(rx) {
+    const data = rx || createEmptyPrescription();
+    const items = Array.isArray(data.items) ? data.items : [];
+    const filledItems = items.filter(it => it && String(it.name || '').trim().length > 0);
+    const hbCount = filledItems.filter(it => String(it.category || '').toUpperCase() === 'HB').length;
+    const hmCount = filledItems.filter(it => String(it.category || '').toUpperCase() !== 'HB').length;
+    const emergencyReferralOnly = !!data.emergencyReferralOnly;
+    const valid = emergencyReferralOnly || filledItems.length >= 1;
+
+    let badgeText = '⏳ Pending Rx (Min 1 Item)';
+    let badgeClass = 'rx-pending';
+    if (emergencyReferralOnly) {
+      badgeText = '🚨 Emergency Referral Marked';
+      badgeClass = 'rx-emergency';
+    } else if (hbCount >= 2 && hmCount >= 1) {
+      badgeText = `✅ Rx Ready (${hbCount} HB + ${hmCount} HM/OTC)`;
+      badgeClass = 'rx-ready';
+    } else if (filledItems.length >= 1) {
+      badgeText = `📝 Rx Drafted (${hbCount} HB • ${hmCount} HM/OTC)`;
+      badgeClass = 'rx-ready';
+    }
+
+    return {
+      valid: valid,
+      filledItems: filledItems,
+      hbCount: hbCount,
+      hmCount: hmCount,
+      emergencyReferralOnly: emergencyReferralOnly,
+      badgeText: badgeText,
+      badgeClass: badgeClass
+    };
+  }
+
+  function formatPrescriptionForPrompt(rx) {
+    const data = rx || createEmptyPrescription();
+    const comp = getPrescriptionCompleteness(data);
+    const lines = [];
+    lines.push(`Clinical Impression / Assessment: ${(data.assessment || '').trim() || '(Not stated)'}`);
+    if (comp.emergencyReferralOnly) {
+      lines.push('Disposition: EMERGENCY REFERRAL ONLY (No OTC/supplements dispensed — referred urgently to Hospital/ED).');
+    } else if (comp.filledItems.length === 0) {
+      lines.push('Prescribed Items: (None written)');
+    } else {
+      lines.push(`Prescribed Items (${comp.hbCount} HB, ${comp.hmCount} HM/OTC):`);
+      comp.filledItems.forEach((it, idx) => {
+        const cat = String(it.category || 'HM/OTC').toUpperCase();
+        const name = String(it.name || '').trim();
+        const dosage = String(it.dosage || '').trim() || 'Not specified';
+        const purpose = String(it.purpose || '').trim() || 'Not specified';
+        lines.push(`  ${idx + 1}. [${cat}] ${name} | Dosage: ${dosage} | Purpose: ${purpose}`);
+      });
+    }
+    if ((data.counselingNotes || '').trim()) {
+      lines.push(`Counseling & Safety Notes: ${data.counselingNotes.trim()}`);
+    }
+    return lines.join('\n');
+  }
+
+  function evaluateWrittenPrescriptionDeterministic(rx, transcriptText, userTurns, isEmergency, aiReview) {
+    const data = rx || createEmptyPrescription();
+    const comp = getPrescriptionCompleteness(data);
+    const userWords = (userTurns || []).map(t => t.text || '').join(' ').toLowerCase();
+    const ai = (aiReview && typeof aiReview === 'object') ? aiReview : {};
+
+    const strengths = Array.isArray(ai.strengths) ? ai.strengths.filter(Boolean).slice() : [];
+    const corrections = Array.isArray(ai.corrections) ? ai.corrections.filter(Boolean).slice() : [];
+    const unexplainedItems = [];
+
+    const addStrength = (msg) => {
+      if (msg && !strengths.some(s => s.toLowerCase().slice(0, 22) === msg.toLowerCase().slice(0, 22))) {
+        strengths.push(msg);
+      }
+    };
+    const addCorrection = (msg) => {
+      if (msg && !corrections.some(c => c.toLowerCase().slice(0, 22) === msg.toLowerCase().slice(0, 22))) {
+        corrections.push(msg);
+      }
+    };
+
+    if (isEmergency) {
+      if (comp.emergencyReferralOnly && comp.filledItems.length === 0) {
+        addStrength("🚨 Safe Emergency Disposition: Appropriately marked Emergency Referral Only without dispensing delaying OTC items.");
+      } else if (comp.filledItems.length > 0) {
+        addCorrection("⚠️ Emergency Safety Error: This is a critical red-flag emergency case — tick 'Emergency Referral Only' and refer to Hospital/ED immediately instead of dispensing OTC/supplements.");
+      }
+    } else {
+      if (comp.filledItems.length === 0) {
+        addCorrection("No clinical items were documented on the Case Prescription Pad.");
+      } else {
+        if (comp.hbCount >= 2 && comp.hmCount >= 1) {
+          addStrength(`📦 FY27 Clinical Rx Formula Met: Documented ${comp.hbCount} House Brand + ${comp.hmCount} HM/OTC items for complete 360° care.`);
+        } else if (comp.hbCount < 2) {
+          addCorrection(`FY27 2 HB + 1 HM Coaching: Prescription lists ${comp.hbCount} HB item(s) — consider pairing 2 complementary PMG House Brand items + 1 HM/OTC relief for complete clinic-standard care.`);
+        }
+
+        const missingDosageNames = [];
+        comp.filledItems.forEach(it => {
+          const name = String(it.name || '').trim();
+          const dosage = String(it.dosage || '').trim();
+          const purpose = String(it.purpose || '').trim();
+          const combinedItem = `${name} ${dosage} ${purpose}`.toLowerCase();
+
+          if (!dosage) {
+            missingDosageNames.push(name);
+          }
+
+          // Paracetamol safety cap check (>4g/day or >8 tabs of 500mg)
+          if (/(paracetamol|panadol|terrafast|acetaminophen)/i.test(combinedItem)) {
+            if (/(\b[5-9]\s*g\b|\b10\s*g\b|\b(9|10|11|12)\s*(tab|tabs|tablet|tablets|biji|粒|片)\b|\b[5-9]000\s*mg\b)/i.test(combinedItem)) {
+              addCorrection(`⚠️ Paracetamol Dosage Cap Violated (${name}): Adult maximum is 4g/day (max 8 tablets of 500mg in 24 hours).`);
+            }
+          }
+
+          // Antibiotic stewardship check on OTC Rx pad
+          if (/\b(amoxicillin|augmentin|azithromycin|ciprofloxacin|cephalexin|doxycycline|clarithromycin|antibiotic|antibiotik)\b|抗生素/i.test(combinedItem)) {
+            addCorrection(`⚠️ Antibiotic Stewardship Alert (${name}): Prescription antibiotics cannot be dispensed OTC for minor ailments — refer to a doctor if bacterial infection is suspected.`);
+          }
+
+          // NSAID after-food safety reminder
+          if (/\b(ibuprofen|diclofenac|mefenamic|ponstan|naproxen|meloxicam|celecoxib|ketoprofen|voltaren)\b/i.test(combinedItem)) {
+            const notesAll = `${dosage} ${purpose} ${data.counselingNotes || ''}`.toLowerCase();
+            if (!/(after\s*food|after\s*meal|with\s*food|lepas\s*makan|selepas\s*makan|饭后)/i.test(notesAll)) {
+              addCorrection(`⚠️ NSAID Counseling Gap (${name}): Always specify 'Take strictly after food' on the prescription and screen for gastric/kidney/warfarin risks.`);
+            }
+          }
+
+          // Voice-to-Rx consistency check (Mandate 4 pre-prescription consent)
+          if (userWords.length > 0) {
+            const stopWords = new Set(['pmg', 'the', 'and', 'for', 'with', 'plus', 'gold', 'extra', 'care', 'health', 'nutrition', 'nutribridge', 'livemore', 'biowell', 'medicplast', 'tablet', 'tablets', 'capsule', 'capsules', 'syrup', 'cream', 'patch', 'mg', 'ml', '500mg', '1000mg', 'original']);
+            const tokens = name
+              .toLowerCase()
+              .replace(/[–—\-\/(),.]+/g, ' ')
+              .split(/\s+/)
+              .filter(tok => (tok.length >= 4 && !stopWords.has(tok)) || /[\u4e00-\u9fa5]{2,}/.test(tok));
+            const fallbackTokens = tokens.length > 0 ? tokens : name.toLowerCase().split(/\s+/).filter(t => t.length >= 3);
+            const mentionedInVoice = fallbackTokens.length === 0 || fallbackTokens.some(tok => userWords.includes(tok));
+            if (!mentionedInVoice) {
+              unexplainedItems.push(name);
+            }
+          }
+        });
+
+        if (missingDosageNames.length > 0) {
+          addCorrection(`Incomplete Dosage Instructions: Specify clear dosing/frequency (e.g., 1 tab BD after food) for: ${missingDosageNames.join(', ')}.`);
+        } else {
+          addStrength("✅ Complete Dosing Documentation: Clear dosage/directions recorded for every prescribed item.");
+        }
+
+        if (unexplainedItems.length > 0) {
+          addCorrection(`Voice-to-Rx Consent Check: Written item(s) not clearly named in spoken consultation (${unexplainedItems.join(', ')}). Always explain what each item is for before packing (Mandate 4).`);
+        } else if (userWords.length > 0) {
+          addStrength("🤝 Voice-to-Rx Alignment: Written prescription matches the items explained verbally to the customer.");
+        }
+      }
+    }
+
+    const hasSafetyOrMajorIssue = corrections.some(c => /⚠️|emergency|overdose|antibiotic|dosage\s*cap|voice-to-rx/i.test(c));
+    const status = (ai.status === 'needs_revision' || hasSafetyOrMajorIssue || corrections.length > 0) ? 'needs_revision' : 'accurate';
+
+    const voiceMatchText = (ai.voice_match && String(ai.voice_match).trim()) ||
+      (comp.emergencyReferralOnly
+        ? 'Emergency referral disposition recorded without OTC dispensing.'
+        : (unexplainedItems.length === 0
+          ? 'All written prescription items align with the spoken consultation.'
+          : `Unexplained written item(s): ${unexplainedItems.join(', ')}.`));
+
+    const dosageSafetyText = (ai.dosage_safety && String(ai.dosage_safety).trim()) ||
+      (corrections.some(c => /⚠️/.test(c))
+        ? 'Pharmacological or dosing safety caution detected — review corrections below.'
+        : 'Dosages and clinical selections appear safe and appropriate.');
+
+    return {
+      status: status,
+      voice_match: voiceMatchText,
+      dosage_safety: dosageSafetyText,
+      strengths: strengths,
+      corrections: corrections,
+      unexplainedItems: unexplainedItems,
+      hbCount: comp.hbCount,
+      hmCount: comp.hmCount,
+      emergencyReferralOnly: comp.emergencyReferralOnly
+    };
+  }
+
+  function renderPrescriptionSummaryHtml(rx, rxReview) {
+    if (!rx) return '';
+    const comp = getPrescriptionCompleteness(rx);
+    if (!comp.valid && !(rx.assessment || '').trim() && !(rx.counselingNotes || '').trim()) return '';
+
+    const review = rxReview || null;
+    const isAccurate = !review || review.status === 'accurate';
+    const statusPillHtml = review
+      ? `<span class="dpos-rx-status-pill ${isAccurate ? 'rx-ready' : 'rx-pending'}">${isAccurate ? '✅ Rx Verified Safe' : '⚠️ Rx Review Needed'}</span>`
+      : `<span class="dpos-rx-status-pill ${comp.badgeClass}">${escapeHtml(comp.badgeText)}</span>`;
+
+    const itemsTableHtml = comp.emergencyReferralOnly
+      ? `<div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:8px 10px; border-radius:6px; font-size:0.75rem; font-weight:700; margin-top:6px;">
+           🚨 Emergency Referral Only — No OTC medicines or supplements dispensed; urgent Hospital / Emergency Department referral documented.
+         </div>`
+      : (comp.filledItems.length > 0 ? `
+        <div style="overflow-x:auto; margin-top:8px;">
+          <table class="dpos-rx-summary-table">
+            <thead>
+              <tr>
+                <th style="width:72px;">Type</th>
+                <th>Product / Item</th>
+                <th>Dosage &amp; Timing</th>
+                <th>Clinical Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${comp.filledItems.map(it => {
+                const isHb = String(it.category || '').toUpperCase() === 'HB';
+                return `
+                  <tr>
+                    <td><span class="dpos-rx-cat-badge ${isHb ? 'cat-hb' : 'cat-hm'}">${escapeHtml(isHb ? 'HB' : 'HM / OTC')}</span></td>
+                    <td><b>${escapeHtml(it.name)}</b></td>
+                    <td>${escapeHtml(it.dosage || '—')}</td>
+                    <td>${escapeHtml(it.purpose || '—')}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>` : '');
+
+    const auditHtml = review ? `
+      <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:0.73rem; line-height:1.45;">
+        <div style="color:#334155; margin-bottom:3px;"><b>🗣️ Voice-to-Rx Match:</b> ${escapeHtml(review.voice_match || '')}</div>
+        <div style="color:#334155; margin-bottom:4px;"><b>🛡️ Dosage &amp; Safety:</b> ${escapeHtml(review.dosage_safety || '')}</div>
+        ${(review.strengths && review.strengths.length > 0) ? `
+          <ul style="margin:4px 0 0 0; padding-left:18px; color:#166534;">
+            ${review.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+          </ul>` : ''}
+        ${(review.corrections && review.corrections.length > 0) ? `
+          <ul style="margin:4px 0 0 0; padding-left:18px; color:#9f1239;">
+            ${review.corrections.map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+          </ul>` : ''}
+      </div>` : '';
+
+    return `
+      <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #0f766e; border-radius:10px; padding:10px 12px; margin-top:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <div style="font-size:0.74rem; font-weight:800; color:#0f766e; text-transform:uppercase;">📝 Submitted Case Prescription (Rx) &amp; Pharmacist Audit</div>
+          ${statusPillHtml}
+        </div>
+        ${(rx.assessment || '').trim() ? `
+          <div style="font-size:0.74rem; color:#1e293b; margin-bottom:4px;"><b>Clinical Impression:</b> ${escapeHtml(rx.assessment)}</div>` : ''}
+        ${itemsTableHtml}
+        ${(rx.counselingNotes || '').trim() ? `
+          <div style="font-size:0.73rem; color:#475569; margin-top:6px;"><b>Counseling / Safety Notes:</b> ${escapeHtml(rx.counselingNotes)}</div>` : ''}
+        ${auditHtml}
+      </div>
+    `;
+  }
+
+  function refreshRxReadinessUi() {
+    if (typeof document === 'undefined') return;
+    const rxStatus = getPrescriptionCompleteness(state.writtenPrescription);
+    const pillEl = document.getElementById('dposRxStatusPill');
+    if (pillEl) {
+      pillEl.className = `dpos-rx-status-pill ${rxStatus.badgeClass}`;
+      pillEl.textContent = rxStatus.badgeText;
+    }
+    const userTurnCount = (state.rolePlayTurns || []).filter(t => t.speaker === 'user').length;
+    const canEvaluate = userTurnCount >= 3 && rxStatus.valid;
+    const evalBtn = document.getElementById('dposEvaluateBtn');
+    const evalHint = document.getElementById('dposEvaluateHint');
+    if (evalBtn && !state.isEvaluating) {
+      evalBtn.disabled = !canEvaluate;
+      evalBtn.style.background = canEvaluate ? 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)' : '#94a3b8';
+      evalBtn.style.cursor = canEvaluate ? 'pointer' : 'not-allowed';
+      if (userTurnCount < 3) {
+        evalBtn.textContent = `🏁 Complete Min 3 Consultation Turns to Evaluate (${userTurnCount}/3)`;
+      } else if (!rxStatus.valid) {
+        evalBtn.textContent = '📝 Write at Least 1 Rx Item (or Mark Emergency) to Evaluate';
+      } else {
+        evalBtn.textContent = '🏁 End & Evaluate Consultation + Rx (100 pts)';
+      }
+    }
+    if (evalHint) {
+      evalHint.style.display = canEvaluate ? 'none' : 'block';
+    }
+  }
+
+  function updateRxField(field, value) {
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    if (field === 'assessment' || field === 'counselingNotes') {
+      state.writtenPrescription[field] = String(value || '');
+      refreshRxReadinessUi();
+    }
+  }
+
+  function updateRxItemField(idx, field, value) {
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    const row = state.writtenPrescription.items && state.writtenPrescription.items[idx];
+    if (!row) return;
+    if (field === 'category' || field === 'name' || field === 'dosage' || field === 'purpose') {
+      row[field] = String(value || '');
+      if (field === 'category' && typeof document !== 'undefined') {
+        renderRolePlay(document.getElementById("dposContentContainer"));
+      } else {
+        refreshRxReadinessUi();
+      }
+    }
+  }
+
+  function toggleRxEmergency(checked) {
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    state.writtenPrescription.emergencyReferralOnly = !!checked;
+    renderRolePlay(document.getElementById("dposContentContainer"));
+  }
+
+  function addRxItemRow() {
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    if (state.writtenPrescription.items.length >= 8) return;
+    state.writtenPrescription.items.push({ category: 'HM/OTC', name: '', dosage: '', purpose: '' });
+    renderRolePlay(document.getElementById("dposContentContainer"));
+  }
+
+  function removeRxItemRow(idx) {
+    if (!state.writtenPrescription || !Array.isArray(state.writtenPrescription.items)) return;
+    if (state.writtenPrescription.items.length <= 1) return;
+    state.writtenPrescription.items.splice(idx, 1);
+    renderRolePlay(document.getElementById("dposContentContainer"));
+  }
+
   // ─── RANDOM CASE GENERATOR (10 CLINICAL DOMAINS) ───────────────────────────
   function buildRandomCase(domainKey) {
     const catalog = (typeof window !== 'undefined' && window.DPOS_CLINICAL_CATALOG) ? window.DPOS_CLINICAL_CATALOG : {};
@@ -842,6 +1185,7 @@
       state.quizAnswered = false;
       state.quizScore = getTopicCompletion(state.currentWeek.topic).quizScore;
       state.rolePlayTurns = [];
+      state.writtenPrescription = createEmptyPrescription();
       state.evaluation = null;
     } else {
       state.currentTab = 'roleplay';
@@ -856,6 +1200,7 @@
       state.quizAnswered = false;
       state.quizScore = getTopicCompletion(state.currentWeek.topic).quizScore;
       state.rolePlayTurns = [];
+      state.writtenPrescription = createEmptyPrescription();
       state.evaluation = null;
     }
 
@@ -877,6 +1222,7 @@
     state.quizAnswered = false;
     state.quizScore = getTopicCompletion(newCase.topic).quizScore;
     state.rolePlayTurns = [];
+    state.writtenPrescription = createEmptyPrescription();
     state.evaluation = null;
 
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -2308,7 +2654,10 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     const turns = state.rolePlayTurns;
     const userTurns = turns.filter(t => t.speaker === 'user');
     const userTurnCount = userTurns.length;
-    const canEvaluate = userTurnCount >= 3;
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    const rxData = state.writtenPrescription;
+    const rxStatus = getPrescriptionCompleteness(rxData);
+    const canEvaluate = userTurnCount >= 3 && rxStatus.valid;
     const arch = (state.currentWeek && state.currentWeek.customerArchetype) || (state.weeklyTopic && state.weeklyTopic.customerArchetype) || null;
 
     let chatHtml = turns.map((t, idx) => {
@@ -2613,6 +2962,9 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
               </div>
             </div>` : '')}
 
+          <!-- SUBMITTED WRITTEN PRESCRIPTION (Rx) & PHARMACIST AUDIT -->
+          ${ev.writtenPrescription ? renderPrescriptionSummaryHtml(ev.writtenPrescription, ev.prescriptionReview) : ''}
+
           <!-- PART A: HIGHLIGHTS & STRENGTHS (IF PRESENT) -->
           ${(ev.highlights && ev.highlights.length > 0) ? `
           <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px; margin-top:14px;">
@@ -2813,20 +3165,91 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         </div>
         <div id="dposHoldTip" class="dpos-hold-tip" style="display:none;"></div>
         
-        ${!state.evaluation ? `
-          <div style="margin-top:10px; width:100%; text-align:center;">
-            <button class="btn btn-image" style="width:100%; max-width:400px; padding:12px 20px; font-size:0.85rem; font-weight:bold; background:${canEvaluate ? 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)' : '#94a3b8'}; cursor:${canEvaluate ? 'pointer' : 'not-allowed'};" onclick="window.DPOS.evaluateRolePlay()" ${(!canEvaluate || state.isEvaluating) ? 'disabled' : ''}>
-              ${state.isEvaluating 
-                ? '⏳ AI Rigorous Evaluation in Progress...' 
-                : (canEvaluate 
-                    ? '🏁 End & Evaluate Consultation (100 pts)' 
-                    : `🏁 Complete Min 3 Consultation Turns to Evaluate (${userTurnCount}/3)`)}
-            </button>
-            ${!canEvaluate ? `
-              <div style="font-size:0.68rem; color:#64748b; margin-top:4px;">
-                Complete clinical consultation steps (Triage ➡️ House Brand Supplement ➡️ Cashier Loyalty) before evaluating.
-              </div>` : ''}
-          </div>` : ''}
+        ${!state.evaluation ? (function() {
+          const hbCatalog = (typeof window !== 'undefined' && Array.isArray(window.PMG_HOUSE_BRANDS_CATALOG)) ? window.PMG_HOUSE_BRANDS_CATALOG : [];
+          const datalistOptions = hbCatalog.map(p => `<option value="${escapeHtml(p.title || '')}"></option>`).join('');
+          const rxRowsHtml = (rxData.items || []).map((item, idx) => {
+            const isHb = String(item.category || '').toUpperCase() === 'HB';
+            const rowTitle = isHb ? `HB Item #${idx + 1}` : `HM / OTC Item #${idx + 1}`;
+            return `
+              <div class="dpos-rx-row">
+                <div class="dpos-rx-row-top">
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <select class="dpos-rx-select" style="width:auto; padding:3px 7px; font-size:0.7rem; font-weight:800;" onchange="window.DPOS.updateRxItemField(${idx}, 'category', this.value)">
+                      <option value="HB" ${isHb ? 'selected' : ''}>🏷️ House Brand (HB)</option>
+                      <option value="HM/OTC" ${!isHb ? 'selected' : ''}>💊 High Margin / OTC</option>
+                    </select>
+                    <span class="dpos-rx-cat-badge ${isHb ? 'cat-hb' : 'cat-hm'}">${escapeHtml(rowTitle)}</span>
+                  </div>
+                  ${(rxData.items.length > 1) ? `
+                    <button type="button" class="dpos-rx-remove-btn" title="Remove item" onclick="window.DPOS.removeRxItemRow(${idx})">&times;</button>` : ''}
+                </div>
+                <div class="dpos-rx-row-fields">
+                  <input type="text" class="dpos-rx-input" list="${isHb ? 'dposHbCatalogList' : ''}" placeholder="${isHb ? 'e.g. JH Nutrition Flexson / Biowell Terrafast' : 'e.g. Thermometer / Medicplast Patch / OTC Relief'}" value="${escapeHtml(item.name || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'name', this.value)">
+                  <input type="text" class="dpos-rx-input" placeholder="Dosage &amp; timing (e.g. 1 tab BD after food)" value="${escapeHtml(item.dosage || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'dosage', this.value)">
+                  <input type="text" class="dpos-rx-input" placeholder="Clinical purpose (e.g. Reduce fever / Cartilage repair)" value="${escapeHtml(item.purpose || '')}" oninput="window.DPOS.updateRxItemField(${idx}, 'purpose', this.value)">
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          const evalBtnText = state.isEvaluating
+            ? '⏳ AI Rigorous Evaluation in Progress...'
+            : (userTurnCount < 3
+                ? `🏁 Complete Min 3 Consultation Turns to Evaluate (${userTurnCount}/3)`
+                : (!rxStatus.valid
+                    ? '📝 Write at Least 1 Rx Item (or Mark Emergency) to Evaluate'
+                    : '🏁 End & Evaluate Consultation + Rx (100 pts)'));
+
+          return `
+            <datalist id="dposHbCatalogList">${datalistOptions}</datalist>
+            <div class="dpos-rx-card" id="dposRxPadCard">
+              <div class="dpos-rx-header">
+                <div>
+                  <div style="font-size:0.82rem; font-weight:800; color:#0f766e;">📝 Case Prescription Pad (Rx)</div>
+                  <div style="font-size:0.69rem; color:#64748b; margin-top:2px;">
+                    Write down your clinical prescription for this case (aim for <b>2 HB + 1 HM/OTC</b> with dosage &amp; purpose — PWP is optional at cashier and excluded here).
+                  </div>
+                </div>
+                <span id="dposRxStatusPill" class="dpos-rx-status-pill ${rxStatus.badgeClass}">${escapeHtml(rxStatus.badgeText)}</span>
+              </div>
+
+              <label class="dpos-rx-emergency-bar">
+                <input type="checkbox" ${rxData.emergencyReferralOnly ? 'checked' : ''} onchange="window.DPOS.toggleRxEmergency(this.checked)">
+                <span>🚨 Emergency Red-Flag Case — Urgent Hospital / 999 Referral Only (No OTC / Supplements Dispensed)</span>
+              </label>
+
+              <div style="margin-bottom:8px;">
+                <label class="dpos-rx-field-label" for="dposRxAssessmentInput">Clinical Impression / Assessment</label>
+                <input id="dposRxAssessmentInput" type="text" class="dpos-rx-input" placeholder="${rxData.emergencyReferralOnly ? 'e.g. Suspected acute chest pain / dengue warning signs — urgent ED referral' : 'e.g. Acute fever + body ache, no red flags; household check done'}" value="${escapeHtml(rxData.assessment || '')}" oninput="window.DPOS.updateRxField('assessment', this.value)">
+              </div>
+
+              ${!rxData.emergencyReferralOnly ? `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                  <span class="dpos-rx-field-label" style="margin:0;">Prescribed Items (Clinical Rx Only)</span>
+                  <button type="button" class="dpos-rx-add-btn" onclick="window.DPOS.addRxItemRow()">+ Add Item</button>
+                </div>
+                <div class="dpos-rx-items-list">
+                  ${rxRowsHtml}
+                </div>
+              ` : ''}
+
+              <div>
+                <label class="dpos-rx-field-label" for="dposRxNotesInput">Counseling, Red-Flag Warnings &amp; Safety Notes (Optional)</label>
+                <textarea id="dposRxNotesInput" class="dpos-rx-textarea" rows="2" placeholder="e.g. Take after food, drink plenty of water, return/see doctor if fever >3 days or rash develops..." oninput="window.DPOS.updateRxField('counselingNotes', this.value)">${escapeHtml(rxData.counselingNotes || '')}</textarea>
+              </div>
+            </div>
+
+            <div style="margin-top:12px; width:100%; text-align:center;">
+              <button id="dposEvaluateBtn" class="btn btn-image" style="width:100%; max-width:440px; padding:12px 20px; font-size:0.85rem; font-weight:bold; background:${canEvaluate ? 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)' : '#94a3b8'}; cursor:${canEvaluate ? 'pointer' : 'not-allowed'};" onclick="window.DPOS.evaluateRolePlay()" ${(!canEvaluate || state.isEvaluating) ? 'disabled' : ''}>
+                ${evalBtnText}
+              </button>
+              <div id="dposEvaluateHint" style="font-size:0.68rem; color:#64748b; margin-top:4px; display:${canEvaluate ? 'none' : 'block'};">
+                Complete at least 3 voice turns AND write your case prescription above (or mark Emergency Referral) before evaluating.
+              </div>
+            </div>
+          `;
+        })() : ''}
       </div>
 
       <!-- EVALUATION RESULTS -->
@@ -3089,6 +3512,8 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     let exampleDialogue = [];
     let audioMetrics = null;
     let clinicalIntegrity = null;
+    let writtenPrescription = null;
+    let prescriptionReview = null;
 
     let highlights = [];
 
@@ -3111,6 +3536,8 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           exampleDialogue = parsedBreakdown.example_dialogue || parsedBreakdown.exampleDialogue || [];
           audioMetrics = parsedBreakdown.audio_metrics || null;
           clinicalIntegrity = parsedBreakdown.clinical_integrity || parsedBreakdown.clinicalIntegrity || null;
+          writtenPrescription = parsedBreakdown.written_prescription || parsedBreakdown.writtenPrescription || null;
+          prescriptionReview = parsedBreakdown.prescription_review || parsedBreakdown.prescriptionReview || null;
         }
       } catch (err) {
         parsedBreakdown = null;
@@ -3354,6 +3781,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             ${paAssessmentHtml}
             ${rubricGridHtml}
             ${clinicalAuditHtml}
+            ${writtenPrescription ? renderPrescriptionSummaryHtml(writtenPrescription, prescriptionReview) : ''}
             ${highlightsHtml}
             ${deductionsHtml}
             ${scriptHtml}
@@ -4068,6 +4496,28 @@ Output strictly in JSON format:
       return;
     }
 
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    const rxStatus = getPrescriptionCompleteness(state.writtenPrescription);
+    if (!rxStatus.valid) {
+      alert("Please write at least 1 clinical prescription item on the Case Prescription Pad (Rx) — or tick 'Emergency Referral Only' for red-flag emergency cases — before evaluating.");
+      return;
+    }
+
+    const rxSnapshot = {
+      assessment: String(state.writtenPrescription.assessment || '').trim(),
+      emergencyReferralOnly: !!state.writtenPrescription.emergencyReferralOnly,
+      items: (state.writtenPrescription.items || [])
+        .filter(it => it && String(it.name || '').trim().length > 0)
+        .map(it => ({
+          category: String(it.category || 'HM/OTC').toUpperCase() === 'HB' ? 'HB' : 'HM/OTC',
+          name: String(it.name || '').trim(),
+          dosage: String(it.dosage || '').trim(),
+          purpose: String(it.purpose || '').trim()
+        })),
+      counselingNotes: String(state.writtenPrescription.counselingNotes || '').trim()
+    };
+    const formattedRxText = formatPrescriptionForPrompt(rxSnapshot);
+
     state.isEvaluating = true;
     renderRolePlay(document.getElementById("dposContentContainer"));
 
@@ -4092,7 +4542,7 @@ Output strictly in JSON format:
     const isEmergency = !!(w.isEmergencyRedFlag || (w.topic && w.topic.includes('Emergency Red Flag')));
 
     const evalPrompt = `You are a strict clinical pharmacy training evaluator for PMG Pharmacy in Malaysia.
-Evaluate this customer role-play transcript using the 100-point PMG Frontline Rubric.
+Evaluate this customer role-play transcript AND the teammate's Written Case Prescription (Rx) using the 100-point PMG Frontline Rubric.
 
 CLINICAL TOPIC:
 ${w.topic || "Clinical Care Consultation"}
@@ -4104,6 +4554,15 @@ ${arch ? `CUSTOMER PERSONALITY ARCHETYPE: ${arch.name} (${arch.trait})` : ''}
 
 TRANSCRIPT OF CONSULTATION:
 ${transcript}
+
+WRITTEN CASE PRESCRIPTION (Rx) SUBMITTED BY TEAMMATE (Clinical Rx Only — PWP intentionally excluded):
+${formattedRxText}
+
+PRESCRIPTION AUDIT DIRECTIVE:
+- Cross-check the Written Case Prescription (Rx) against the spoken transcript AND clinical pharmacology safety:
+  1. Dosage & safety: Verify safe adult/pediatric dosing (e.g. Paracetamol max 4g/day, NSAIDs after food, Flexson vegetarian vs Flexmore fish/egg allergen, no OTC antibiotics for viral illness, no OTC dispensing in emergency red-flag cases).
+  2. Voice-to-Rx pre-prescription consent: Check that items written on the Rx were clearly explained to the customer verbally before packing.
+  3. Accurate written PMG House Brand SKUs clarify spoken brand names that speech-to-text may have misspelled.
 
 VOICE METRICS RECORDED:
 - Vocal Warmth & Intonation: ${avgWarmth}/10
@@ -4290,6 +4749,13 @@ Output strictly in JSON:
   "clinical_audit": {
     "status": "passed",
     "issues": []
+  },
+  "prescription_review": {
+    "status": "accurate",
+    "voice_match": "All written prescription items were explained clearly to the customer before packing.",
+    "dosage_safety": "Dosages and clinical selections are safe and appropriate.",
+    "strengths": ["Clear 2 HB + 1 HM pairing with complete dosage instructions"],
+    "corrections": []
   }
 }`;
 
@@ -4395,10 +4861,23 @@ Output strictly in JSON:
         membership: Math.min(20, Math.max(0, memScore))
       };
 
-      // FY27 5 Director Frontline Mandates (Primary 100-Pt Score)
-      const directorMandates = evaluateDirectorMandatesDeterministic(
+      // Written Case Prescription (Rx) Audit (Dosage Safety + Voice-to-Rx Consent + 2 HB + 1 HM)
+      const prescriptionReview = evaluateWrittenPrescriptionDeterministic(
+        rxSnapshot,
         transcript,
         userTurns,
+        isEmergency,
+        parsed.prescription_review || parsed.prescriptionReview
+      );
+
+      // FY27 5 Director Frontline Mandates (Primary 100-Pt Score)
+      // Include aligned written Rx item names in a synthetic turn ONLY when Voice-to-Rx matched, so STT spelling typos on HB brands don't penalize Mandate 3
+      const rxAugmentedTurns = (!isEmergency && prescriptionReview.unexplainedItems.length === 0 && rxSnapshot.items.length > 0)
+        ? userTurns.concat([{ text: rxSnapshot.items.map(it => `${it.category} ${it.name}`).join(' ') }])
+        : userTurns;
+      const directorMandates = evaluateDirectorMandatesDeterministic(
+        transcript,
+        rxAugmentedTurns,
         parsed.director_mandates || parsed.directorMandates,
         isEmergency
       );
@@ -4487,6 +4966,8 @@ Output strictly in JSON:
       const breakdownJsonPayload = {
         breakdown: cleanBreakdown,
         director_mandates: directorMandates,
+        written_prescription: rxSnapshot,
+        prescription_review: prescriptionReview,
         missed_items: missedItems,
         highlights: highlights,
         example_dialogue: exampleDialogue,
@@ -4503,6 +4984,8 @@ Output strictly in JSON:
         languageUsed: languages || 'Bahasa Melayu',
         breakdown: cleanBreakdown,
         directorMandates: directorMandates,
+        writtenPrescription: rxSnapshot,
+        prescriptionReview: prescriptionReview,
         missedItems: missedItems,
         highlights: highlights,
         exampleDialogue: exampleDialogue,
@@ -4538,6 +5021,7 @@ Output strictly in JSON:
 
   function resetRolePlay() {
     state.rolePlayTurns = [];
+    state.writtenPrescription = createEmptyPrescription();
     state.evaluation = null;
     state.isRecording = false;
     state.isEvaluating = false;
@@ -4657,6 +5141,7 @@ Output strictly in JSON:
     state.userScore = null;
     state.topicCompletions = {};
     state.rolePlayTurns = [];
+    state.writtenPrescription = createEmptyPrescription();
     state.evaluation = null;
     state.quizIndex = 0;
     state.quizUserAnswers = [];
@@ -4690,6 +5175,11 @@ Output strictly in JSON:
     evaluateRolePlay: evaluateRolePlay,
     resetRolePlay: resetRolePlay,
     setRolePlayLang: setRolePlayLang,
+    updateRxField: updateRxField,
+    updateRxItemField: updateRxItemField,
+    toggleRxEmergency: toggleRxEmergency,
+    addRxItemRow: addRxItemRow,
+    removeRxItemRow: removeRxItemRow,
     openReviewTranscript: openReviewTranscript,
     closeReviewTranscript: closeReviewTranscript,
     changeReviewTopic: changeReviewTopic,
@@ -4720,6 +5210,10 @@ Output strictly in JSON:
     computeConfidence: computeConfidence,
     auditClinicalIntegrity: auditClinicalIntegrity,
     evaluateDirectorMandatesDeterministic: evaluateDirectorMandatesDeterministic,
+    createEmptyPrescription: createEmptyPrescription,
+    getPrescriptionCompleteness: getPrescriptionCompleteness,
+    formatPrescriptionForPrompt: formatPrescriptionForPrompt,
+    evaluateWrittenPrescriptionDeterministic: evaluateWrittenPrescriptionDeterministic,
     parseOptionalScore: parseOptionalScore,
     computeTopicCompletionStatus: computeTopicCompletionStatus
   };

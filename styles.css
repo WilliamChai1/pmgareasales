@@ -1581,7 +1581,8 @@ th { background: #ffebee; color: var(--primary-dark); }
   gap: 5px;
   margin-top: 6px;
 }
-.director-mandate-pill {
+.director-mandate-pill,
+.director-mandate-chip {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-left: 3px solid #0d9488;
@@ -1604,6 +1605,185 @@ th { background: #ffebee; color: var(--primary-dark); }
 .sixs-audit-pill.audit-good { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
 .sixs-audit-pill.audit-fair { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
 .sixs-audit-pill.audit-low { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+/* ─── DPOS CASE PRESCRIPTION PAD (Rx) ─────────────────────────────────────── */
+.dpos-rx-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-top: 4px solid #0f766e;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  text-align: left;
+  box-sizing: border-box;
+}
+.dpos-rx-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.dpos-rx-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.dpos-rx-status-pill.rx-pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.dpos-rx-status-pill.rx-ready { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.dpos-rx-status-pill.rx-emergency { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+.dpos-rx-emergency-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #991b1b;
+  cursor: pointer;
+}
+.dpos-rx-emergency-bar input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #dc2626;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.dpos-rx-field-label {
+  display: block;
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+}
+.dpos-rx-input,
+.dpos-rx-select,
+.dpos-rx-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 0.78rem;
+  color: #0f172a;
+  background: #f8fafc;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dpos-rx-input:focus,
+.dpos-rx-select:focus,
+.dpos-rx-textarea:focus {
+  outline: none;
+  border-color: #0d9488;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.12);
+}
+
+.dpos-rx-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+}
+.dpos-rx-row {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dpos-rx-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.dpos-rx-row-fields {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr;
+  gap: 6px;
+}
+@media (max-width: 640px) {
+  .dpos-rx-row-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.dpos-rx-cat-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 5px;
+  letter-spacing: 0.02em;
+}
+.dpos-rx-cat-badge.cat-hb { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
+.dpos-rx-cat-badge.cat-hm { background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+
+.dpos-rx-add-btn {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px dashed #14b8a6;
+  border-radius: 7px;
+  padding: 6px 11px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dpos-rx-add-btn:hover {
+  background: #ccfbf1;
+}
+.dpos-rx-remove-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.dpos-rx-remove-btn:hover {
+  color: #dc2626;
+}
+
+.dpos-rx-summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+  background: #ffffff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dpos-rx-summary-table th,
+.dpos-rx-summary-table td {
+  border: 1px solid #e2e8f0;
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.dpos-rx-summary-table th {
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
 
 
 
