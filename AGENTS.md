@@ -30,6 +30,7 @@ Repository: `WilliamChai1/pmgareasales` (live frontend: `https://williamchai1.gi
 ### Cloud Automation Scripts & GitHub Actions
 - `scripts/send_daily_briefing_cron.js` — Node cron script (supports `PMG_API_URL` and `PMG_BRANCH` env overrides; defaults to live Apps Script `API_URL` and `"Kota Sentosa"`). Invoked daily at `15:00 UTC` (`23:00 MYT`) by `.github/workflows/daily_briefing_cron.yml`.
 - `scripts/sync_house_brands.js` — Node sync script using relative `path.join(__dirname, '..', 'data', ...)` to refresh `data/house_brands_catalog.json` and `data/house_brands.js` from `https://jasehealthcare.com/wp-json/wp/v2`. Scheduled weekly by `.github/workflows/sync_house_brands.yml`.
+- `scripts/check_gemini_models.js` — Gemini Model Watchdog audit & live `/v1beta/models` discovery CLI enforcing best-fit Gemini models per workload across `dpos.js`, `app.js`, and `backend/Code.gs`. Invoked on AI code pushes/PRs and weekly by `.github/workflows/check_gemini_models.yml`.
 
 ---
 
@@ -41,12 +42,14 @@ Repository: `WilliamChai1/pmgareasales` (live frontend: `https://williamchai1.gi
 - `.agents/agents/frontline-upsell-coach.md` — Acute symptom House Brand pairings, PWP (>RM20), GWP (RM250+), and SCP coaching.
 - `.agents/agents/operational-compliance-agent.md` — FEFO, daily gondola front-to-back clean photo, refill/price tag verification, and dispensing safety logs.
 - `.agents/agents/push-notification-dispatcher.md` — Web Push SDK, HTML5 Notification, and `ntfy.sh` teammate alert coordination.
+- `.agents/agents/gemini-model-watchdog.md` — Gemini model lifecycle auditor & workload-fit optimizer (Audio vs. Clinical Rubric JSON vs. Multilingual Text).
 
 ### Skills (`.agents/skills/`)
 - `.agents/skills/pmg-daily-sales-briefing/SKILL.md`
 - `.agents/skills/dpos-clinical-academy/SKILL.md`
 - `.agents/skills/pmg-6s-gondola-audit/SKILL.md`
 - `.agents/skills/pmg-house-brands-sync/SKILL.md`
+- `.agents/skills/pmg-gemini-model-watchdog/SKILL.md`
 
 ### Workflows (`.agents/workflows/`)
 - `.agents/workflows/cloud-workspace-guide.md`
@@ -57,3 +60,5 @@ Repository: `WilliamChai1/pmgareasales` (live frontend: `https://williamchai1.gi
 1. Never commit `.env`, private keys, OAuth tokens, `.clasp.json`, `node_modules/`, or PDPA-sensitive patient records (enforced via `.gitignore`).
 2. Keep all script paths relative (`__dirname` / repo root) or driven by environment variables; never hardcode local PC paths (`C:\Users\...`, OneDrive, Desktop).
 3. Validate modified JS files with `node --check` before committing, and bump `sw.js` `CACHE_NAME` + `index.html` `?v=` parameters consistently when frontend assets change.
+4. Run `node scripts/check_gemini_models.js` (and consult `gemini-model-watchdog`) whenever updating `dpos.js`, `app.js`, or `backend/Code.gs` to verify best-fit active Gemini models and zero retired model IDs.
+

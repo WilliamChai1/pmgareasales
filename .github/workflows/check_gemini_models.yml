@@ -1,0 +1,41 @@
+name: Gemini Model Watchdog & Best-Fit Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app.js'
+      - 'dpos.js'
+      - 'backend/Code.gs'
+      - 'scripts/check_gemini_models.js'
+      - '.github/workflows/check_gemini_models.yml'
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'dpos.js'
+      - 'backend/Code.gs'
+      - 'scripts/check_gemini_models.js'
+  schedule:
+    # Run every Monday at 00:30 UTC (8:30 AM MYT) to spot newly released Gemini Flash / Flash-Lite models
+    - cron: '30 0 * * 1'
+  workflow_dispatch:
+
+jobs:
+  audit-gemini-models:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Gemini Model Watchdog Audit
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/check_gemini_models.js --live

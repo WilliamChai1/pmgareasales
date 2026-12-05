@@ -64,6 +64,16 @@ Automatically activate and consult these specialized agent personas based on the
     - A new DPOS weekly training module or clinical topic is introduced.
   - Ensure cross-platform delivery across Android Chrome, iOS Safari 16.4+ PWA, and desktop browsers.
 
+### 🤖 Agent 6: Gemini Model Watchdog & Best-Fit Optimizer (`gemini-model-watchdog`)
+- **Role**: AI model lifecycle auditor and workload-fit optimizer across `dpos.js`, `app.js`, and `backend/Code.gs`.
+- **Responsibilities**:
+  - Automatically check Google's latest Gemini API models (`ai.google.dev/gemini-api/docs/models`) and run `node scripts/check_gemini_models.js` whenever `pmgareasales` AI code or app versions are updated.
+  - Route each workload to the best-fit active Gemini tier:
+    - **Voice Audio Input (`dpos.js` `handleRecordedAudio`)**: Lowest audio-input latency Flash-Lite (`gemini-3.1-flash-lite` ➡️ `gemini-3.5-flash-lite` ➡️ `3.6/3.8-flash`) with `thinkingConfig: { thinkingLevel: "MINIMAL" }` and native compressed audio.
+    - **Clinical Rubric & Rx Evaluation (`dpos.js` `evaluateRolePlay`)**: `gemini-3.5-flash-lite` primary with `thinkingConfig: { thinkingLevel: "LOW" }`.
+    - **Multilingual Text & Store Strategy (`app.js`, `translateQuiz`)**: `gemini-3.5-flash-lite` ➡️ `gemini-3.1-flash-lite` ➡️ `3.6/3.8-flash` with `thinkingConfig: { thinkingLevel: "MINIMAL" }`.
+  - Block retired/deprecated model IDs (`1.x`, `2.0`, `2.5`, deprecated non-lite `3.5-flash`) and deprecated `thinkingBudget` parameters.
+
 ---
 
 ## 3. Antigravity Cloud Workspace Map
@@ -77,11 +87,14 @@ All workspace rules, agent personas, skills, and maintenance workflows are packa
   - `.agents/agents/frontline-upsell-coach.md` (`frontline-upsell-coach`)
   - `.agents/agents/operational-compliance-agent.md` (`operational-compliance-agent`)
   - `.agents/agents/push-notification-dispatcher.md` (`push-notification-dispatcher`)
+  - `.agents/agents/gemini-model-watchdog.md` (`gemini-model-watchdog`)
 - **Domain Skills** (`.agents/skills/`):
   - `.agents/skills/pmg-daily-sales-briefing/SKILL.md`
   - `.agents/skills/dpos-clinical-academy/SKILL.md`
   - `.agents/skills/pmg-6s-gondola-audit/SKILL.md`
   - `.agents/skills/pmg-house-brands-sync/SKILL.md`
+  - `.agents/skills/pmg-gemini-model-watchdog/SKILL.md`
 - **Cloud Maintenance Workflow** (`.agents/workflows/`):
   - `.agents/workflows/cloud-workspace-guide.md`
+
 

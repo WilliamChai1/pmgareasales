@@ -1360,10 +1360,9 @@ STRICT CONSTRAINTS & REAL-WORLD RULES:
 
   const candidateModels = [
     'gemini-3.5-flash-lite',
-    'gemini-3.8-flash',
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
-    'gemini-1.5-flash'
+    'gemini-3.1-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash'
   ];
 
   for (let kIdx = 0; kIdx < keys.length; kIdx++) {
@@ -1373,7 +1372,7 @@ STRICT CONSTRAINTS & REAL-WORLD RULES:
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${curKey}`, {
+        let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${curKey}`, {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -1383,11 +1382,25 @@ STRICT CONSTRAINTS & REAL-WORLD RULES:
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 600
+              maxOutputTokens: 600,
+              thinkingConfig: { thinkingLevel: 'MINIMAL' }
             }
           })
         });
+        if (response.status === 400) {
+          response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${curKey}`, {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'x-goog-api-key': curKey
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 600 }
+            })
+          });
+        }
 
         clearTimeout(timeoutId);
 
@@ -2538,10 +2551,9 @@ async function testGeminiConnection() {
 
   const candidateModels = [
     'gemini-3.5-flash-lite',
-    'gemini-3.8-flash',
-    'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
-    'gemini-1.5-flash'
+    'gemini-3.1-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash'
   ];
 
   let verifiedCount = 0;
@@ -4284,10 +4296,9 @@ async function callGeminiBriefingTranslator(prompt) {
 
   const candidateModels = [
     "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-1.5-flash"
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash"
   ];
 
   for (let kIdx = 0; kIdx < keys.length; kIdx++) {
@@ -4297,7 +4308,7 @@ async function callGeminiBriefingTranslator(prompt) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 7000);
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${curKey}`, {
+        let response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${curKey}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -4307,11 +4318,27 @@ async function callGeminiBriefingTranslator(prompt) {
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
-              temperature: 0.2,
-              responseMimeType: "application/json"
+              responseMimeType: "application/json",
+              thinkingConfig: { thinkingLevel: "MINIMAL" }
             }
           })
         });
+        if (response.status === 400) {
+          response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${curKey}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": curKey
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                responseMimeType: "application/json"
+              }
+            })
+          });
+        }
 
         clearTimeout(timeoutId);
 
