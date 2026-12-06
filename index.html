@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=80.8">
+  <link rel="stylesheet" href="./styles.css?v=80.9">
   <script>
     // Register Native PMG Service Worker with immediate cache-bypassing update check
     if ('serviceWorker' in navigator) {
@@ -24,7 +24,7 @@
       window.addEventListener('load', function() {
         const isGhPages = window.location.hostname.includes("github.io");
         const swScope = isGhPages ? "/pmgareasales/" : "/";
-        navigator.serviceWorker.register('./sw.js?v=80.8', { scope: swScope, updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=80.9', { scope: swScope, updateViaCache: 'none' })
           .then(function(reg) {
             console.log("Native PMG Service Worker active on scope:", reg.scope);
             try { reg.update(); } catch(e) {}
@@ -525,7 +525,7 @@
     <div id="lastUpdated" class="sync-status">Waiting for login...</div>
     <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
       <button class="btn-logout" id="pushNotifyBtn" style="background:#0284c7; display:flex; align-items:center; gap:5px;" onclick="openPushModal()">🔔 Alerts</button>
-      <button class="btn-logout" style="background:#0f766e;" onclick="forceUpdatePmgApp()">🔄 v80.8</button>
+      <button class="btn-logout" style="background:#0f766e;" onclick="forceUpdatePmgApp()">🔄 v80.9</button>
       <button class="btn-logout" id="installAppBtn" style="display:none; background:#2e7d32;" onclick="installPWA()">📲 Install App</button>
       <button class="btn-logout" onclick="logout()">Logout</button>
     </div>
@@ -736,6 +736,45 @@
       <div class="briefing-sec-box" style="background: #faf5ff; border-color: #e9d5ff;">
         <div class="briefing-sec-title" id="dashBriefingTitle5" style="color: #6b21a8;">4. Recognition & Team Encouragement</div>
         <div class="briefing-sec-content" id="dashBriefingSec5" style="color: #4a044e;">-</div>
+      </div>
+
+      <!-- Teammate Read Acknowledgement Box (Visible to all teammates) -->
+      <div class="briefing-ack-box" id="briefingAckSection">
+        <button type="button" class="btn-briefing-ack" id="btnAcknowledgeBriefing" onclick="acknowledgeDailyBriefing()">
+          ✅ I Have Read &amp; Understood Today's Briefing
+        </button>
+        <div class="briefing-ack-done" id="briefingAckDoneBanner" style="display:none;">
+          <span id="briefingAckDoneText">✅ Read &amp; Acknowledged</span>
+          <span class="briefing-ack-sync-pill" id="briefingAckSyncPill">☁️ Synced</span>
+        </div>
+      </div>
+
+      <!-- PIC / Manager Read-Receipt Tracker Panel -->
+      <div class="briefing-reads-panel" id="picBriefingReadsPanel" style="display:none;">
+        <div class="briefing-reads-header">
+          <div>
+            <div style="font-size: 0.82rem; font-weight: 800; color: #0f172a;">
+              👁️ Teammate Read Record: <span id="picBriefingReadCount" style="color: #047857;">0 / 0 Read</span>
+            </div>
+            <div style="font-size: 0.68rem; color: #64748b;" id="picBriefingReadSubtext">
+              Live acknowledgement status for today's briefing.
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn-logout" style="background: #e2e8f0; color: #1e293b; padding: 4px 10px; font-size: 0.72rem; margin: 0;" onclick="refreshBriefingReadReceipts(false)">
+              🔄 Refresh
+            </button>
+            <button type="button" class="btn-logout" style="background: #0f766e; color: white; padding: 4px 10px; font-size: 0.72rem; margin: 0;" onclick="openBriefingReadRecordModal()">
+              📋 Full Record
+            </button>
+          </div>
+        </div>
+        <div class="briefing-reads-progress-track">
+          <div class="briefing-reads-progress-fill" id="picBriefingReadBar" style="width: 0%;"></div>
+        </div>
+        <div class="briefing-reads-chips" id="picBriefingReadChips">
+          <!-- Populated dynamically by renderBriefingAcknowledgement() -->
+        </div>
       </div>
 
       <!-- Action Buttons Row -->
@@ -1079,6 +1118,56 @@
     </div>
   </div>
 
+  <!-- PIC Daily Briefing Read-Receipt Record & History Modal (v80.9) -->
+  <div id="briefingReadRecordModal" class="overlay" style="display:none; z-index: 3150;">
+    <div class="login-box" style="width: 95%; max-width: 600px; padding: 18px; text-align: left; max-height: 90vh; overflow-y: auto;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px;">
+        <div>
+          <h3 style="margin: 0; color: #0f766e; font-size: 1.08rem;">👁️ Daily Briefing Read Record</h3>
+          <div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">
+            Date: <b id="briefingReadModalDate">-</b> | Branch: <b id="briefingReadModalBranch">-</b>
+          </div>
+        </div>
+        <button type="button" class="btn-logout" style="padding: 4px 10px; margin: 0; font-size: 0.85rem;" onclick="closeBriefingReadRecordModal()">✕</button>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+        <div id="briefingReadModalSummary" style="font-size: 0.82rem; font-weight: 800; color: #047857;">0 / 0 Teammates Acknowledged</div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn-logout" style="background: #e2e8f0; color: #1e293b; padding: 5px 10px; font-size: 0.74rem; margin: 0;" onclick="refreshBriefingReadReceipts(false)">🔄 Refresh</button>
+          <button type="button" class="btn-logout" style="background: #d97706; color: white; padding: 5px 10px; font-size: 0.74rem; margin: 0;" onclick="copyBriefingUnreadReminder()">📋 Copy Pending Reminder</button>
+        </div>
+      </div>
+
+      <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 16px;">
+        <table class="briefing-reads-table">
+          <thead>
+            <tr>
+              <th>Teammate</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Time Read (MYT)</th>
+            </tr>
+          </thead>
+          <tbody id="briefingReadModalTbody">
+            <tr><td colspan="4" style="text-align:center; color:#64748b;">Loading read records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="briefingReadHistoryBlock">
+        <div style="font-size: 0.8rem; font-weight: 800; color: #334155; margin-bottom: 6px;">📅 Recent Read History (Last 14 Days)</div>
+        <div id="briefingReadHistoryList" style="font-size: 0.75rem; color: #475569;">
+          No past read history recorded yet.
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; text-align: right;">
+        <button type="button" class="btn-logout" style="padding: 9px 18px; margin: 0;" onclick="closeBriefingReadRecordModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DPOS ACADEMY VIEW -->
   <div id="academyView" style="display:none; padding: 0 10px 40px 10px; max-width: 600px; margin: 0 auto;">
     <div id="academyRoot"></div>
@@ -1130,11 +1219,11 @@
   </div>
 
   <script src="./data/house_brands.js"></script>
-  <script src="./data/clinical_upsell_modules.js?v=80.8"></script>
-  <script src="./data/dpos_week1.js?v=80.8"></script>
-  <script src="./data/dpos_localized_quizzes.js?v=80.8"></script>
-  <script src="./data/dpos_catalog.js?v=80.8"></script>
-  <script src="./dpos.js?v=80.8"></script>
-  <script src="./app.js?v=80.8"></script>
+  <script src="./data/clinical_upsell_modules.js?v=80.9"></script>
+  <script src="./data/dpos_week1.js?v=80.9"></script>
+  <script src="./data/dpos_localized_quizzes.js?v=80.9"></script>
+  <script src="./data/dpos_catalog.js?v=80.9"></script>
+  <script src="./dpos.js?v=80.9"></script>
+  <script src="./app.js?v=80.9"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pmg-hub-v80.8';
+const CACHE_NAME = 'pmg-hub-v80.9';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

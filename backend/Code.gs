@@ -74,6 +74,16 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    if (request.action === "acknowledgeDailyBriefing") {
+      return ContentService.createTextOutput(JSON.stringify(acknowledgeDailyBriefing(request)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (request.action === "getBriefingReads") {
+      return ContentService.createTextOutput(JSON.stringify(getBriefingReads(request.branch, request.date)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (request.action === "saveOneSignalKeys") {
       return ContentService.createTextOutput(JSON.stringify(saveOneSignalKeys(request)))
         .setMimeType(ContentService.MimeType.JSON);
@@ -704,6 +714,7 @@ function getDashboardData(requestedBranch, role, username) {
     geminiKey: scriptKey,
     oneSignalAppId: PropertiesService.getScriptProperties().getProperty("ONESIGNAL_APP_ID") || "",
     dailyBriefing: getDailyBriefing(reqBranchUpper),
+    briefingReads: getBriefingReads(reqBranchUpper),
     latestSalesDate: latestDateKey,
     leadersJobscope: getLeadersJobscope(reqBranchUpper),
     sixSPhotos: get6sPhotos(reqBranchUpper),
@@ -1543,14 +1554,25 @@ function saveDailyBriefing(req) {
     }
 
     if (foundRow > 0) {
-      sheet.getRange(foundRow, 1, 1, 5).setValues([[dateKey, branch, briefingJson, updatedBy, nowIso]]);
+      // Preserve any existing readReceipts on the same briefing date when PIC edits text
+      try {
+        const existingJson = values[foundRow - 1][2];
+        const existingObj = existingJson ? JSON.parse(existingJson) : null;
+        if (existingObj && Array.isArray(existingObj.readReceipts) && existingObj.readReceipts.length > 0) {
+          briefingData.readReceipts = mergeBriefingReadReceiptsBackend(existingObj.readReceipts, briefingData.readReceipts || []);
+        }
+      } catch (e) {}
+      const mergedBriefingJson = JSON.stringify(briefingData);
+      sheet.getRange(foundRow, 1, 1, 5).setValues([[dateKey, branch, mergedBriefingJson, updatedBy, nowIso]]);
+      try {
+        PropertiesService.getScriptProperties().setProperty("BRIEFING_" + branchUpper, mergedBriefingJson);
+      } catch (e) {}
     } else {
       sheet.appendRow([dateKey, branch, briefingJson, updatedBy, nowIso]);
+      try {
+        PropertiesService.getScriptProperties().setProperty("BRIEFING_" + branchUpper, briefingJson);
+      } catch (e) {}
     }
-
-    try {
-      PropertiesService.getScriptProperties().setProperty("BRIEFING_" + branchUpper, briefingJson);
-    } catch (e) {}
 
     if (req.sendPush) {
       const pushTitle = "📊 PMG " + branch + " Daily Briefing Ready!";
@@ -1605,42 +1627,234 @@ function getDailyBriefing(branch) {
     const sheet = ss.getSheetByName("PMG_Daily_Briefing");
     const branchUpper = String(branch || "").trim().toUpperCase();
 
+    let parsed = null;
     if (!sheet) {
       const cached = PropertiesService.getScriptProperties().getProperty("BRIEFING_" + branchUpper);
-      return cached ? JSON.parse(cached) : null;
-    }
-
-    const values = sheet.getDataRange().getValues();
-    if (values.length <= 1) {
-      const cached = PropertiesService.getScriptProperties().getProperty("BRIEFING_" + branchUpper);
-      return cached ? JSON.parse(cached) : null;
-    }
-
-    for (let i = values.length - 1; i >= 1; i--) {
-      const rBranchUpper = String(values[i][1]).trim().toUpperCase();
-      if (rBranchUpper === branchUpper || branchUpper === "ALL" || !branchUpper) {
-        try {
-          const parsed = JSON.parse(values[i][2]);
-          parsed.updatedBy = values[i][3];
-          parsed.updatedAt = values[i][4];
-          return parsed;
-        } catch (e) {}
+      parsed = cached ? JSON.parse(cached) : null;
+    } else {
+      const values = sheet.getDataRange().getValues();
+      if (values.length <= 1) {
+        const cached = PropertiesService.getScriptProperties().getProperty("BRIEFING_" + branchUpper);
+        parsed = cached ? JSON.parse(cached) : null;
+      } else {
+        for (let i = values.length - 1; i >= 1; i--) {
+          const rBranchUpper = String(values[i][1]).trim().toUpperCase();
+          if (rBranchUpper === branchUpper || branchUpper === "ALL" || !branchUpper) {
+            try {
+              parsed = JSON.parse(values[i][2]);
+              parsed.updatedBy = values[i][3];
+              parsed.updatedAt = values[i][4];
+              break;
+            } catch (e) {}
+          }
+        }
+        if (!parsed && values.length > 1) {
+          try {
+            const lastRow = values[values.length - 1];
+            parsed = JSON.parse(lastRow[2]);
+            parsed.updatedBy = lastRow[3];
+            parsed.updatedAt = lastRow[4];
+          } catch (e) {}
+        }
       }
     }
 
-    if (values.length > 1) {
+    if (parsed) {
       try {
-        const lastRow = values[values.length - 1];
-        const parsed = JSON.parse(lastRow[2]);
-        parsed.updatedBy = lastRow[3];
-        parsed.updatedAt = lastRow[4];
-        return parsed;
+        const dateKey = normalizeDateKey(parsed.dateIsoKey || new Date());
+        const readsData = getBriefingReads(parsed.branch || branch, dateKey);
+        if (readsData && Array.isArray(readsData.receipts) && readsData.receipts.length > 0) {
+          parsed.readReceipts = mergeBriefingReadReceiptsBackend(parsed.readReceipts || [], readsData.receipts);
+        }
       } catch (e) {}
     }
 
-    return null;
+    return parsed;
   } catch (err) {
     return null;
+  }
+}
+
+// ─── DAILY BRIEFING READ ACKNOWLEDGEMENT & AUDIT SHEET (v80.9) ───────────────
+function mergeBriefingReadReceiptsBackend(listA, listB) {
+  const byKey = {};
+  const addItem = function(item) {
+    if (!item || typeof item !== "object") return;
+    const uKey = String(item.username || "").trim().toLowerCase().replace(/\s+/g, "");
+    const nKey = String(item.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const key = uKey || nKey;
+    if (!key) return;
+    const existing = byKey[key];
+    if (!existing) {
+      byKey[key] = item;
+    } else {
+      const tOld = existing.acknowledgedAt ? new Date(existing.acknowledgedAt).getTime() : 0;
+      const tNew = item.acknowledgedAt ? new Date(item.acknowledgedAt).getTime() : 0;
+      if (tNew >= tOld) {
+        byKey[key] = Object.assign({}, existing, item);
+      }
+    }
+  };
+  (Array.isArray(listA) ? listA : []).forEach(addItem);
+  (Array.isArray(listB) ? listB : []).forEach(addItem);
+  return Object.keys(byKey).map(function(k) { return byKey[k]; }).sort(function(a, b) {
+    const tA = a.acknowledgedAt ? new Date(a.acknowledgedAt).getTime() : 0;
+    const tB = b.acknowledgedAt ? new Date(b.acknowledgedAt).getTime() : 0;
+    return tA - tB;
+  });
+}
+
+function acknowledgeDailyBriefing(req) {
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    hasLock = lock.tryLock(8000);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    let sheet = ss.getSheetByName("PMG_Briefing_Reads");
+    if (!sheet) {
+      sheet = ss.insertSheet("PMG_Briefing_Reads");
+      sheet.appendRow(["DateKey", "Branch", "Username", "Name", "Role", "AcknowledgedAt", "AcknowledgedMyt", "BriefingUpdatedAt"]);
+    }
+
+    const branch = String(req.branch || "Kota Sentosa").trim();
+    const branchUpper = branch.toUpperCase();
+    const dateKey = normalizeDateKey(req.date || req.dateIsoKey || new Date());
+    const username = String(req.username || "").trim().toLowerCase();
+    const name = String(req.name || req.username || "Teammate").trim();
+    const role = String(req.role || "Staff").trim();
+    const briefingUpdatedAt = String(req.briefingUpdatedAt || "").trim();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const nowMyt = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "dd-MMM-yyyy hh:mm a");
+    const matchKey = username.replace(/\s+/g, "") || name.toLowerCase().replace(/\s+/g, " ");
+
+    const values = sheet.getDataRange().getValues();
+    let foundRow = -1;
+    for (let i = 1; i < values.length; i++) {
+      const rDateKey = normalizeDateKey(values[i][0]);
+      const rBranchUpper = String(values[i][1] || "").trim().toUpperCase();
+      const rUser = String(values[i][2] || "").trim().toLowerCase().replace(/\s+/g, "");
+      const rName = String(values[i][3] || "").trim().toLowerCase().replace(/\s+/g, " ");
+      if (rDateKey === dateKey && rBranchUpper === branchUpper && ((rUser && rUser === matchKey) || (rName && rName === name.toLowerCase().replace(/\s+/g, " ")))) {
+        foundRow = i + 1;
+        break;
+      }
+    }
+
+    if (foundRow > 0) {
+      // Preserve earliest acknowledged timestamp if already read today, while updating metadata
+      const existingIso = values[foundRow - 1][5] || nowIso;
+      const existingMyt = values[foundRow - 1][6] || nowMyt;
+      sheet.getRange(foundRow, 1, 1, 8).setValues([[dateKey, branch, username, name, role, existingIso, existingMyt, briefingUpdatedAt]]);
+    } else {
+      sheet.appendRow([dateKey, branch, username, name, role, nowIso, nowMyt, briefingUpdatedAt]);
+    }
+
+    const receipt = {
+      dateIsoKey: dateKey,
+      branch: branch,
+      username: username,
+      name: name,
+      role: role,
+      acknowledgedAt: foundRow > 0 ? (values[foundRow - 1][5] || nowIso) : nowIso,
+      acknowledgedMyt: foundRow > 0 ? (values[foundRow - 1][6] || nowMyt) : nowMyt
+    };
+
+    // Also mirror merged readReceipts into PMG_Daily_Briefing row for single-fetch consistency
+    try {
+      const bSheet = ss.getSheetByName("PMG_Daily_Briefing");
+      if (bSheet) {
+        const bVals = bSheet.getDataRange().getValues();
+        for (let i = bVals.length - 1; i >= 1; i--) {
+          const bDateKey = normalizeDateKey(bVals[i][0]);
+          const bBranchUpper = String(bVals[i][1] || "").trim().toUpperCase();
+          if (bDateKey === dateKey && bBranchUpper === branchUpper) {
+            const bObj = JSON.parse(bVals[i][2]);
+            bObj.readReceipts = mergeBriefingReadReceiptsBackend(bObj.readReceipts || [], [receipt]);
+            const updatedJson = JSON.stringify(bObj);
+            bSheet.getRange(i + 1, 3).setValue(updatedJson);
+            try {
+              PropertiesService.getScriptProperties().setProperty("BRIEFING_" + branchUpper, updatedJson);
+            } catch (e) {}
+            break;
+          }
+        }
+      }
+    } catch (mirrorErr) {}
+
+    const refreshed = getBriefingReads(branch, dateKey);
+    return {
+      success: true,
+      message: "Briefing read acknowledged!",
+      receipt: receipt,
+      readReceipts: refreshed.receipts || [receipt],
+      history: refreshed.history || []
+    };
+  } catch (err) {
+    return { success: false, message: "Acknowledge briefing error: " + err.toString() };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+function getBriefingReads(branch, dateKeyOpt) {
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("PMG_Briefing_Reads");
+    const branchUpper = String(branch || "").trim().toUpperCase();
+    const targetDateKey = dateKeyOpt ? normalizeDateKey(dateKeyOpt) : "";
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 14);
+    const cutoffKey = normalizeDateKey(cutoff);
+
+    const receipts = [];
+    const history = [];
+
+    if (sheet) {
+      const values = sheet.getDataRange().getValues();
+      for (let i = 1; i < values.length; i++) {
+        const rDateKey = normalizeDateKey(values[i][0]);
+        const rBranch = String(values[i][1] || "").trim();
+        const rBranchUpper = rBranch.toUpperCase();
+        if (branchUpper && branchUpper !== "ALL" && rBranchUpper !== branchUpper) continue;
+
+        const rowObj = {
+          dateIsoKey: rDateKey,
+          branch: rBranch,
+          username: String(values[i][2] || "").trim().toLowerCase(),
+          name: String(values[i][3] || "").trim(),
+          role: String(values[i][4] || "Staff").trim(),
+          acknowledgedAt: values[i][5] ? String(values[i][5]) : "",
+          acknowledgedMyt: values[i][6] ? String(values[i][6]) : ""
+        };
+
+        if (rDateKey >= cutoffKey) {
+          history.push(rowObj);
+        }
+        if (!targetDateKey || rDateKey === targetDateKey) {
+          receipts.push(rowObj);
+        }
+      }
+    }
+
+    history.sort(function(a, b) {
+      if (a.dateIsoKey !== b.dateIsoKey) return a.dateIsoKey < b.dateIsoKey ? 1 : -1;
+      const tA = a.acknowledgedAt ? new Date(a.acknowledgedAt).getTime() : 0;
+      const tB = b.acknowledgedAt ? new Date(b.acknowledgedAt).getTime() : 0;
+      return tA - tB;
+    });
+
+    return {
+      success: true,
+      branch: branch || "ALL",
+      dateIsoKey: targetDateKey,
+      receipts: targetDateKey ? mergeBriefingReadReceiptsBackend([], receipts) : receipts,
+      history: history
+    };
+  } catch (err) {
+    return { success: false, receipts: [], history: [], message: err.toString() };
   }
 }
 

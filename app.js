@@ -3645,6 +3645,8 @@ window.addEventListener('popstate', (e) => {
   const reportModal = document.getElementById("reportModal");
   const actionPlanModal = document.getElementById("actionPlanModal");
   const houseBrandModal = document.getElementById("houseBrandModal");
+  const dailyBriefingModal = document.getElementById("dailyBriefingModal");
+  const briefingReadRecordModal = document.getElementById("briefingReadRecordModal");
   const signupBox = document.getElementById("signupBox");
 
   let modalClosed = false;
@@ -3658,6 +3660,14 @@ window.addEventListener('popstate', (e) => {
   }
   if (houseBrandModal && houseBrandModal.style.display === "flex") {
     closeHouseBrandModal(false);
+    modalClosed = true;
+  }
+  if (dailyBriefingModal && dailyBriefingModal.style.display === "flex") {
+    closeDailyBriefingModal(false);
+    modalClosed = true;
+  }
+  if (briefingReadRecordModal && briefingReadRecordModal.style.display === "flex") {
+    closeBriefingReadRecordModal(false);
     modalClosed = true;
   }
   if (signupBox && signupBox.style.display === "block") {
@@ -3917,11 +3927,16 @@ function renderDashboardDailyBriefing() {
   const contentWrapper = document.getElementById("dashBriefingContentWrapper");
   const pendingPrompt = document.getElementById("dashBriefingPendingPrompt");
 
-  let briefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing) || null;
+  const cloudBriefing = (currentData && currentData.dailyBriefing) || null;
+  let briefing = window.activeDailyBriefing || cloudBriefing || null;
+  let localReceipts = [];
   try {
     const local = localStorage.getItem("pmg_saved_briefing_" + branchUpper);
     if (local) {
       const parsedLocal = JSON.parse(local);
+      if (parsedLocal && Array.isArray(parsedLocal.readReceipts)) {
+        localReceipts = parsedLocal.readReceipts;
+      }
       if (!briefing || (parsedLocal && parsedLocal.updatedAt && (!briefing.updatedAt || new Date(parsedLocal.updatedAt) >= new Date(briefing.updatedAt)))) {
         briefing = parsedLocal;
       }
@@ -3941,6 +3956,11 @@ function renderDashboardDailyBriefing() {
 
   // RECONCILE: Ensure briefing financial metrics always tally 100% with live data
   briefing = reconcileBriefingFinancials(briefing, selectedBranch);
+  const cloudReceipts = (cloudBriefing && Array.isArray(cloudBriefing.readReceipts) && (!cloudBriefing.dateIsoKey || !briefing.dateIsoKey || cloudBriefing.dateIsoKey === briefing.dateIsoKey))
+    ? cloudBriefing.readReceipts
+    : [];
+  briefing.readReceipts = mergeBriefingReadReceipts(briefing.readReceipts || [], cloudReceipts, localReceipts, getLocalBriefingReads(branchUpper, briefing.dateIsoKey));
+
   window.activeDailyBriefing = briefing;
   if (currentData) currentData.dailyBriefing = briefing;
 
@@ -4002,6 +4022,629 @@ const BRIEFING_TITLES = {
     "4. Pengiktirafan & Semangat Pasukan"
   ]
 };
+
+const BRIEFING_ACK_LABELS = {
+  en: {
+    btn: "✅ I Have Read & Understood Today's Briefing",
+    saving: "⏳ Recording your acknowledgement...",
+    donePrefix: "✅ Read & Acknowledged by",
+    atWord: "at",
+    synced: "☁️ Synced",
+    syncing: "⏳ Syncing...",
+    retry: "⚠️ Retry Sync"
+  },
+  zh: {
+    btn: "✅ 我已阅读并了解今日晨会简报",
+    saving: "⏳ 正在保存您的已读记录...",
+    donePrefix: "✅ 已确认阅读：",
+    atWord: "于",
+    synced: "☁️ 已同步云端",
+    syncing: "⏳ 同步中...",
+    retry: "⚠️ 点击重试同步"
+  },
+  ms: {
+    btn: "✅ Saya Telah Membaca & Memahami Taklimat Hari Ini",
+    saving: "⏳ Merekodkan pengesahan anda...",
+    donePrefix: "✅ Telah Dibaca oleh",
+    atWord: "pada",
+    synced: "☁️ Disegerakkan",
+    syncing: "⏳ Menyelaras...",
+    retry: "⚠️ Cuba Semula"
+  }
+};
+
+let briefingAckSyncState = "synced";
+
+function normalizeBriefingAckKey(val) {
+  return String(val || "").trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, "");
+}
+
+function formatMytShortTime(isoOrMyt) {
+  if (!isoOrMyt) return "";
+  const str = String(isoOrMyt).trim();
+  const timeMatch = str.match(/(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
+  if (timeMatch) return timeMatch[1].toUpperCase();
+  const d = new Date(str);
+  if (isNaN(d.getTime())) return str;
+  try {
+    return d.toLocaleTimeString("en-MY", {
+      timeZone: "Asia/Kuala_Lumpur",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
+    }).toUpperCase();
+  } catch (e) {
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+}
+
+function getLocalBriefingReads(branchUpper, dateIsoKey) {
+  if (!branchUpper || !dateIsoKey) return [];
+  try {
+    const raw = localStorage.getItem(`pmg_briefing_reads_${branchUpper}_${dateIsoKey}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLocalBriefingReads(branchUpper, dateIsoKey, receipts) {
+  if (!branchUpper || !dateIsoKey) return;
+  try {
+    localStorage.setItem(`pmg_briefing_reads_${branchUpper}_${dateIsoKey}`, JSON.stringify(receipts || []));
+  } catch (e) {}
+}
+
+function mergeBriefingReadReceipts(...lists) {
+  const map = new Map();
+  const addItem = (item) => {
+    if (!item || typeof item !== "object") return;
+    const uKey = normalizeBriefingAckKey(item.username);
+    const nKey = normalizeBriefingAckKey(item.name);
+    const key = uKey || nKey;
+    if (!key) return;
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, { ...item });
+    } else {
+      const tOld = existing.acknowledgedAt ? new Date(existing.acknowledgedAt).getTime() : 0;
+      const tNew = item.acknowledgedAt ? new Date(item.acknowledgedAt).getTime() : 0;
+      map.set(key, tNew >= tOld ? { ...existing, ...item } : { ...item, ...existing });
+    }
+  };
+  lists.forEach(list => {
+    if (Array.isArray(list)) list.forEach(addItem);
+  });
+  return Array.from(map.values()).sort((a, b) => {
+    const tA = a.acknowledgedAt ? new Date(a.acknowledgedAt).getTime() : 0;
+    const tB = b.acknowledgedAt ? new Date(b.acknowledgedAt).getTime() : 0;
+    return tA - tB;
+  });
+}
+
+function getBriefingReadReceipts(briefing) {
+  if (!briefing) return [];
+  const branchUpper = String(briefing.branch || selectedBranch || DEFAULT_BRANCH).trim().toUpperCase();
+  const dateKey = briefing.dateIsoKey || formatMytIsoDate(new Date());
+  const fromBriefing = Array.isArray(briefing.readReceipts)
+    ? briefing.readReceipts.filter(r => !r.dateIsoKey || r.dateIsoKey === dateKey)
+    : [];
+  const fromApi = (currentData && currentData.briefingReads && Array.isArray(currentData.briefingReads.receipts))
+    ? currentData.briefingReads.receipts.filter(r => (!r.dateIsoKey || r.dateIsoKey === dateKey) && (!r.branch || String(r.branch).toUpperCase() === branchUpper))
+    : [];
+  const fromHistory = (currentData && currentData.briefingReads && Array.isArray(currentData.briefingReads.history))
+    ? currentData.briefingReads.history.filter(r => r.dateIsoKey === dateKey && (!r.branch || String(r.branch).toUpperCase() === branchUpper))
+    : [];
+  const fromLocal = getLocalBriefingReads(branchUpper, dateKey);
+  return mergeBriefingReadReceipts(fromBriefing, fromApi, fromHistory, fromLocal);
+}
+
+function doesReceiptMatchPerson(receipt, personName, personUsername) {
+  if (!receipt) return false;
+  const rUser = normalizeBriefingAckKey(receipt.username);
+  const rName = normalizeBriefingAckKey(receipt.name);
+  const pUser = normalizeBriefingAckKey(personUsername);
+  const pName = normalizeBriefingAckKey(personName);
+  if (pUser && rUser && pUser === rUser) return true;
+  if (pName && rName && (pName === rName || pName.includes(rName) || rName.includes(pName))) return true;
+  if (pUser && rName && (pUser === rName || rName.includes(pUser))) return true;
+  if (pName && rUser && (pName === rUser || pName.includes(rUser))) return true;
+  return false;
+}
+
+function buildBriefingRosterComparison(briefing) {
+  const receipts = getBriefingReadReceipts(briefing);
+  const rawStaff = (currentData && Array.isArray(currentData.staff)) ? currentData.staff : [];
+  const activeRoster = rawStaff
+    .filter(s => s && s.name && !/daniela|janet|meylina|ting|kenix/i.test(String(s.name)))
+    .map(s => ({
+      name: String(s.name).trim(),
+      username: String(s.username || "").trim(),
+      role: String(s.role || s.position || "Teammate").trim()
+    }));
+
+  const rows = [];
+  const matchedReceiptIndexes = new Set();
+
+  activeRoster.forEach(member => {
+    let matchedIdx = -1;
+    for (let i = 0; i < receipts.length; i++) {
+      if (doesReceiptMatchPerson(receipts[i], member.name, member.username)) {
+        matchedIdx = i;
+        break;
+      }
+    }
+    if (matchedIdx >= 0) {
+      matchedReceiptIndexes.add(matchedIdx);
+      const r = receipts[matchedIdx];
+      rows.push({
+        name: member.name,
+        role: r.role || member.role,
+        read: true,
+        timeLabel: formatMytShortTime(r.acknowledgedMyt || r.acknowledgedAt),
+        acknowledgedAt: r.acknowledgedAt || ""
+      });
+    } else {
+      rows.push({
+        name: member.name,
+        role: member.role,
+        read: false,
+        timeLabel: "",
+        acknowledgedAt: ""
+      });
+    }
+  });
+
+  // Include any acknowledged user not listed in today's sales CSV (e.g. PIC / off-duty teammate)
+  receipts.forEach((r, idx) => {
+    if (!matchedReceiptIndexes.has(idx)) {
+      rows.push({
+        name: r.name || r.username || "Teammate",
+        role: r.role || "Teammate",
+        read: true,
+        timeLabel: formatMytShortTime(r.acknowledgedMyt || r.acknowledgedAt),
+        acknowledgedAt: r.acknowledgedAt || ""
+      });
+    }
+  });
+
+  const readRows = rows.filter(r => r.read);
+  const pendingRows = rows.filter(r => !r.read);
+  return { rows, readRows, pendingRows, receipts };
+}
+
+function escapeBriefingHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderBriefingAcknowledgement(briefing, lang) {
+  const activeBriefing = briefing || window.activeDailyBriefing;
+  if (!activeBriefing) return;
+
+  const activeLang = lang || currentDashboardBriefingLang || "en";
+  const labels = BRIEFING_ACK_LABELS[activeLang] || BRIEFING_ACK_LABELS.en;
+  const receipts = getBriefingReadReceipts(activeBriefing);
+
+  // 1. Render current teammate's acknowledgement button vs confirmed badge
+  const btn = document.getElementById("btnAcknowledgeBriefing");
+  const doneBanner = document.getElementById("briefingAckDoneBanner");
+  const doneText = document.getElementById("briefingAckDoneText");
+  const syncPill = document.getElementById("briefingAckSyncPill");
+
+  const myName = (currentUser && currentUser.name) || (currentUser && currentUser.username) || "";
+  const myUsername = (currentUser && currentUser.username) || "";
+  const myReceipt = receipts.find(r => doesReceiptMatchPerson(r, myName, myUsername));
+
+  if (myReceipt) {
+    if (btn) btn.style.display = "none";
+    if (doneBanner) doneBanner.style.display = "flex";
+    const tStr = formatMytShortTime(myReceipt.acknowledgedMyt || myReceipt.acknowledgedAt);
+    if (doneText) {
+      doneText.innerText = `${labels.donePrefix} ${myReceipt.name || myName}${tStr ? ` ${labels.atWord} ${tStr}` : ""}`;
+    }
+    if (syncPill) {
+      if (briefingAckSyncState === "syncing") {
+        syncPill.innerText = labels.syncing;
+        syncPill.style.cursor = "default";
+        syncPill.onclick = null;
+      } else if (briefingAckSyncState === "error") {
+        syncPill.innerText = labels.retry;
+        syncPill.style.cursor = "pointer";
+        syncPill.onclick = () => acknowledgeDailyBriefing(true);
+      } else {
+        syncPill.innerText = labels.synced;
+        syncPill.style.cursor = "default";
+        syncPill.onclick = null;
+      }
+    }
+  } else {
+    if (btn) {
+      btn.style.display = "flex";
+      btn.disabled = false;
+      btn.innerText = labels.btn;
+    }
+    if (doneBanner) doneBanner.style.display = "none";
+  }
+
+  // 2. Render PIC / Manager inline Read-Receipt Tracker
+  const picPanel = document.getElementById("picBriefingReadsPanel");
+  if (!picPanel) return;
+
+  if (!isManagementOrPharmacist(currentUser)) {
+    picPanel.style.display = "none";
+    return;
+  }
+
+  picPanel.style.display = "block";
+  const comp = buildBriefingRosterComparison(activeBriefing);
+  const total = comp.rows.length;
+  const readCount = comp.readRows.length;
+  const pct = total > 0 ? Math.round((readCount / total) * 100) : 0;
+
+  const countEl = document.getElementById("picBriefingReadCount");
+  const subEl = document.getElementById("picBriefingReadSubtext");
+  const barEl = document.getElementById("picBriefingReadBar");
+  const chipsEl = document.getElementById("picBriefingReadChips");
+
+  if (countEl) countEl.innerText = `${readCount} / ${total} Read (${pct}%)`;
+  if (subEl) {
+    subEl.innerText = comp.pendingRows.length === 0 && total > 0
+      ? "🎉 All active teammates have acknowledged today's briefing!"
+      : `${comp.pendingRows.length} teammate${comp.pendingRows.length === 1 ? "" : "s"} pending acknowledgement.`;
+  }
+  if (barEl) barEl.style.width = `${pct}%`;
+
+  if (chipsEl) {
+    if (total === 0) {
+      chipsEl.innerHTML = `<span style="font-size:0.74rem; color:#64748b;">No teammates recorded yet.</span>`;
+    } else {
+      const readChips = comp.readRows.map(r =>
+        `<span class="briefing-read-chip">✅ ${escapeBriefingHtml(r.name)}${r.timeLabel ? ` <span style="opacity:0.8; font-weight:600;">(${escapeBriefingHtml(r.timeLabel)})</span>` : ""}</span>`
+      );
+      const pendingChips = comp.pendingRows.map(r =>
+        `<span class="briefing-pending-chip">⏳ ${escapeBriefingHtml(r.name)}</span>`
+      );
+      chipsEl.innerHTML = [...readChips, ...pendingChips].join("");
+    }
+  }
+}
+
+async function acknowledgeDailyBriefing(isRetry = false) {
+  const briefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
+  if (!briefing) return;
+
+  const activeLang = currentDashboardBriefingLang || "en";
+  const labels = BRIEFING_ACK_LABELS[activeLang] || BRIEFING_ACK_LABELS.en;
+  const btn = document.getElementById("btnAcknowledgeBriefing");
+  if (btn && !isRetry) {
+    btn.disabled = true;
+    btn.innerText = labels.saving;
+  }
+
+  const branch = briefing.branch || selectedBranch || (currentUser && currentUser.branch) || DEFAULT_BRANCH;
+  const branchUpper = String(branch).trim().toUpperCase();
+  const dateIsoKey = briefing.dateIsoKey || formatMytIsoDate(new Date());
+  const username = String((currentUser && currentUser.username) || "").trim().toLowerCase();
+  const name = String((currentUser && currentUser.name) || username || "Teammate").trim();
+  const role = String((currentUser && (currentUser.position || currentUser.role)) || "Staff").trim();
+  const nowIso = new Date().toISOString();
+  const nowMyt = `${briefing.dateDisplay || dateIsoKey} ${formatMytShortTime(nowIso)}`;
+
+  const newReceipt = {
+    dateIsoKey,
+    branch,
+    username,
+    name,
+    role,
+    acknowledgedAt: nowIso,
+    acknowledgedMyt: nowMyt
+  };
+
+  // 1. Optimistic local save & immediate UI confirmation
+  const mergedLocal = mergeBriefingReadReceipts(getBriefingReadReceipts(briefing), [newReceipt]);
+  briefing.readReceipts = mergedLocal;
+  window.activeDailyBriefing = briefing;
+  if (currentData) currentData.dailyBriefing = briefing;
+  saveLocalBriefingReads(branchUpper, dateIsoKey, mergedLocal);
+  try {
+    localStorage.setItem("pmg_saved_briefing_" + branchUpper, JSON.stringify(briefing));
+  } catch (e) {}
+
+  briefingAckSyncState = "syncing";
+  renderBriefingAcknowledgement(briefing, activeLang);
+
+  // 2. Primary Cloud Sync: dedicated atomic PMG_Briefing_Reads endpoint
+  let synced = false;
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "acknowledgeDailyBriefing",
+        branch,
+        date: dateIsoKey,
+        dateIsoKey,
+        username,
+        name,
+        role,
+        briefingUpdatedAt: briefing.updatedAt || ""
+      })
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      synced = true;
+      const serverMerged = mergeBriefingReadReceipts(briefing.readReceipts || [], data.readReceipts || [newReceipt]);
+      briefing.readReceipts = serverMerged;
+      saveLocalBriefingReads(branchUpper, dateIsoKey, serverMerged);
+      if (currentData) {
+        currentData.briefingReads = {
+          success: true,
+          branch,
+          dateIsoKey,
+          receipts: serverMerged,
+          history: Array.isArray(data.history) ? data.history : ((currentData.briefingReads && currentData.briefingReads.history) || [])
+        };
+      }
+      try {
+        localStorage.setItem("pmg_saved_briefing_" + branchUpper, JSON.stringify(briefing));
+      } catch (e) {}
+    }
+  } catch (err) {
+    console.warn("Primary acknowledgeDailyBriefing notice:", err);
+  }
+
+  // 3. Automatic Zero-Redeploy Fallback: merge into live PMG_Daily_Briefing JSON via existing endpoints
+  if (!synced) {
+    try {
+      let latestCloud = null;
+      try {
+        const fetchRes = await fetch(API_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "getDailyBriefing", branch })
+        });
+        const fetched = await fetchRes.json();
+        if (fetched && typeof fetched === "object" && (fetched.sec2 || fetched.sec5)) {
+          latestCloud = fetched;
+        }
+      } catch (e) {}
+
+      const baseBriefing = (latestCloud && (!latestCloud.dateIsoKey || latestCloud.dateIsoKey === dateIsoKey))
+        ? { ...latestCloud }
+        : { ...briefing };
+      baseBriefing.readReceipts = mergeBriefingReadReceipts(baseBriefing.readReceipts || [], briefing.readReceipts || [], [newReceipt]);
+
+      const saveRes = await fetch(API_URL, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "saveDailyBriefing",
+          branch,
+          date: dateIsoKey,
+          briefing: baseBriefing,
+          username: baseBriefing.updatedBy || briefing.updatedBy || "PIC",
+          sendPush: false
+        })
+      });
+      const saveData = await saveRes.json();
+      if (saveData && saveData.success) {
+        synced = true;
+        briefing.readReceipts = baseBriefing.readReceipts;
+        saveLocalBriefingReads(branchUpper, dateIsoKey, baseBriefing.readReceipts);
+        try {
+          localStorage.setItem("pmg_saved_briefing_" + branchUpper, JSON.stringify(briefing));
+        } catch (e) {}
+      }
+    } catch (fallbackErr) {
+      console.warn("Fallback briefing ack sync error:", fallbackErr);
+    }
+  }
+
+  briefingAckSyncState = synced ? "synced" : "error";
+  renderBriefingAcknowledgement(briefing, activeLang);
+  const modal = document.getElementById("briefingReadRecordModal");
+  if (modal && modal.style.display === "flex") {
+    renderBriefingReadRecordModal();
+  }
+}
+
+async function refreshBriefingReadReceipts(silent = false) {
+  const briefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
+  if (!briefing) return;
+
+  const branch = briefing.branch || selectedBranch || DEFAULT_BRANCH;
+  const branchUpper = String(branch).trim().toUpperCase();
+  const dateIsoKey = briefing.dateIsoKey || formatMytIsoDate(new Date());
+
+  let fetchedReceipts = [];
+  let fetchedHistory = null;
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "getBriefingReads", branch, date: dateIsoKey })
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      if (Array.isArray(data.receipts)) fetchedReceipts = data.receipts;
+      if (Array.isArray(data.history)) fetchedHistory = data.history;
+    }
+  } catch (e) {}
+
+  try {
+    const bRes = await fetch(API_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "getDailyBriefing", branch })
+    });
+    const bData = await bRes.json();
+    if (bData && Array.isArray(bData.readReceipts) && (!bData.dateIsoKey || bData.dateIsoKey === dateIsoKey)) {
+      fetchedReceipts = mergeBriefingReadReceipts(fetchedReceipts, bData.readReceipts);
+    }
+  } catch (e) {}
+
+  const merged = mergeBriefingReadReceipts(briefing.readReceipts || [], fetchedReceipts, getLocalBriefingReads(branchUpper, dateIsoKey));
+  briefing.readReceipts = merged;
+  saveLocalBriefingReads(branchUpper, dateIsoKey, merged);
+  if (currentData) {
+    currentData.dailyBriefing = briefing;
+    currentData.briefingReads = {
+      success: true,
+      branch,
+      dateIsoKey,
+      receipts: merged,
+      history: fetchedHistory || ((currentData.briefingReads && currentData.briefingReads.history) || [])
+    };
+  }
+  try {
+    localStorage.setItem("pmg_saved_briefing_" + branchUpper, JSON.stringify(briefing));
+  } catch (e) {}
+
+  renderBriefingAcknowledgement(briefing, currentDashboardBriefingLang);
+  const modal = document.getElementById("briefingReadRecordModal");
+  if (modal && modal.style.display === "flex") {
+    renderBriefingReadRecordModal();
+  }
+  if (!silent) {
+    const countEl = document.getElementById("picBriefingReadSubtext");
+    if (countEl) {
+      countEl.innerText = `Updated at ${formatMytShortTime(new Date().toISOString())}`;
+    }
+  }
+}
+
+function openBriefingReadRecordModal() {
+  const briefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
+  if (!briefing) return;
+
+  renderBriefingReadRecordModal();
+  const modal = document.getElementById("briefingReadRecordModal");
+  if (modal) {
+    modal.style.display = "flex";
+    history.pushState({ modal: "briefingReadRecordModal" }, "");
+  }
+  refreshBriefingReadReceipts(true);
+}
+
+function closeBriefingReadRecordModal(shouldPop = true) {
+  const modal = document.getElementById("briefingReadRecordModal");
+  if (modal) modal.style.display = "none";
+  if (shouldPop && history.state && history.state.modal === "briefingReadRecordModal") {
+    history.back();
+  }
+}
+
+function renderBriefingReadRecordModal() {
+  const briefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
+  if (!briefing) return;
+
+  const branch = briefing.branch || selectedBranch || DEFAULT_BRANCH;
+  const dateDisplay = briefing.dateDisplay || formatDisplayDate(new Date());
+  const comp = buildBriefingRosterComparison(briefing);
+
+  const dateEl = document.getElementById("briefingReadModalDate");
+  const branchEl = document.getElementById("briefingReadModalBranch");
+  const summaryEl = document.getElementById("briefingReadModalSummary");
+  const tbody = document.getElementById("briefingReadModalTbody");
+  const histEl = document.getElementById("briefingReadHistoryList");
+
+  if (dateEl) dateEl.innerText = dateDisplay;
+  if (branchEl) branchEl.innerText = branch;
+  const total = comp.rows.length;
+  const readCount = comp.readRows.length;
+  const pct = total > 0 ? Math.round((readCount / total) * 100) : 0;
+  if (summaryEl) {
+    summaryEl.innerText = `✅ ${readCount} / ${total} Teammates Acknowledged (${pct}%)`;
+  }
+
+  if (tbody) {
+    if (comp.rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#64748b;">No teammates found for this branch.</td></tr>`;
+    } else {
+      const ordered = [...comp.readRows, ...comp.pendingRows];
+      tbody.innerHTML = ordered.map(r => `
+        <tr>
+          <td style="font-weight:700; color:#0f172a;">${escapeBriefingHtml(r.name)}</td>
+          <td style="color:#475569;">${escapeBriefingHtml(r.role)}</td>
+          <td>
+            ${r.read
+              ? `<span class="briefing-read-chip" style="padding:2px 8px;">✅ Read</span>`
+              : `<span class="briefing-pending-chip" style="padding:2px 8px;">⏳ Pending</span>`}
+          </td>
+          <td style="font-family: monospace; color:#334155;">${r.read ? escapeBriefingHtml(r.timeLabel || "Recorded") : "—"}</td>
+        </tr>
+      `).join("");
+    }
+  }
+
+  if (histEl) {
+    const historyRows = (currentData && currentData.briefingReads && Array.isArray(currentData.briefingReads.history))
+      ? currentData.briefingReads.history
+      : [];
+    if (historyRows.length === 0) {
+      histEl.innerHTML = `<div style="color:#64748b; font-style:italic;">Today's records are shown above. Multi-day history automatically populates as teammates acknowledge briefings each day.</div>`;
+    } else {
+      const grouped = {};
+      historyRows.forEach(item => {
+        const dKey = item.dateIsoKey || "Unknown";
+        if (!grouped[dKey]) grouped[dKey] = [];
+        grouped[dKey].push(item);
+      });
+      const dateKeys = Object.keys(grouped).sort((a, b) => (a < b ? 1 : -1)).slice(0, 14);
+      histEl.innerHTML = dateKeys.map(dKey => {
+        const list = mergeBriefingReadReceipts([], grouped[dKey]);
+        const chips = list.map(item =>
+          `<span class="briefing-read-chip" style="font-size:0.68rem;">✅ ${escapeBriefingHtml(item.name || item.username)} (${escapeBriefingHtml(formatMytShortTime(item.acknowledgedMyt || item.acknowledgedAt))})</span>`
+        ).join("");
+        return `
+          <div style="padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:6px; background:#f8fafc;">
+            <div style="font-weight:800; color:#0f172a; margin-bottom:4px;">📅 ${escapeBriefingHtml(dKey)} — ${list.length} Read</div>
+            <div class="briefing-reads-chips">${chips}</div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+}
+
+function copyBriefingUnreadReminder() {
+  const briefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
+  if (!briefing) return;
+  const comp = buildBriefingRosterComparison(briefing);
+  const branch = (briefing.branch || selectedBranch || DEFAULT_BRANCH).toUpperCase();
+  const dateDisplay = briefing.dateDisplay || formatDisplayDate(new Date());
+
+  let msg = "";
+  if (comp.pendingRows.length === 0) {
+    msg = `🎉 *PMG ${branch} (${dateDisplay})*: All ${comp.readRows.length} teammates have read & acknowledged today's S.M.A.R.T. Daily Briefing! Great teamwork! 💪`;
+  } else {
+    const names = comp.pendingRows.map(r => `• ${r.name}`).join("\n");
+    msg = `📢 *Friendly Reminder — PMG ${branch} S.M.A.R.T. Daily Briefing (${dateDisplay})*\n\nHi team, please read today's briefing and tap *"✅ I Have Read & Understood"* in PMG Hub:\n${names}\n\n🔗 ${WEBAPP_LINK}`;
+  }
+
+  navigator.clipboard.writeText(msg).then(() => {
+    alert("📋 Reminder message copied! Ready to paste into Google Chat / WhatsApp.");
+  }).catch(() => {
+    const ta = document.createElement("textarea");
+    ta.value = msg;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    alert("📋 Reminder message copied! Ready to paste into Google Chat / WhatsApp.");
+  });
+}
 
 function getOrGenerateBriefingTranslation(briefing, lang) {
   if (!briefing) return null;
@@ -4086,6 +4729,9 @@ function updateDashboardBriefingText(lang) {
       }
     }
   });
+
+  // 4. Sync localized Teammate Acknowledgement Button & PIC Read-Receipt Panel
+  renderBriefingAcknowledgement(briefing, activeLang);
 }
 
 function switchDashboardBriefingLang(lang) {
@@ -4546,6 +5192,11 @@ async function saveAndPublishBriefing() {
     sec5: translateBriefingSec5Deterministic(sec5, 'ms')
   };
 
+  const existingActive = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
+  const existingSameDayReceipts = (existingActive && (!existingActive.dateIsoKey || existingActive.dateIsoKey === dateIsoKey))
+    ? getBriefingReadReceipts(existingActive)
+    : getLocalBriefingReads(branchUpper, dateIsoKey);
+
   const briefingPayload = {
     branch: branch,
     dateDisplay: dateDisplay,
@@ -4555,6 +5206,7 @@ async function saveAndPublishBriefing() {
     sec3: sec3,
     sec4: sec4,
     sec5: sec5,
+    readReceipts: existingSameDayReceipts,
     featuredModule: currentBriefingState.featuredModule || null,
     updatedBy: (currentUser && currentUser.name) || "PIC",
     updatedAt: new Date().toISOString(),
