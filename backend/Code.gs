@@ -802,7 +802,10 @@ function dposGetActiveWeek(username) {
           rolePlayCompleted: normRp !== null,
           languageUsed: scoreData[i][6],
           speakingConfidenceRating: scoreData[i][7],
-          status: computedStatus
+          status: computedStatus,
+          transcript: String(scoreData[i][9] || ''),
+          coachingTip: String(scoreData[i][10] || ''),
+          breakdown: String(scoreData[i][11] || '')
         };
         break;
       }
@@ -956,7 +959,8 @@ function dposSaveScore(req) {
         rolePlayCompleted: finalRolePlay !== null,
         languageUsed: finalLang,
         speakingConfidenceRating: finalConf,
-        status: finalStatus
+        status: finalStatus,
+        breakdown: finalBreakdown
       }
     };
   } catch (err) {

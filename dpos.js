@@ -38,6 +38,14 @@
     quizTranslations: {},
     rolePlayTurns: [], // { speaker: 'user'|'customer', text, audioScore, lang }
     writtenPrescription: createEmptyPrescription(),
+    savedSubmissions: {}, // topicKey -> { breakdownObj, transcript, coachingTip, rolePlayScore, languageUsed, speakingConfidenceRating, timestamp }
+    lastSaveStatus: null, // null | 'saving' | 'saved' | 'error'
+    lastSaveError: '',
+    lastSavePayload: null,
+    isSavingRxOnly: false,
+    showSavedSummary: false,
+    picMarkDraftVerdict: 'approved',
+    isSavingPicMark: false,
     isRecording: false,
     isSpeaking: false,
     isEvaluating: false,
@@ -787,15 +795,31 @@
     return lines.join('\n');
   }
 
+  function stripDiacritics(str) {
+    try {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    } catch (e) {
+      return String(str || '');
+    }
+  }
+
   function evaluateWrittenPrescriptionDeterministic(rx, transcriptText, userTurns, isEmergency, aiReview) {
     const data = rx || createEmptyPrescription();
     const comp = getPrescriptionCompleteness(data);
-    const userWords = (userTurns || []).map(t => t.text || '').join(' ').toLowerCase();
+    const userWordsRaw = (userTurns || []).map(t => t.text || '').join(' ');
+    const userWords = stripDiacritics(userWordsRaw).toLowerCase();
     const ai = (aiReview && typeof aiReview === 'object') ? aiReview : {};
 
     const strengths = Array.isArray(ai.strengths) ? ai.strengths.filter(Boolean).slice() : [];
     const corrections = Array.isArray(ai.corrections) ? ai.corrections.filter(Boolean).slice() : [];
+    const missingRecommendations = Array.isArray(ai.missing_recommendations)
+      ? ai.missing_recommendations.filter(Boolean).slice()
+      : (Array.isArray(ai.missingRecommendations) ? ai.missingRecommendations.filter(Boolean).slice() : []);
     const unexplainedItems = [];
+    const aiItemVerdicts = Array.isArray(ai.item_verdicts)
+      ? ai.item_verdicts
+      : (Array.isArray(ai.itemVerdicts) ? ai.itemVerdicts : []);
+    const itemVerdicts = [];
 
     const addStrength = (msg) => {
       if (msg && !strengths.some(s => s.toLowerCase().slice(0, 22) === msg.toLowerCase().slice(0, 22))) {
@@ -808,11 +832,29 @@
       }
     };
 
+    const findAiVerdictForItem = (itemName, idx) => {
+      const normName = stripDiacritics(itemName).toLowerCase().trim();
+      const matched = aiItemVerdicts.find(v => {
+        if (!v || !v.name) return false;
+        const vn = stripDiacritics(v.name).toLowerCase().trim();
+        return vn === normName || vn.includes(normName) || normName.includes(vn);
+      });
+      if (matched) return matched;
+      return aiItemVerdicts[idx] || null;
+    };
+
     if (isEmergency) {
       if (comp.emergencyReferralOnly && comp.filledItems.length === 0) {
         addStrength("🚨 Safe Emergency Disposition: Appropriately marked Emergency Referral Only without dispensing delaying OTC items.");
       } else if (comp.filledItems.length > 0) {
         addCorrection("⚠️ Emergency Safety Error: This is a critical red-flag emergency case — tick 'Emergency Referral Only' and refer to Hospital/ED immediately instead of dispensing OTC/supplements.");
+        comp.filledItems.forEach(it => {
+          itemVerdicts.push({
+            name: String(it.name || '').trim(),
+            verdict: 'wrong',
+            feedback: 'Emergency red-flag case — do not dispense OTC/supplements; refer urgently to Hospital/ED.'
+          });
+        });
       }
     } else {
       if (comp.filledItems.length === 0) {
@@ -826,50 +868,91 @@
         }
 
         const missingDosageNames = [];
-        comp.filledItems.forEach(it => {
+        comp.filledItems.forEach((it, idx) => {
           const name = String(it.name || '').trim();
           const dosage = String(it.dosage || '').trim();
           const purpose = String(it.purpose || '').trim();
-          const combinedItem = `${name} ${dosage} ${purpose}`.toLowerCase();
+          const combinedItem = stripDiacritics(`${name} ${dosage} ${purpose}`).toLowerCase();
+
+          let itemVerdict = 'correct';
+          const itemIssues = [];
 
           if (!dosage) {
             missingDosageNames.push(name);
+            itemVerdict = 'adjust';
+            itemIssues.push('Missing clear dosage & timing.');
           }
 
           // Paracetamol safety cap check (>4g/day or >8 tabs of 500mg)
           if (/(paracetamol|panadol|terrafast|acetaminophen)/i.test(combinedItem)) {
             if (/(\b[5-9]\s*g\b|\b10\s*g\b|\b(9|10|11|12)\s*(tab|tabs|tablet|tablets|biji|粒|片)\b|\b[5-9]000\s*mg\b)/i.test(combinedItem)) {
               addCorrection(`⚠️ Paracetamol Dosage Cap Violated (${name}): Adult maximum is 4g/day (max 8 tablets of 500mg in 24 hours).`);
+              itemVerdict = 'wrong';
+              itemIssues.push('Exceeds Paracetamol 4g/day safety cap.');
             }
           }
 
           // Antibiotic stewardship check on OTC Rx pad
           if (/\b(amoxicillin|augmentin|azithromycin|ciprofloxacin|cephalexin|doxycycline|clarithromycin|antibiotic|antibiotik)\b|抗生素/i.test(combinedItem)) {
             addCorrection(`⚠️ Antibiotic Stewardship Alert (${name}): Prescription antibiotics cannot be dispensed OTC for minor ailments — refer to a doctor if bacterial infection is suspected.`);
+            itemVerdict = 'wrong';
+            itemIssues.push('Prescription antibiotic cannot be dispensed OTC.');
           }
 
           // NSAID after-food safety reminder
           if (/\b(ibuprofen|diclofenac|mefenamic|ponstan|naproxen|meloxicam|celecoxib|ketoprofen|voltaren)\b/i.test(combinedItem)) {
-            const notesAll = `${dosage} ${purpose} ${data.counselingNotes || ''}`.toLowerCase();
+            const notesAll = stripDiacritics(`${dosage} ${purpose} ${data.counselingNotes || ''}`).toLowerCase();
             if (!/(after\s*food|after\s*meal|with\s*food|lepas\s*makan|selepas\s*makan|饭后)/i.test(notesAll)) {
               addCorrection(`⚠️ NSAID Counseling Gap (${name}): Always specify 'Take strictly after food' on the prescription and screen for gastric/kidney/warfarin risks.`);
+              if (itemVerdict !== 'wrong') itemVerdict = 'adjust';
+              itemIssues.push('Specify strictly after food (NSAID gastric safety).');
             }
           }
 
-          // Voice-to-Rx consistency check (Mandate 4 pre-prescription consent)
+          // Voice-to-Rx consistency check (Mandate 4 pre-prescription consent) with diacritic normalization
           if (userWords.length > 0) {
             const stopWords = new Set(['pmg', 'the', 'and', 'for', 'with', 'plus', 'gold', 'extra', 'care', 'health', 'nutrition', 'nutribridge', 'livemore', 'biowell', 'medicplast', 'tablet', 'tablets', 'capsule', 'capsules', 'syrup', 'cream', 'patch', 'mg', 'ml', '500mg', '1000mg', 'original']);
-            const tokens = name
-              .toLowerCase()
+            const normItemName = stripDiacritics(name).toLowerCase();
+            const tokens = normItemName
               .replace(/[–—\-\/(),.]+/g, ' ')
               .split(/\s+/)
               .filter(tok => (tok.length >= 4 && !stopWords.has(tok)) || /[\u4e00-\u9fa5]{2,}/.test(tok));
-            const fallbackTokens = tokens.length > 0 ? tokens : name.toLowerCase().split(/\s+/).filter(t => t.length >= 3);
+            const fallbackTokens = tokens.length > 0 ? tokens : normItemName.split(/\s+/).filter(t => t.length >= 3);
             const mentionedInVoice = fallbackTokens.length === 0 || fallbackTokens.some(tok => userWords.includes(tok));
             if (!mentionedInVoice) {
               unexplainedItems.push(name);
+              if (itemVerdict === 'correct') itemVerdict = 'adjust';
+              itemIssues.push('Not clearly named/explained verbally in voice transcript.');
             }
           }
+
+          // Merge AI per-item verdict if provided (deterministic safety errors always override upward)
+          const aiV = findAiVerdictForItem(name, idx);
+          let finalFeedback = itemIssues.join(' ');
+          if (aiV) {
+            const rawAiV = String(aiV.verdict || '').toLowerCase().trim();
+            const normAiV = (rawAiV === 'wrong' || rawAiV === 'incorrect') ? 'wrong'
+              : ((rawAiV === 'adjust' || rawAiV === 'partial' || rawAiV === 'partially_correct' || rawAiV === 'needs_revision') ? 'adjust' : 'correct');
+            const rank = { correct: 0, adjust: 1, wrong: 2 };
+            if (rank[normAiV] > rank[itemVerdict]) {
+              itemVerdict = normAiV;
+            }
+            const aiFb = String(aiV.feedback || aiV.reason || '').trim();
+            if (aiFb) {
+              finalFeedback = itemIssues.length > 0 ? `${aiFb} (${itemIssues.join(' ')})` : aiFb;
+            }
+          }
+          if (!finalFeedback) {
+            finalFeedback = itemVerdict === 'correct'
+              ? 'Appropriate clinical selection & dosing documented.'
+              : 'Review dosage, category, or verbal explanation.';
+          }
+
+          itemVerdicts.push({
+            name: name,
+            verdict: itemVerdict,
+            feedback: finalFeedback
+          });
         });
 
         if (missingDosageNames.length > 0) {
@@ -886,23 +969,51 @@
       }
     }
 
-    const hasSafetyOrMajorIssue = corrections.some(c => /⚠️|emergency|overdose|antibiotic|dosage\s*cap|voice-to-rx/i.test(c));
-    const status = (ai.status === 'needs_revision' || hasSafetyOrMajorIssue || corrections.length > 0) ? 'needs_revision' : 'accurate';
+    const wrongCount = itemVerdicts.filter(v => v.verdict === 'wrong').length;
+    const adjustCount = itemVerdicts.filter(v => v.verdict === 'adjust').length;
+    const hasSafetyOrMajorIssue = wrongCount > 0 || corrections.some(c => /⚠️|emergency|overdose|antibiotic|dosage\s*cap/i.test(c));
+
+    let computedRxScore = 10;
+    if (isEmergency) {
+      computedRxScore = (comp.emergencyReferralOnly && comp.filledItems.length === 0) ? 10 : 2;
+    } else if (comp.filledItems.length === 0) {
+      computedRxScore = 0;
+    } else {
+      computedRxScore = Math.max(0, 10 - (wrongCount * 3) - (adjustCount * 1) - (comp.hbCount < 2 ? 1 : 0));
+    }
+    if (typeof ai.rx_score === 'number' && !isNaN(ai.rx_score)) {
+      const cap = wrongCount > 0 ? 5 : (adjustCount > 0 || corrections.length > 0 ? 8 : 10);
+      computedRxScore = Math.min(cap, Math.max(0, Math.round(ai.rx_score)));
+    }
+
+    let overallVerdict = 'correct';
+    if (wrongCount > 0 || computedRxScore < 6 || ai.overall_verdict === 'incorrect') {
+      overallVerdict = 'incorrect';
+    } else if (adjustCount > 0 || corrections.length > 0 || ai.overall_verdict === 'partially_correct' || ai.status === 'needs_revision') {
+      overallVerdict = 'partially_correct';
+    }
+    const status = overallVerdict === 'correct' ? 'accurate' : 'needs_revision';
 
     const voiceMatchText = (ai.voice_match && String(ai.voice_match).trim()) ||
       (comp.emergencyReferralOnly
         ? 'Emergency referral disposition recorded without OTC dispensing.'
-        : (unexplainedItems.length === 0
-          ? 'All written prescription items align with the spoken consultation.'
-          : `Unexplained written item(s): ${unexplainedItems.join(', ')}.`));
+        : (userWords.length === 0
+          ? 'Standalone Case Prescription submitted (graded against clinical case & guidelines).'
+          : (unexplainedItems.length === 0
+            ? 'All written prescription items align with the spoken consultation.'
+            : `Unexplained written item(s): ${unexplainedItems.join(', ')}.`)));
 
     const dosageSafetyText = (ai.dosage_safety && String(ai.dosage_safety).trim()) ||
-      (corrections.some(c => /⚠️/.test(c))
+      (hasSafetyOrMajorIssue
         ? 'Pharmacological or dosing safety caution detected — review corrections below.'
         : 'Dosages and clinical selections appear safe and appropriate.');
 
     return {
       status: status,
+      overall_verdict: overallVerdict,
+      rx_score: computedRxScore,
+      item_verdicts: itemVerdicts,
+      missing_recommendations: missingRecommendations,
       voice_match: voiceMatchText,
       dosage_safety: dosageSafetyText,
       strengths: strengths,
@@ -915,17 +1026,53 @@
     };
   }
 
-  function renderPrescriptionSummaryHtml(rx, rxReview) {
+  function renderPrescriptionSummaryHtml(rx, rxReview, picRxReview) {
     if (!rx) return '';
     const comp = getPrescriptionCompleteness(rx);
     if (!comp.valid && !(rx.assessment || '').trim() && !(rx.counselingNotes || '').trim()) return '';
 
     const review = rxReview || null;
-    const isAccurate = !review || review.status === 'accurate';
-    const statusPillHtml = review
-      ? `<span class="dpos-rx-status-pill ${isAccurate ? 'rx-ready' : 'rx-pending'}">${isAccurate ? '✅ Rx Verified Safe' : '⚠️ Rx Review Needed'}</span>`
-      : `<span class="dpos-rx-status-pill ${comp.badgeClass}">${escapeHtml(comp.badgeText)}</span>`;
+    const picReview = (picRxReview && typeof picRxReview === 'object' && picRxReview.verdict) ? picRxReview : null;
 
+    let statusPillHtml = `<span class="dpos-rx-status-pill ${comp.badgeClass}">${escapeHtml(comp.badgeText)}</span>`;
+    if (review) {
+      const ov = review.overall_verdict || (review.status === 'accurate' ? 'correct' : 'partially_correct');
+      const scoreSuffix = (typeof review.rx_score === 'number' && !isNaN(review.rx_score)) ? ` (${review.rx_score}/10)` : '';
+      if (ov === 'correct') {
+        statusPillHtml = `<span class="dpos-rx-status-pill rx-ready">✅ Rx Answer Correct${scoreSuffix}</span>`;
+      } else if (ov === 'incorrect') {
+        statusPillHtml = `<span class="dpos-rx-status-pill rx-emergency">❌ Rx Needs Revision${scoreSuffix}</span>`;
+      } else {
+        statusPillHtml = `<span class="dpos-rx-status-pill rx-pending">⚠️ Partially Correct — Adjust${scoreSuffix}</span>`;
+      }
+    }
+
+    const picBannerHtml = picReview ? `
+      <div style="background:${picReview.verdict === 'approved' ? '#ecfdf5' : '#fff1f2'}; border:1.5px solid ${picReview.verdict === 'approved' ? '#6ee7b7' : '#fda4af'}; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:0.74rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+          <span style="font-weight:800; color:${picReview.verdict === 'approved' ? '#047857' : '#be123c'};">
+            ${picReview.verdict === 'approved' ? '👩‍⚕️ Pharmacist Mark: ✅ APPROVED / CORRECT' : '👩‍⚕️ Pharmacist Mark: ⚠️ NEEDS REVISION'}
+          </span>
+          <span style="font-size:0.66rem; color:#64748b;">
+            ${escapeHtml(picReview.reviewer || 'Pharmacist')}${picReview.reviewedAt ? ' • ' + escapeHtml(picReview.reviewedAt) : ''}
+          </span>
+        </div>
+        ${(picReview.comment || '').trim() ? `
+          <div style="color:#1e293b; margin-top:4px; line-height:1.4;"><b>PIC Comment:</b> ${escapeHtml(picReview.comment)}</div>` : ''}
+      </div>` : '';
+
+    const reviewItemVerdicts = (review && Array.isArray(review.item_verdicts)) ? review.item_verdicts : [];
+    const findVerdict = (itemName, idx) => {
+      if (reviewItemVerdicts.length === 0) return null;
+      const norm = stripDiacritics(itemName).toLowerCase().trim();
+      return reviewItemVerdicts.find(v => {
+        if (!v || !v.name) return false;
+        const vn = stripDiacritics(v.name).toLowerCase().trim();
+        return vn === norm || vn.includes(norm) || norm.includes(vn);
+      }) || reviewItemVerdicts[idx] || null;
+    };
+
+    const hasVerdictCol = reviewItemVerdicts.length > 0;
     const itemsTableHtml = comp.emergencyReferralOnly
       ? `<div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:8px 10px; border-radius:6px; font-size:0.75rem; font-weight:700; margin-top:6px;">
            🚨 Emergency Referral Only — No OTC medicines or supplements dispensed; urgent Hospital / Emergency Department referral documented.
@@ -935,21 +1082,32 @@
           <table class="dpos-rx-summary-table">
             <thead>
               <tr>
-                <th style="width:78px;">Type</th>
+                <th style="width:74px;">Type</th>
                 <th>Product / Item</th>
                 <th>Dosage &amp; Timing</th>
                 <th>Clinical Purpose</th>
+                ${hasVerdictCol ? '<th style="min-width:140px;">AI Rx Verdict</th>' : ''}
               </tr>
             </thead>
             <tbody>
-              ${comp.filledItems.map(it => {
+              ${comp.filledItems.map((it, idx) => {
                 const catMeta = getRxCategoryMeta(it.category);
+                const iv = findVerdict(it.name, idx);
+                let verdictCellHtml = '';
+                if (hasVerdictCol) {
+                  const vCode = (iv && iv.verdict) ? String(iv.verdict).toLowerCase() : 'correct';
+                  const vCls = vCode === 'wrong' ? 'verdict-wrong' : (vCode === 'adjust' ? 'verdict-adjust' : 'verdict-correct');
+                  const vLbl = vCode === 'wrong' ? '❌ Wrong' : (vCode === 'adjust' ? '⚠️ Adjust' : '✅ Correct');
+                  const vFb = (iv && iv.feedback) ? `<div style="font-size:0.67rem; color:#475569; margin-top:2px; line-height:1.35;">${escapeHtml(iv.feedback)}</div>` : '';
+                  verdictCellHtml = `<td><span class="dpos-rx-verdict-pill ${vCls}">${vLbl}</span>${vFb}</td>`;
+                }
                 return `
                   <tr>
                     <td><span class="dpos-rx-cat-badge ${catMeta.badgeClass}">${escapeHtml(catMeta.shortLabel)}</span></td>
                     <td><b>${escapeHtml(it.name)}</b></td>
                     <td>${escapeHtml(it.dosage || '—')}</td>
                     <td>${escapeHtml(it.purpose || '—')}</td>
+                    ${verdictCellHtml}
                   </tr>
                 `;
               }).join('')}
@@ -957,10 +1115,19 @@
           </table>
         </div>` : '');
 
+    const missingRecsHtml = (review && Array.isArray(review.missing_recommendations) && review.missing_recommendations.length > 0) ? `
+      <div style="margin-top:6px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 8px; font-size:0.72rem; color:#92400e;">
+        <b>💡 Suggested Additions / Missing Angles:</b>
+        <ul style="margin:3px 0 0 0; padding-left:18px;">
+          ${review.missing_recommendations.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+        </ul>
+      </div>` : '';
+
     const auditHtml = review ? `
       <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:0.73rem; line-height:1.45;">
         <div style="color:#334155; margin-bottom:3px;"><b>🗣️ Voice-to-Rx Match:</b> ${escapeHtml(review.voice_match || '')}</div>
         <div style="color:#334155; margin-bottom:4px;"><b>🛡️ Dosage &amp; Safety:</b> ${escapeHtml(review.dosage_safety || '')}</div>
+        ${missingRecsHtml}
         ${(review.strengths && review.strengths.length > 0) ? `
           <ul style="margin:4px 0 0 0; padding-left:18px; color:#166534;">
             ${review.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
@@ -974,9 +1141,10 @@
     return `
       <div style="background:#f8fafc; border:1px solid #cbd5e1; border-left:4px solid #0f766e; border-radius:10px; padding:10px 12px; margin-top:12px; margin-bottom:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-          <div style="font-size:0.74rem; font-weight:800; color:#0f766e; text-transform:uppercase;">📝 Submitted Case Prescription (Rx) &amp; Pharmacist Audit</div>
+          <div style="font-size:0.74rem; font-weight:800; color:#0f766e; text-transform:uppercase;">📝 Submitted Case Prescription (Rx) &amp; Clinical Marking</div>
           ${statusPillHtml}
         </div>
+        ${picBannerHtml}
         ${(rx.assessment || '').trim() ? `
           <div style="font-size:0.74rem; color:#1e293b; margin-bottom:4px;"><b>Clinical Impression:</b> ${escapeHtml(rx.assessment)}</div>` : ''}
         ${itemsTableHtml}
@@ -985,6 +1153,85 @@
         ${auditHtml}
       </div>
     `;
+  }
+
+  // ─── LOCAL RX DRAFT & SAVED SUBMISSION CACHE (SURVIVES REFRESH / TAB SWITCH) ──
+  const RX_DRAFT_STORAGE_KEY = 'pmg_dpos_rx_drafts_v1';
+  const SAVED_EVAL_STORAGE_KEY = 'pmg_dpos_saved_eval_v1';
+
+  function getActiveTopicTitleForStorage() {
+    return (state.currentWeek && state.currentWeek.topic) || (state.weeklyTopic && state.weeklyTopic.topic) || '';
+  }
+
+  function saveRxDraftLocal(topicTitle, rxObj) {
+    if (!topicTitle || typeof localStorage === 'undefined') return;
+    try {
+      const store = JSON.parse(localStorage.getItem(RX_DRAFT_STORAGE_KEY) || '{}');
+      store[getStorageRecordKey(topicTitle)] = {
+        rx: rxObj || createEmptyPrescription(),
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(RX_DRAFT_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function loadRxDraftLocal(topicTitle) {
+    if (!topicTitle || typeof localStorage === 'undefined') return null;
+    try {
+      const store = JSON.parse(localStorage.getItem(RX_DRAFT_STORAGE_KEY) || '{}');
+      const rec = store[getStorageRecordKey(topicTitle)];
+      if (rec && rec.rx && Array.isArray(rec.rx.items)) {
+        return rec.rx;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function clearRxDraftLocal(topicTitle) {
+    if (!topicTitle || typeof localStorage === 'undefined') return;
+    try {
+      const store = JSON.parse(localStorage.getItem(RX_DRAFT_STORAGE_KEY) || '{}');
+      delete store[getStorageRecordKey(topicTitle)];
+      localStorage.setItem(RX_DRAFT_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function saveLocalSubmission(topicTitle, submissionObj) {
+    if (!topicTitle || !submissionObj) return;
+    const key = normalizeTopicKey(topicTitle);
+    state.savedSubmissions[key] = submissionObj;
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const store = JSON.parse(localStorage.getItem(SAVED_EVAL_STORAGE_KEY) || '{}');
+      store[getStorageRecordKey(topicTitle)] = submissionObj;
+      localStorage.setItem(SAVED_EVAL_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function readLocalSubmission(topicTitle) {
+    if (!topicTitle) return null;
+    const key = normalizeTopicKey(topicTitle);
+    if (state.savedSubmissions[key]) return state.savedSubmissions[key];
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      const store = JSON.parse(localStorage.getItem(SAVED_EVAL_STORAGE_KEY) || '{}');
+      const rec = store[getStorageRecordKey(topicTitle)];
+      if (rec) {
+        state.savedSubmissions[key] = rec;
+        return rec;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function parseBreakdownSafe(rawBreakdown) {
+    if (!rawBreakdown) return null;
+    if (typeof rawBreakdown === 'object') return rawBreakdown;
+    try {
+      return JSON.parse(rawBreakdown);
+    } catch (e) {
+      return null;
+    }
   }
 
   function refreshRxReadinessUi() {
@@ -1014,12 +1261,19 @@
     if (evalHint) {
       evalHint.style.display = canEvaluate ? 'none' : 'block';
     }
+    const rxOnlyBtn = document.getElementById('dposSaveRxOnlyBtn');
+    if (rxOnlyBtn && !state.isSavingRxOnly) {
+      rxOnlyBtn.disabled = !rxStatus.valid;
+      rxOnlyBtn.style.opacity = rxStatus.valid ? '1' : '0.55';
+      rxOnlyBtn.style.cursor = rxStatus.valid ? 'pointer' : 'not-allowed';
+    }
   }
 
   function updateRxField(field, value) {
     if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
     if (field === 'assessment' || field === 'counselingNotes') {
       state.writtenPrescription[field] = String(value || '');
+      saveRxDraftLocal(getActiveTopicTitleForStorage(), state.writtenPrescription);
       refreshRxReadinessUi();
     }
   }
@@ -1030,6 +1284,7 @@
     if (!row) return;
     if (field === 'category' || field === 'name' || field === 'dosage' || field === 'purpose') {
       row[field] = String(value || '');
+      saveRxDraftLocal(getActiveTopicTitleForStorage(), state.writtenPrescription);
       if (field === 'category' && typeof document !== 'undefined') {
         renderRolePlay(document.getElementById("dposContentContainer"));
       } else {
@@ -1041,6 +1296,7 @@
   function toggleRxEmergency(checked) {
     if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
     state.writtenPrescription.emergencyReferralOnly = !!checked;
+    saveRxDraftLocal(getActiveTopicTitleForStorage(), state.writtenPrescription);
     renderRolePlay(document.getElementById("dposContentContainer"));
   }
 
@@ -1048,6 +1304,7 @@
     if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
     if (state.writtenPrescription.items.length >= 8) return;
     state.writtenPrescription.items.push({ category: 'HM/OTC', name: '', dosage: '', purpose: '' });
+    saveRxDraftLocal(getActiveTopicTitleForStorage(), state.writtenPrescription);
     renderRolePlay(document.getElementById("dposContentContainer"));
   }
 
@@ -1055,6 +1312,7 @@
     if (!state.writtenPrescription || !Array.isArray(state.writtenPrescription.items)) return;
     if (state.writtenPrescription.items.length <= 1) return;
     state.writtenPrescription.items.splice(idx, 1);
+    saveRxDraftLocal(getActiveTopicTitleForStorage(), state.writtenPrescription);
     renderRolePlay(document.getElementById("dposContentContainer"));
   }
 
@@ -2290,6 +2548,28 @@
           state.userScore.role = res.mine.role;
           state.userScore.languageUsed = res.mine.languageUsed;
           state.userScore.speakingConfidenceRating = res.mine.speakingConfidenceRating;
+          if (res.mine.breakdown || res.mine.transcript) {
+            const parsedMineBd = parseBreakdownSafe(res.mine.breakdown);
+            saveLocalSubmission(res.week.topic, {
+              topic: res.week.topic,
+              rolePlayScore: res.mine.rolePlayScore,
+              languageUsed: res.mine.languageUsed || '',
+              speakingConfidenceRating: res.mine.speakingConfidenceRating || '',
+              transcript: res.mine.transcript || '',
+              coachingTip: res.mine.coachingTip || '',
+              breakdownObj: parsedMineBd,
+              timestamp: res.mine.timestamp || ''
+            });
+          }
+        }
+
+        // Restore any unsaved Rx draft if user hasn't typed anything in this session
+        const curRxComp = getPrescriptionCompleteness(state.writtenPrescription);
+        if (!curRxComp.valid && !(state.writtenPrescription && (state.writtenPrescription.assessment || '').trim())) {
+          const draftRx = loadRxDraftLocal(res.week.topic);
+          if (draftRx) {
+            state.writtenPrescription = draftRx;
+          }
         }
 
         // Check if a new DPOS week has been introduced and dispatch push notification
@@ -2317,7 +2597,7 @@
           }
         }
 
-        // Pre-fetch available topics for Pharmacist/Manager review selector
+        // Pre-fetch available topics for Pharmacist/Manager review selector (+ hydrate own saved Rx for PIC)
         if (state.canReview && isMgr) {
           try {
             const rRole = (typeof currentUser !== 'undefined' && currentUser && currentUser.role) || '';
@@ -2326,6 +2606,30 @@
               state.availableTopics = revRes.availableTopics;
               if (!state.selectedReviewTopic) {
                 state.selectedReviewTopic = revRes.topicTitle;
+              }
+              if (Array.isArray(revRes.roster) && res.week && res.week.topic) {
+                const uLower = String(u || '').trim().toLowerCase();
+                const cNameLower = String((typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '').trim().toLowerCase();
+                const ownRow = revRes.roster.find(r => {
+                  const rn = String(r.name || '').trim().toLowerCase();
+                  const ru = String(r.username || '').trim().toLowerCase();
+                  return (uLower && ru === uLower) || (cNameLower && (rn === cNameLower || rn.includes(cNameLower) || cNameLower.includes(rn)));
+                });
+                if (ownRow && ownRow.breakdown) {
+                  const ownBd = parseBreakdownSafe(ownRow.breakdown);
+                  if (ownBd) {
+                    saveLocalSubmission(res.week.topic, {
+                      topic: res.week.topic,
+                      rolePlayScore: ownRow.rolePlayScore,
+                      languageUsed: ownRow.language || '',
+                      speakingConfidenceRating: ownRow.confidence || '',
+                      transcript: ownRow.transcript || '',
+                      coachingTip: ownRow.coachingTip || '',
+                      breakdownObj: ownBd,
+                      timestamp: ''
+                    });
+                  }
+                }
               }
             }
           } catch (revErr) {
@@ -3392,8 +3696,26 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
               </div>
             </div>` : '')}
 
-          <!-- SUBMITTED WRITTEN PRESCRIPTION (Rx) & PHARMACIST AUDIT -->
-          ${ev.writtenPrescription ? renderPrescriptionSummaryHtml(ev.writtenPrescription, ev.prescriptionReview) : ''}
+          <!-- SUBMITTED WRITTEN PRESCRIPTION (Rx) & CLINICAL MARKING -->
+          ${ev.writtenPrescription ? renderPrescriptionSummaryHtml(ev.writtenPrescription, ev.prescriptionReview, ev.picRxReview) : ''}
+
+          <!-- CLOUD SAVE STATUS CONFIRMATION -->
+          ${!isRandomMode ? (function() {
+            if (state.lastSaveStatus === 'saving') {
+              return `<div class="dpos-save-status-pill save-saving">⏳ Saving Consultation Score &amp; Case Rx to Cloud Sheet...</div>`;
+            }
+            if (state.lastSaveStatus === 'saved') {
+              return `<div class="dpos-save-status-pill save-ok">☁️ Saved to Cloud Sheet — Your Score &amp; Case Rx are recorded for Pharmacist Review!</div>`;
+            }
+            if (state.lastSaveStatus === 'error') {
+              return `
+                <div class="dpos-save-status-pill save-err">
+                  <span>⚠️ Cloud save interrupted (${escapeHtml(state.lastSaveError || 'network timeout')}) — saved locally on device.</span>
+                  <button type="button" class="btn" style="background:#be123c; color:white; padding:4px 10px; font-size:0.7rem; font-weight:800; width:auto; margin:0; border-radius:6px;" onclick="window.DPOS.retrySaveScore()">🔄 Retry Cloud Save</button>
+                </div>`;
+            }
+            return '';
+          })() : ''}
 
           <!-- PART A: HIGHLIGHTS & STRENGTHS (IF PRESENT) -->
           ${(ev.highlights && ev.highlights.length > 0) ? `
@@ -3476,6 +3798,24 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     }
 
     const rpTopicComp = getTopicCompletion(state.currentWeek && state.currentWeek.topic);
+    const savedSub = (state.topicMode === 'weekly' && state.currentWeek && state.currentWeek.topic)
+      ? readLocalSubmission(state.currentWeek.topic)
+      : null;
+    const savedBd = savedSub && savedSub.breakdownObj ? savedSub.breakdownObj : null;
+    const savedRx = savedBd ? (savedBd.written_prescription || savedBd.writtenPrescription || null) : null;
+    const savedRxRev = savedBd ? (savedBd.prescription_review || savedBd.prescriptionReview || null) : null;
+    const savedPicRev = savedBd ? (savedBd.pic_rx_review || savedBd.picRxReview || null) : null;
+
+    const savedRxCardHtml = (state.topicMode === 'weekly' && !state.evaluation && savedRx) ? `
+      <div style="margin-bottom:12px;">
+        ${renderPrescriptionSummaryHtml(savedRx, savedRxRev, savedPicRev)}
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:-6px; margin-bottom:4px;">
+          <button type="button" class="btn" style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; padding:5px 11px; font-size:0.72rem; font-weight:800; width:auto; margin:0; border-radius:6px;" onclick="window.DPOS.loadSavedRxIntoPad()">
+            ✏️ Load Saved Rx into Pad to Edit / Resubmit
+          </button>
+        </div>
+      </div>` : '';
+
     const rolePlayDoneBannerHtml = (state.topicMode === 'weekly' && rpTopicComp.rolePlayDone && !state.evaluation) ? `
       <div class="dpos-done-banner">
         <div>
@@ -3484,6 +3824,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             ${rpTopicComp.quizDone
               ? `Both Quiz (✅ ${rpTopicComp.quizScore}/10) & Role-Play (✅ ${rpTopicComp.rolePlayScore}/100) are completed for this topic. Practice again anytime.`
               : `Role-Play done! Only the Clinical Quiz is remaining for this topic.`}
+            ${!savedRx ? `<br><span style="color:#b45309; font-weight:700;">📝 Tip: Want to submit or check your Case Prescription (Rx) without redoing voice turns? Fill in the Rx Pad below and tap <b>“💾 Save &amp; Grade Case Rx Only”</b>!</span>` : ''}
           </div>
         </div>
         ${!rpTopicComp.quizDone ? `
@@ -3491,7 +3832,8 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             📝 Go to Quiz ➡️
           </button>` : `
           <span class="dpos-comp-badge badge-done" style="white-space:nowrap;">✅ 2/2 Done</span>`}
-      </div>` : '';
+      </div>
+      ${savedRxCardHtml}` : savedRxCardHtml;
 
     container.innerHTML = `
       ${rolePlayDoneBannerHtml}
@@ -3647,7 +3989,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 <div>
                   <div style="font-size:0.82rem; font-weight:800; color:#0f766e;">📝 Case Prescription Pad (Rx)</div>
                   <div style="font-size:0.69rem; color:#64748b; margin-top:2px;">
-                    Write down your clinical prescription for this case (select <b>House Brand</b>, <b>Poison</b>, or <b>HM/OTC</b> with dosage &amp; purpose — aim for <b>2 HB + 1 Poison/HM</b>; PWP is optional at cashier and excluded here).
+                    Write down your clinical prescription for this case (select <b>House Brand</b>, <b>Poison</b>, or <b>HM/OTC</b> with dosage &amp; purpose — aim for <b>2 HB + 1 Poison/HM</b>; draft auto-saves automatically).
                   </div>
                 </div>
                 <span id="dposRxStatusPill" class="dpos-rx-status-pill ${rxStatus.badgeClass}">${escapeHtml(rxStatus.badgeText)}</span>
@@ -3677,6 +4019,16 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 <label class="dpos-rx-field-label" for="dposRxNotesInput">Counseling, Red-Flag Warnings &amp; Safety Notes (Optional)</label>
                 <textarea id="dposRxNotesInput" class="dpos-rx-textarea" rows="2" placeholder="e.g. Take after food, drink plenty of water, return/see doctor if fever >3 days or rash develops..." oninput="window.DPOS.updateRxField('counselingNotes', this.value)">${escapeHtml(rxData.counselingNotes || '')}</textarea>
               </div>
+
+              ${state.topicMode === 'weekly' ? `
+                <div style="margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                  <span style="font-size:0.68rem; color:#475569; line-height:1.35;">
+                    Already did Role-Play or want instant Rx marking &amp; cloud save?
+                  </span>
+                  <button id="dposSaveRxOnlyBtn" type="button" class="btn" style="background:#0284c7; color:white; padding:7px 14px; font-size:0.75rem; font-weight:800; width:auto; margin:0; border-radius:8px; opacity:${rxStatus.valid ? '1' : '0.55'}; cursor:${rxStatus.valid ? 'pointer' : 'not-allowed'};" onclick="window.DPOS.submitRxOnly()" ${(!rxStatus.valid || state.isSavingRxOnly || state.isEvaluating) ? 'disabled' : ''}>
+                    ${state.isSavingRxOnly ? '⏳ Grading &amp; Saving Rx...' : '💾 Save &amp; Grade Case Rx Only'}
+                  </button>
+                </div>` : ''}
             </div>
 
             <div style="margin-top:12px; width:100%; text-align:center;">
@@ -3782,13 +4134,39 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
         ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800;">✅ ${comp.quizScore}/10</span>` 
         : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-weight:700;">Pending ⏳</span>`;
       
+      const rowBd = parseBreakdownSafe(r.breakdown);
+      const rowRx = rowBd ? (rowBd.written_prescription || rowBd.writtenPrescription || null) : null;
+      const rowRxRev = rowBd ? (rowBd.prescription_review || rowBd.prescriptionReview || null) : null;
+      const rowPicRev = rowBd ? (rowBd.pic_rx_review || rowBd.picRxReview || null) : null;
+      const rowRxComp = rowRx ? getPrescriptionCompleteness(rowRx) : null;
+      const hasSubmittedRx = !!(rowRxComp && rowRxComp.valid);
+
+      let rxCellHtml = `<span style="background:#f1f5f9; color:#64748b; padding:2px 6px; border-radius:4px; font-size:0.68rem; font-weight:700;">⏳ No Rx Yet</span>`;
+      if (hasSubmittedRx) {
+        const itemCountLbl = rowRxComp.emergencyReferralOnly
+          ? '🚨 Emergency Ref'
+          : `📝 ${rowRxComp.filledItems.length} item${rowRxComp.filledItems.length === 1 ? '' : 's'}`;
+        if (rowPicRev && rowPicRev.verdict === 'approved') {
+          rxCellHtml = `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-size:0.68rem; font-weight:800;">✅ PIC Approved</span><br><span style="font-size:0.62rem; color:#475569;">${itemCountLbl}</span>`;
+        } else if (rowPicRev && rowPicRev.verdict === 'needs_revision') {
+          rxCellHtml = `<span style="background:#ffe4e6; color:#be123c; padding:2px 6px; border-radius:4px; font-size:0.68rem; font-weight:800;">⚠️ PIC Revision</span><br><span style="font-size:0.62rem; color:#475569;">${itemCountLbl}</span>`;
+        } else {
+          const ov = rowRxRev ? (rowRxRev.overall_verdict || (rowRxRev.status === 'accurate' ? 'correct' : 'partially_correct')) : 'correct';
+          const rxBg = ov === 'correct' ? '#dcfce7' : (ov === 'incorrect' ? '#ffe4e6' : '#fef3c7');
+          const rxCol = ov === 'correct' ? '#15803d' : (ov === 'incorrect' ? '#be123c' : '#92400e');
+          const rxTag = ov === 'correct' ? '✅ AI Correct' : (ov === 'incorrect' ? '❌ AI Revise' : '⚠️ AI Adjust');
+          const scStr = (rowRxRev && typeof rowRxRev.rx_score === 'number') ? ` ${rowRxRev.rx_score}/10` : '';
+          rxCellHtml = `<span style="background:${rxBg}; color:${rxCol}; padding:2px 6px; border-radius:4px; font-size:0.68rem; font-weight:800;">${itemCountLbl}</span><br><span style="font-size:0.62rem; color:${rxCol}; font-weight:700;">${rxTag}${scStr}</span>`;
+        }
+      }
+
       let rpDisplay = comp.rolePlayDone 
         ? (comp.rolePlayScore >= 70 
             ? `<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800;">✅ ${comp.rolePlayScore}/100</span>`
             : `<span style="background:#fef3c7; color:#854d0e; padding:2px 6px; border-radius:4px; font-weight:800;">✅ ${comp.rolePlayScore}/100 ⚠️</span>`)
         : `<span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px; font-weight:700;">Pending ⏳</span>`;
       if (r.transcript || r.coachingTip || r.breakdown) {
-        rpDisplay += `<br><button type="button" class="btn" style="background:#f0fdf4; color:#0d9488; border:1px solid #99f6e4; padding:3px 8px; font-size:0.65rem; font-weight:700; border-radius:4px; margin-top:4px; cursor:pointer;" onclick="window.DPOS.openReviewTranscript(${idx})">📄 View Dialogue Transcript</button>`;
+        rpDisplay += `<br><button type="button" class="btn" style="background:#f0fdf4; color:#0d9488; border:1px solid #99f6e4; padding:3px 8px; font-size:0.65rem; font-weight:700; border-radius:4px; margin-top:4px; cursor:pointer;" onclick="window.DPOS.openReviewTranscript(${idx})">${hasSubmittedRx ? '📝 View Rx &amp; Transcript' : '📄 View Transcript'}</button>`;
       }
 
       let statusLabel = '⏳ Pending (0/2)';
@@ -3812,6 +4190,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           </td>
           <td style="font-weight:700;">${qDisplay}</td>
           <td style="font-weight:700;">${rpDisplay}</td>
+          <td style="font-weight:700; cursor:${(r.transcript || r.breakdown) ? 'pointer' : 'default'};" ${(r.transcript || r.breakdown) ? `onclick="window.DPOS.openReviewTranscript(${idx})"` : ''}>${rxCellHtml}</td>
           <td>${escapeHtml(r.language)}</td>
           <td>${escapeHtml(r.confidence)}</td>
           <td><b>RM ${(r.weeklyHb || 0).toLocaleString()}</b><br><span style="font-size:0.65rem; color:#64748b;">${r.weeklyHbPct || '0.0'}% HB</span></td>
@@ -3908,6 +4287,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 <th style="text-align:left;">Teammate</th>
                 <th>Quiz (/10)</th>
                 <th>Role-Play (/100)</th>
+                <th>Case Rx</th>
                 <th>Language</th>
                 <th>Confidence</th>
                 <th>Week HB</th>
@@ -3952,6 +4332,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     let clinicalIntegrity = null;
     let writtenPrescription = null;
     let prescriptionReview = null;
+    let picRxReview = null;
 
     let highlights = [];
 
@@ -3976,11 +4357,13 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
           clinicalIntegrity = parsedBreakdown.clinical_integrity || parsedBreakdown.clinicalIntegrity || null;
           writtenPrescription = parsedBreakdown.written_prescription || parsedBreakdown.writtenPrescription || null;
           prescriptionReview = parsedBreakdown.prescription_review || parsedBreakdown.prescriptionReview || null;
+          picRxReview = parsedBreakdown.pic_rx_review || parsedBreakdown.picRxReview || null;
         }
       } catch (err) {
         parsedBreakdown = null;
       }
     }
+    state.picMarkDraftVerdict = (picRxReview && picRxReview.verdict) ? picRxReview.verdict : 'approved';
 
     const transcriptLines = (r.transcript || '').split('\n').filter(l => l.trim().length > 0);
 
@@ -4176,12 +4559,43 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
       document.body.appendChild(modalEl);
     }
 
+    const existingPicComment = (picRxReview && picRxReview.comment) ? picRxReview.comment : '';
+    const picMarkPanelHtml = writtenPrescription ? `
+      <div class="dpos-pic-mark-box" id="dposPicMarkBox">
+        <div style="font-size:0.74rem; font-weight:800; color:#1e3a8a; margin-bottom:6px; text-transform:uppercase;">
+          👩‍⚕️ Pharmacist-in-Charge Rx Marking (Visible to Teammate)
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <button type="button" id="picMarkBtnApproved" class="dpos-pic-verdict-btn ${state.picMarkDraftVerdict === 'approved' ? 'active-approved' : ''}" onclick="window.DPOS.selectPicMarkVerdict('approved')">
+            ✅ Mark Rx Correct
+          </button>
+          <button type="button" id="picMarkBtnRevision" class="dpos-pic-verdict-btn ${state.picMarkDraftVerdict === 'needs_revision' ? 'active-revision' : ''}" onclick="window.DPOS.selectPicMarkVerdict('needs_revision')">
+            ⚠️ Mark Needs Revision
+          </button>
+        </div>
+        <textarea id="dposPicMarkComment" class="dpos-rx-textarea" rows="2" placeholder="Optional Pharmacist coaching comment (e.g. Good 2 HB + 1 Poison choice! Next time specify thin layer max 7 days for hydrocortisone.)">${escapeHtml(existingPicComment)}</textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <span id="dposPicMarkStatus" style="font-size:0.7rem; color:#475569; font-weight:600;">
+            ${picRxReview ? `Last marked by ${escapeHtml(picRxReview.reviewer || 'Pharmacist')}${picRxReview.reviewedAt ? ' (' + escapeHtml(picRxReview.reviewedAt) + ')' : ''}` : 'Not yet marked by Pharmacist'}
+          </span>
+          <button type="button" id="dposPicMarkSaveBtn" class="btn" style="background:#1d4ed8; color:white; padding:6px 14px; font-size:0.74rem; font-weight:800; width:auto; margin:0; border-radius:6px; cursor:pointer;" onclick="window.DPOS.savePicRxReview(${idx})" ${state.isSavingPicMark ? 'disabled' : ''}>
+            ${state.isSavingPicMark ? '⏳ Saving Mark...' : '💾 Save Pharmacist Mark'}
+          </button>
+        </div>
+      </div>` : '';
+
+    const rxSectionHtml = writtenPrescription
+      ? `${renderPrescriptionSummaryHtml(writtenPrescription, prescriptionReview, picRxReview)}${picMarkPanelHtml}`
+      : `<div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:0.74rem; color:#64748b;">
+           <b>📝 Case Prescription (Rx):</b> ⏳ No Case Prescription submitted yet for this consultation. The teammate can now submit their Rx directly from the Role-Play tab (<b>“💾 Save &amp; Grade Case Rx Only”</b>) without redoing voice turns.
+         </div>`;
+
     modalEl.innerHTML = `
       <div style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:99999; display:flex; align-items:center; justify-content:center; padding:12px; backdrop-filter:blur(2px);" onclick="if(event.target === this) window.DPOS.closeReviewTranscript()">
-        <div style="background:white; border-radius:12px; max-width:600px; width:100%; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 25px -5px rgba(0,0,0,0.3); overflow:hidden;">
+        <div style="background:white; border-radius:12px; max-width:640px; width:100%; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 20px 25px -5px rgba(0,0,0,0.3); overflow:hidden;">
           <div style="padding:14px 16px; background:#0f172a; color:white; display:flex; justify-content:space-between; align-items:center;">
             <div>
-              <div style="font-size:0.65rem; font-weight:800; color:#2dd4bf; text-transform:uppercase;">Pharmacist Consultation Inspector</div>
+              <div style="font-size:0.65rem; font-weight:800; color:#2dd4bf; text-transform:uppercase;">Pharmacist Consultation &amp; Rx Inspector</div>
               <h3 style="margin:2px 0 0 0; font-size:1rem; color:white;">${escapeHtml(r.name)} (${escapeHtml(r.role)})</h3>
             </div>
             <button type="button" onclick="window.DPOS.closeReviewTranscript()" style="background:transparent; border:none; color:#94a3b8; font-size:1.4rem; cursor:pointer; line-height:1; padding:0 4px;">&times;</button>
@@ -4199,6 +4613,9 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
                 Confidence: <b style="color:#0f766e;">${escapeHtml(confidenceRating)}</b>
               </div>
             </div>
+
+            <!-- PROMINENT SUBMITTED CASE PRESCRIPTION (Rx) & PIC MARKING -->
+            ${rxSectionHtml}
 
             <!-- ACOUSTIC CONFIDENCE BREAKDOWN -->
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
@@ -4219,7 +4636,6 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
             ${paAssessmentHtml}
             ${rubricGridHtml}
             ${clinicalAuditHtml}
-            ${writtenPrescription ? renderPrescriptionSummaryHtml(writtenPrescription, prescriptionReview) : ''}
             ${highlightsHtml}
             ${deductionsHtml}
             ${scriptHtml}
@@ -4247,6 +4663,121 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     if (modalEl) {
       modalEl.innerHTML = "";
       modalEl.style.display = "none";
+    }
+  }
+
+  function mergePicRxReviewIntoBreakdown(existingBreakdownRaw, picReviewObj) {
+    const base = parseBreakdownSafe(existingBreakdownRaw) || {};
+    const merged = Object.assign({}, base, {
+      pic_rx_review: {
+        verdict: picReviewObj && picReviewObj.verdict === 'needs_revision' ? 'needs_revision' : 'approved',
+        comment: String((picReviewObj && picReviewObj.comment) || '').trim(),
+        reviewer: String((picReviewObj && picReviewObj.reviewer) || 'Pharmacist').trim(),
+        reviewedAt: String((picReviewObj && picReviewObj.reviewedAt) || new Date().toISOString().slice(0, 16).replace('T', ' '))
+      }
+    });
+    return merged;
+  }
+
+  function selectPicMarkVerdict(verdict) {
+    state.picMarkDraftVerdict = verdict === 'needs_revision' ? 'needs_revision' : 'approved';
+    const btnApp = document.getElementById('picMarkBtnApproved');
+    const btnRev = document.getElementById('picMarkBtnRevision');
+    if (btnApp) btnApp.className = `dpos-pic-verdict-btn ${state.picMarkDraftVerdict === 'approved' ? 'active-approved' : ''}`;
+    if (btnRev) btnRev.className = `dpos-pic-verdict-btn ${state.picMarkDraftVerdict === 'needs_revision' ? 'active-revision' : ''}`;
+  }
+
+  async function savePicRxReview(idx) {
+    if (state.isSavingPicMark) return;
+    const r = (state.reviewRoster && state.reviewRoster[idx]);
+    if (!r) return;
+
+    const commentEl = document.getElementById('dposPicMarkComment');
+    const statusEl = document.getElementById('dposPicMarkStatus');
+    const saveBtn = document.getElementById('dposPicMarkSaveBtn');
+    const comment = commentEl ? String(commentEl.value || '').trim() : '';
+    const reviewerName = (typeof currentUser !== 'undefined' && currentUser && (currentUser.name || currentUser.username)) || 'Pharmacist';
+    const reviewedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+    const mergedBreakdown = mergePicRxReviewIntoBreakdown(r.breakdown, {
+      verdict: state.picMarkDraftVerdict,
+      comment: comment,
+      reviewer: reviewerName,
+      reviewedAt: reviewedAt
+    });
+
+    state.isSavingPicMark = true;
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ Saving Mark...';
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Saving Pharmacist Mark to Google Sheets...';
+      statusEl.style.color = '#0369a1';
+    }
+
+    try {
+      const topicTitle = state.selectedReviewTopic || (state.weeklyTopic && state.weeklyTopic.topic) || 'DPOS Training';
+      const payload = {
+        username: r.username || '',
+        staffName: r.name || '',
+        role: r.role || 'Staff',
+        topicTitle: topicTitle,
+        quizScore: null,
+        rolePlayScore: null,
+        languageUsed: '',
+        speakingConfidenceRating: '',
+        transcript: '',
+        coachingTip: '',
+        breakdown: JSON.stringify(mergedBreakdown)
+      };
+
+      const res = await dposApi('dposSaveScore', payload);
+      if (!res || !res.success) {
+        throw new Error((res && res.message) || 'Failed to save Pharmacist mark.');
+      }
+
+      // Update local review roster & re-render modal + review table
+      r.breakdown = JSON.stringify(mergedBreakdown);
+      if (state.weeklyTopic && state.weeklyTopic.topic && topicTitle.toLowerCase() === state.weeklyTopic.topic.toLowerCase()) {
+        const uCur = String((typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '').trim().toLowerCase();
+        if (uCur && String(r.name || '').trim().toLowerCase() === uCur) {
+          saveLocalSubmission(topicTitle, {
+            topic: topicTitle,
+            rolePlayScore: r.rolePlayScore,
+            languageUsed: r.language || '',
+            speakingConfidenceRating: r.confidence || '',
+            transcript: r.transcript || '',
+            coachingTip: r.coachingTip || '',
+            breakdownObj: mergedBreakdown,
+            timestamp: reviewedAt
+          });
+        }
+      }
+
+      state.isSavingPicMark = false;
+      openReviewTranscript(idx);
+      const statusAfter = document.getElementById('dposPicMarkStatus');
+      if (statusAfter) {
+        statusAfter.textContent = '✅ Pharmacist Mark saved to Cloud Sheet!';
+        statusAfter.style.color = '#15803d';
+      }
+      // Refresh background review table cleanly without closing modal
+      const reviewContainer = document.getElementById("dposContentContainer");
+      if (reviewContainer && state.currentTab === 'review') {
+        renderReview(reviewContainer, topicTitle);
+      }
+    } catch (err) {
+      console.error("savePicRxReview error:", err);
+      state.isSavingPicMark = false;
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 Save Pharmacist Mark';
+      }
+      if (statusEl) {
+        statusEl.textContent = '⚠️ Save failed: ' + (err.message || 'network error');
+        statusEl.style.color = '#be123c';
+      }
     }
   }
 
@@ -5141,9 +5672,15 @@ Output strictly in JSON:
   },
   "prescription_review": {
     "status": "accurate",
+    "overall_verdict": "correct",
+    "rx_score": 9,
+    "item_verdicts": [
+      { "name": "Item 1 name", "verdict": "correct", "feedback": "Appropriate choice, category (HB/Poison/HM), dosage, and clinical purpose." }
+    ],
+    "missing_recommendations": [],
     "voice_match": "All written prescription items were explained clearly to the customer before packing.",
     "dosage_safety": "Dosages and clinical selections are safe and appropriate.",
-    "strengths": ["Clear 2 HB + 1 HM pairing with complete dosage instructions"],
+    "strengths": ["Clear 2 HB + 1 Poison/HM pairing with complete dosage instructions"],
     "corrections": []
   }
 }`;
@@ -5390,12 +5927,31 @@ Output strictly in JSON:
         coachingTip: richCoachingTip || parsed.coachingTip || "Amalkan 5 Mandat FY27: Empati & keluarga, pelan 360°, formula 2 HB + 1 HM, terangkan sebelum bungkus, dan PWP harian / Public Medicare App (>RM50)."
       };
 
-      // Immediately update local topic completion state so UI reflects Role-Play tick + score
+      // Immediately update local topic completion state & persist full evaluation/Rx locally
       const currentTopic = (state.currentWeek && state.currentWeek.topic) || "DPOS Training";
       const updatedComp = recordTopicCompletion(currentTopic, { rolePlayScore: totalScore });
+      clearRxDraftLocal(currentTopic);
+      saveLocalSubmission(currentTopic, {
+        topic: currentTopic,
+        rolePlayScore: totalScore,
+        languageUsed: languages || 'Bahasa Melayu',
+        speakingConfidenceRating: confRating,
+        transcript: transcript,
+        coachingTip: richCoachingTip,
+        breakdownObj: breakdownJsonPayload,
+        timestamp: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      });
 
-      // Save role-play score to sheet / backend (strictly preserving numeric or null quizScore)
-      saveTeammateScore(updatedComp.quizScore, totalScore, languages, confRating, transcript, richCoachingTip, breakdownJsonPayload);
+      // Render evaluation immediately with "Saving..." indicator, then await cloud save so it never silently drops
+      state.isEvaluating = false;
+      state.lastSaveStatus = state.topicMode === 'weekly' ? 'saving' : null;
+      state.lastSaveError = '';
+      refreshAcademyHeader();
+      renderRolePlay(document.getElementById("dposContentContainer"));
+
+      if (state.topicMode === 'weekly') {
+        await saveTeammateScore(updatedComp.quizScore, totalScore, languages, confRating, transcript, richCoachingTip, breakdownJsonPayload);
+      }
 
     } catch (e) {
       console.error("Evaluation error:", e);
@@ -5404,6 +5960,157 @@ Output strictly in JSON:
       state.isEvaluating = false;
       refreshAcademyHeader();
       renderRolePlay(document.getElementById("dposContentContainer"));
+    }
+  }
+
+  function loadSavedRxIntoPad() {
+    const topic = getActiveTopicTitleForStorage();
+    const saved = readLocalSubmission(topic);
+    const savedRx = saved && saved.breakdownObj && (saved.breakdownObj.written_prescription || saved.breakdownObj.writtenPrescription);
+    if (!savedRx) return;
+    const clonedItems = Array.isArray(savedRx.items) && savedRx.items.length > 0
+      ? savedRx.items.map(it => ({
+          category: normalizeRxCategory(it.category),
+          name: String(it.name || ''),
+          dosage: String(it.dosage || ''),
+          purpose: String(it.purpose || '')
+        }))
+      : createEmptyPrescription().items;
+    state.writtenPrescription = {
+      assessment: String(savedRx.assessment || ''),
+      emergencyReferralOnly: !!savedRx.emergencyReferralOnly,
+      items: clonedItems,
+      counselingNotes: String(savedRx.counselingNotes || '')
+    };
+    saveRxDraftLocal(topic, state.writtenPrescription);
+    renderRolePlay(document.getElementById("dposContentContainer"));
+    const padEl = document.getElementById('dposRxPadCard');
+    if (padEl && typeof padEl.scrollIntoView === 'function') {
+      padEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  async function submitRxOnly() {
+    if (state.isSavingRxOnly || state.isEvaluating) return;
+    if (!state.writtenPrescription) state.writtenPrescription = createEmptyPrescription();
+    const rxStatus = getPrescriptionCompleteness(state.writtenPrescription);
+    if (!rxStatus.valid) {
+      alert("Please write at least 1 clinical prescription item on the Case Prescription Pad (Rx) — or tick 'Emergency Referral Only' — before saving.");
+      return;
+    }
+
+    const w = state.currentWeek || state.weeklyTopic || {};
+    const topicTitle = w.topic || "DPOS Training";
+    const isEmergency = !!(w.isEmergencyRedFlag || (topicTitle && topicTitle.includes('Emergency Red Flag')));
+
+    const rxSnapshot = {
+      assessment: String(state.writtenPrescription.assessment || '').trim(),
+      emergencyReferralOnly: !!state.writtenPrescription.emergencyReferralOnly,
+      items: (state.writtenPrescription.items || [])
+        .filter(it => it && String(it.name || '').trim().length > 0)
+        .map(it => ({
+          category: normalizeRxCategory(it.category),
+          name: String(it.name || '').trim(),
+          dosage: String(it.dosage || '').trim(),
+          purpose: String(it.purpose || '').trim()
+        })),
+      counselingNotes: String(state.writtenPrescription.counselingNotes || '').trim()
+    };
+    const formattedRxText = formatPrescriptionForPrompt(rxSnapshot);
+
+    state.isSavingRxOnly = true;
+    renderRolePlay(document.getElementById("dposContentContainer"));
+
+    try {
+      const existingSub = readLocalSubmission(topicTitle);
+      const existingBd = (existingSub && existingSub.breakdownObj && typeof existingSub.breakdownObj === 'object')
+        ? Object.assign({}, existingSub.breakdownObj)
+        : {};
+      const existingTranscript = (existingSub && existingSub.transcript) || '';
+
+      const rxGradePrompt = `You are a strict Malaysian clinical pharmacist grading a teammate's Case Prescription (Rx) for PMG Pharmacy.
+
+CLINICAL TOPIC:
+${w.topic || "Clinical Care Consultation"}
+${w.summaryMd || ""}
+Target House Brand SKUs: ${w.skus || "Relevant PMG House Brand / Jase Healthcare formulations"}
+Scenario Mode: ${isEmergency ? "🚨 CRITICAL EMERGENCY RED FLAG" : "Standard Minor Ailment Consultation"}
+
+WRITTEN CASE PRESCRIPTION (Rx) SUBMITTED BY TEAMMATE:
+${formattedRxText}
+
+GRADING INSTRUCTIONS:
+- Grade EVERY single written item individually ("correct", "adjust", or "wrong") checking:
+  1. Clinical appropriateness for the case (is the drug/supplement suitable?).
+  2. Category accuracy (House Brand [HB] vs Group C [POISON] such as oral antihistamines/topical steroids/NSAIDs vs [HM/OTC]).
+  3. Safe adult/pediatric dosage, frequency, and timing (Paracetamol max 4g/day, NSAIDs after food, topical steroids thin layer short-term, no OTC antibiotics for minor ailments, no OTC dispensing in emergency cases).
+  4. FY27 2 HB + 1 Poison/HM clinical completeness.
+- Provide concise, constructive 1-sentence feedback per item and an overall Rx score (0–10).
+
+Output strictly in JSON:
+{
+  "status": "accurate",
+  "overall_verdict": "correct",
+  "rx_score": 9,
+  "item_verdicts": [
+    { "name": "Item 1 name", "verdict": "correct", "feedback": "Appropriate choice, category, dosage, and clinical purpose." }
+  ],
+  "missing_recommendations": [],
+  "voice_match": "Standalone Case Prescription submitted and graded against clinical guidelines.",
+  "dosage_safety": "Dosages and clinical selections appear safe and appropriate.",
+  "strengths": ["Clear clinical pairing with safe dosing instructions"],
+  "corrections": []
+}`;
+
+      let aiRxParsed = null;
+      try {
+        const res = await dposGenerate('gemini-3.5-flash-lite', rxGradePrompt, null, { thinkingLevel: 'LOW' });
+        const txt = res.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        aiRxParsed = extractJson(txt);
+      } catch (aiErr) {
+        console.warn("AI standalone Rx grading unavailable, using deterministic verifier:", aiErr);
+      }
+
+      const prescriptionReview = evaluateWrittenPrescriptionDeterministic(
+        rxSnapshot,
+        existingTranscript,
+        [],
+        isEmergency,
+        aiRxParsed
+      );
+
+      const mergedBd = Object.assign({}, existingBd, {
+        written_prescription: rxSnapshot,
+        prescription_review: prescriptionReview
+      });
+
+      const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      clearRxDraftLocal(topicTitle);
+      saveLocalSubmission(topicTitle, {
+        topic: topicTitle,
+        rolePlayScore: existingSub ? existingSub.rolePlayScore : null,
+        languageUsed: (existingSub && existingSub.languageUsed) || '',
+        speakingConfidenceRating: (existingSub && existingSub.speakingConfidenceRating) || '',
+        transcript: existingTranscript,
+        coachingTip: (existingSub && existingSub.coachingTip) || '',
+        breakdownObj: mergedBd,
+        timestamp: nowStr
+      });
+
+      // Persist updated breakdown to Google Sheets (strictly preserving existing quizScore, rolePlayScore, and transcript)
+      const saveOk = await saveTeammateScore(null, null, '', '', '', '', mergedBd);
+      state.isSavingRxOnly = false;
+      renderRolePlay(document.getElementById("dposContentContainer"));
+      if (saveOk) {
+        alert(`✅ Case Prescription (Rx) Graded (${prescriptionReview.rx_score}/10) & Saved to Cloud Sheet! Scroll up to review each item's verdict.`);
+      } else {
+        alert(`⚠️ Case Prescription graded (${prescriptionReview.rx_score}/10) and saved locally, but cloud sync had an issue. You can tap Retry or resubmit shortly.`);
+      }
+    } catch (err) {
+      console.error("submitRxOnly error:", err);
+      state.isSavingRxOnly = false;
+      renderRolePlay(document.getElementById("dposContentContainer"));
+      alert("⚠️ Could not grade/save Case Rx: " + (err.message || "network error"));
     }
   }
 
@@ -5419,6 +6126,8 @@ Output strictly in JSON:
     state.rolePlayTurns = [];
     state.writtenPrescription = createEmptyPrescription();
     state.evaluation = null;
+    state.lastSaveStatus = null;
+    state.lastSaveError = '';
     state.isRecording = false;
     state.isEvaluating = false;
     if (state.topicMode === 'weekly' && (state.currentWeek || state.weeklyTopic)) {
@@ -5454,20 +6163,32 @@ Output strictly in JSON:
       speakingConfidenceRating: conf,
       transcript: transcriptText || '',
       coachingTip: coachingTip || '',
-      breakdown: breakdown ? JSON.stringify(breakdown) : ''
+      breakdown: breakdown ? (typeof breakdown === 'string' ? breakdown : JSON.stringify(breakdown)) : ''
     };
+
+    state.lastSavePayload = payload;
+    state.lastSaveStatus = 'saving';
+    state.lastSaveError = '';
 
     try {
       const res = await dposApi('dposSaveScore', payload);
-      if (res && res.success && res.saved) {
-        recordTopicCompletion(topic, {
-          quizScore: res.saved.quizScore,
-          rolePlayScore: res.saved.rolePlayScore
-        });
-        refreshAcademyHeader();
+      if (res && res.success) {
+        if (res.saved) {
+          recordTopicCompletion(topic, {
+            quizScore: res.saved.quizScore,
+            rolePlayScore: res.saved.rolePlayScore
+          });
+          refreshAcademyHeader();
+        }
+        state.lastSaveStatus = 'saved';
+        state.lastSaveError = '';
+        return true;
       }
+      throw new Error((res && res.message) || 'Backend returned unsuccessful save response');
     } catch (e) {
       console.warn("Failed to persist score to Google Sheet, caching locally:", e);
+      state.lastSaveStatus = 'error';
+      state.lastSaveError = (e && e.message) ? String(e.message) : 'Network error';
       try {
         const saved = JSON.parse(localStorage.getItem('pmg_dpos_scores') || '{}');
         saved[topic] = {
@@ -5477,7 +6198,28 @@ Output strictly in JSON:
         };
         localStorage.setItem('pmg_dpos_scores', JSON.stringify(saved));
       } catch (err) {}
+      return false;
     }
+  }
+
+  async function retrySaveScore() {
+    if (!state.lastSavePayload) return;
+    state.lastSaveStatus = 'saving';
+    state.lastSaveError = '';
+    renderRolePlay(document.getElementById("dposContentContainer"));
+    try {
+      const res = await dposApi('dposSaveScore', state.lastSavePayload);
+      if (res && res.success) {
+        state.lastSaveStatus = 'saved';
+        state.lastSaveError = '';
+      } else {
+        throw new Error((res && res.message) || 'Save retry failed');
+      }
+    } catch (e) {
+      state.lastSaveStatus = 'error';
+      state.lastSaveError = (e && e.message) ? String(e.message) : 'Network error';
+    }
+    renderRolePlay(document.getElementById("dposContentContainer"));
   }
 
   // ─── GLOBAL HANDLERS & EXPORTS ─────────────────────────────────────────────
@@ -5536,6 +6278,12 @@ Output strictly in JSON:
     state.currentWeek = null;
     state.userScore = null;
     state.topicCompletions = {};
+    state.savedSubmissions = {};
+    state.lastSaveStatus = null;
+    state.lastSaveError = '';
+    state.lastSavePayload = null;
+    state.isSavingRxOnly = false;
+    state.isSavingPicMark = false;
     state.rolePlayTurns = [];
     state.writtenPrescription = createEmptyPrescription();
     state.evaluation = null;
@@ -5569,6 +6317,9 @@ Output strictly in JSON:
     replaySpeech: replaySpeech,
     replayTurn: replayTurn,
     evaluateRolePlay: evaluateRolePlay,
+    submitRxOnly: submitRxOnly,
+    loadSavedRxIntoPad: loadSavedRxIntoPad,
+    retrySaveScore: retrySaveScore,
     resetRolePlay: resetRolePlay,
     setRolePlayLang: setRolePlayLang,
     updateRxField: updateRxField,
@@ -5578,6 +6329,8 @@ Output strictly in JSON:
     removeRxItemRow: removeRxItemRow,
     openReviewTranscript: openReviewTranscript,
     closeReviewTranscript: closeReviewTranscript,
+    selectPicMarkVerdict: selectPicMarkVerdict,
+    savePicRxReview: savePicRxReview,
     changeReviewTopic: changeReviewTopic,
     forceSyncReview: function() {
       const btn = (typeof event !== 'undefined' && event && event.target) ? event.target : null;
@@ -5615,6 +6368,8 @@ Output strictly in JSON:
     auditClinicalIntegrity: auditClinicalIntegrity,
     evaluateDirectorMandatesDeterministic: evaluateDirectorMandatesDeterministic,
     normalizeRxCategory: normalizeRxCategory,
+    stripDiacritics: stripDiacritics,
+    mergePicRxReviewIntoBreakdown: mergePicRxReviewIntoBreakdown,
     createEmptyPrescription: createEmptyPrescription,
     getPrescriptionCompleteness: getPrescriptionCompleteness,
     formatPrescriptionForPrompt: formatPrescriptionForPrompt,
