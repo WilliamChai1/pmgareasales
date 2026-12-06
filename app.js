@@ -2245,13 +2245,13 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
   const dposTopic = (window.dposState && window.dposState.activeWeekTopic) || "Hypertension & Chronic Care";
   const featuredModule = (window.getPmgHouseBrandRecommendation && window.getPmgHouseBrandRecommendation(salesDateObj, dposTopic)) || (window.PMG_CLINICAL_UPSELL_MODULES && window.PMG_CLINICAL_UPSELL_MODULES[0]);
 
-  const sec2Default = `• [Sales Focus]: Daily store target TS RM ${dailyTargetTs.toLocaleString()}, HB target RM ${dailyTargetHb.toLocaleString()} (pushing 40%+ HB ratio & FY27 Basket Size RM 50–60 via DPOS 2 HB + 1 HM). Yesterday achieved ${sec1Data.hbPct}% HB & RM ${sec1Data.avgBasket} Basket!\n• [Counter KPIs]: 📱 Public Medicare App (≥10% tx): Invite every > RM 50 receipt customer for voucher redemption strictly when NO queue is waiting. 🏥 PeKa B40 Referral (1/day = RM 5 via PMG Hub). ⭐ 5★ Google Review & 🩸 Morning Glucose Check (≥9% tx).`;
+  const sec2Default = `• [Specific Direction]: Push DPOS 2 HB + 1 HM pairing at counter today (focus: ${dposTopic}) and invite every > RM 50 receipt to install Public Medicare App strictly when NO queue is waiting.\n• [Operational Focus]: Keep Front-Door Bulk Slow-Moving Display (≥180d) & Pre-Counter PWP stocked, follow FEFO strictly, and uphold Zero-Eating rule in front of customers.`;
 
-  const sec3Default = `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!\n`;
+  const sec3Default = `• [Measurable Parameter]: Daily TS target RM ${dailyTargetTs.toLocaleString()} | Daily HB target RM ${dailyTargetHb.toLocaleString()} (≥40% HB ratio & FY27 Basket RM 50–60).\n• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!\n• [Counter KPIs]: 📱 Public Medicare App ≥10% tx | 🏥 PeKa B40 Referral ≥1/day (RM 5/ref) | 🩸 Morning Glucose ≥9% tx | ⭐ 5★ Google Review.`;
 
-  const sec4Default = `• Make sure follow FEFO\n• Clean gondola from front to back (mini-vacuum dust check) and snap photo in 6S section.\n• Refill stock & update price tags and snap photos in 6S section.\n• Front-Door Bulk Display (≥180d slow-moving stock visible as door opens) & Pre-Counter PWP Setup (items + printed PWP list BEFORE checkout counter).\n• Strict Zero-Eating Rule: No eating in outlet except during rest time in the back area (never in front of customers).\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
+  const sec4Default = `• [Time-Bound]: Complete daily 6S gondola clean (front-to-back + mini-vacuum dust check), refill & price tag photos in 6S section by 11:00 AM.\n• [Shift Handover]: Verify FEFO & stock count before shift handover.\n• [Weekly DPOS Deadline]: Complete DPOS Weekly Quiz & Role-Play (including Case Rx) before Sunday 6:00 PM.\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
 
-  // Preserve PIC custom notes if existing briefing exists, while synchronizing incentive tracking line
+  // Preserve PIC custom notes if existing briefing exists, while synchronizing live target/incentive lines
   let existingBriefing = window.activeDailyBriefing || (currentData && currentData.dailyBriefing);
   if (!existingBriefing) {
     try {
@@ -2264,10 +2264,15 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
   let sec4Val = (existingBriefing && existingBriefing.sec4) ? existingBriefing.sec4 : sec4Default;
 
   if (sec3Val && typeof sec3Val === 'string') {
-    sec3Val = sec3Val.replace(
-      /• \[HQ Incentive Tracking\]: Outlet MTD HB is RM [0-9,.]+ \/ RM [0-9,.]+ \([0-9.]+%\), steadily pacing toward the FY2027 Tier 3 incentive \(RM 500\/pax reward\)!/,
-      `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!`
-    );
+    sec3Val = sec3Val
+      .replace(
+        /• \[Measurable Parameter\]: Daily TS target RM [0-9,.]+ \| Daily HB target RM [0-9,.]+ \(≥40% HB ratio & FY27 Basket RM 50–60\)\./,
+        `• [Measurable Parameter]: Daily TS target RM ${dailyTargetTs.toLocaleString()} | Daily HB target RM ${dailyTargetHb.toLocaleString()} (≥40% HB ratio & FY27 Basket RM 50–60).`
+      )
+      .replace(
+        /• \[HQ Incentive Tracking\]: Outlet MTD HB is RM [0-9,.]+ \/ RM [0-9,.]+ \([0-9.]+%\), steadily pacing toward the FY2027 Tier 3 incentive \(RM 500\/pax reward\)!/,
+        `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!`
+      );
   }
 
   const activeStaff = [...staff]
@@ -2298,7 +2303,7 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
 
   const hbRecBlock = featuredModule ? `\n\n💡 *Featured House Brand Clinical Pairing (Clinical Upsell):*\n【${featuredModule.condition}】\n\n• Standard Relief (OTC): ${featuredModule.standardOtc}\n\n• Golden Pairing (HB): ${featuredModule.hbProduct}\n\n• Recommended Dialogue: "${featuredModule.script}"\n\n• Red Flags (Refer Pharmacist): ${featuredModule.redFlags}` : '';
 
-  const sec5Text = `🏆 *Yesterday's House Brand Top Performers:\n${rankingLines.join('\n')}\n\nThank you all for your hard work and great team coordination yesterday! Every professional clinical pairing genuinely improves customer wellness. Let's keep up the great effort today! 💪🔥${hbRecBlock}`;
+  const sec5Text = `🏆 *Yesterday's House Brand Top Performers:*\n${rankingLines.join('\n')}\n\nThank you all for your hard work and great team coordination yesterday! Every professional clinical pairing genuinely improves customer wellness. Let's keep up the great effort today! 💪🔥${hbRecBlock}`;
 
   const pmgAppVal = (currentData.pmgApps && currentData.pmgApps[dateIsoKey] !== undefined)
     ? currentData.pmgApps[dateIsoKey]
@@ -2313,18 +2318,27 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
     sec3: sec3Val,
     sec4: sec4Val,
     sec5: sec5Text,
+    smartDefaults: { sec2: sec2Default, sec3: sec3Default, sec4: sec4Default },
     featuredModule: featuredModule
   };
 
-  document.getElementById("briefingDateDisplay").innerText = dateDisplay;
-  document.getElementById("briefingBranchDisplay").innerText = selectedBranch;
-  document.getElementById("briefingPmgAppInput").value = pmgAppVal;
+  const dateDispEl = document.getElementById("briefingDateDisplay");
+  if (dateDispEl) dateDispEl.innerText = dateDisplay;
+  const branchDispEl = document.getElementById("briefingBranchDisplay");
+  if (branchDispEl) branchDispEl.innerText = selectedBranch;
+  const appInputEl = document.getElementById("briefingPmgAppInput");
+  if (appInputEl) appInputEl.value = pmgAppVal;
 
-  document.getElementById("briefingSec1Text").innerText = sec1Data.sec1Text;
-  document.getElementById("briefingSec2Input").value = sec2Val;
-  document.getElementById("briefingSec3Input").value = sec3Val;
-  document.getElementById("briefingSec4Input").value = sec4Val;
-  document.getElementById("briefingSec5Text").innerText = sec5Text;
+  const sec1El = document.getElementById("briefingSec1Text");
+  if (sec1El) sec1El.innerText = sec1Data.sec1Text;
+  const sec2El = document.getElementById("briefingSec2Input");
+  if (sec2El) sec2El.value = sec2Val;
+  const sec3El = document.getElementById("briefingSec3Input");
+  if (sec3El) sec3El.value = sec3Val;
+  const sec4El = document.getElementById("briefingSec4Input");
+  if (sec4El) sec4El.value = sec4Val;
+  const sec5El = document.getElementById("briefingSec5Text");
+  if (sec5El) sec5El.innerText = sec5Text;
 
   const select = document.getElementById("briefingHbSelect");
   if (select && window.PMG_CLINICAL_UPSELL_MODULES) {
@@ -2340,6 +2354,17 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
     modal.style.display = "flex";
     history.pushState({ modal: 'dailyBriefingModal' }, '');
   }
+}
+
+function applySmartBriefingTemplate() {
+  if (!currentBriefingState || !currentBriefingState.smartDefaults) return;
+  const d = currentBriefingState.smartDefaults;
+  const s2 = document.getElementById("briefingSec2Input");
+  const s3 = document.getElementById("briefingSec3Input");
+  const s4 = document.getElementById("briefingSec4Input");
+  if (s2) s2.value = d.sec2;
+  if (s3) s3.value = d.sec3;
+  if (s4) s4.value = d.sec4;
 }
 
 function closeDailyBriefingModal(shouldPop = true) {
@@ -2439,23 +2464,22 @@ function copyBriefingMessage() {
   const lang = currentDashboardBriefingLang || 'en';
   const t = (typeof getOrGenerateBriefingTranslation === 'function')
     ? getOrGenerateBriefingTranslation(briefing, lang)
-    : { sec1: briefing.sec1, sec2: briefing.sec2, sec3: briefing.sec3, sec4: briefing.sec4, sec5: briefing.sec5 };
+    : { sec2: briefing.sec2, sec3: briefing.sec3, sec4: briefing.sec4, sec5: briefing.sec5 };
 
   const titles = (typeof BRIEFING_TITLES !== 'undefined' && BRIEFING_TITLES[lang]) ? BRIEFING_TITLES[lang] : [
-    "1. Yesterday's Operational & Financial Review",
-    "2. Today's Key Priorities",
-    "3. HQ Directives & Target Alignment",
-    "4. Operational Precautions & Compliance",
-    "5. Recognition & Team Encouragement"
+    "1. Specific Direction (S)",
+    "2. Measurable Parameter (M)",
+    "3. Time-Bound (T)",
+    "4. Recognition & Team Encouragement"
   ];
   const branch = (briefing.branch || selectedBranch || "Kota Sentosa").toUpperCase();
   const dateDisplay = briefing.dateDisplay || formatDisplayDate(new Date());
 
   const divider = "━━━━━━━━━━━━━━━━━━━━━";
 
-  let headerText = `*📊 PMG ${branch} - DAILY BRIEFING*`;
-  if (lang === 'zh') headerText = `*📊 PMG ${branch} 门市晨会简报*`;
-  if (lang === 'ms') headerText = `*📊 PMG ${branch} - TAKLIMAT HARIAN JUALAN*`;
+  let headerText = `*📊 PMG ${branch} - S.M.A.R.T. DAILY BRIEFING*`;
+  if (lang === 'zh') headerText = `*📊 PMG ${branch} 门市 S.M.A.R.T. 晨会简报*`;
+  if (lang === 'ms') headerText = `*📊 PMG ${branch} - TAKLIMAT HARIAN S.M.A.R.T.*`;
 
   let dateLabel = "📅 Date:";
   if (lang === 'zh') dateLabel = "📅 日期:";
@@ -2466,29 +2490,25 @@ function copyBriefingMessage() {
   text += `${divider}\n\n`;
 
   text += `*${titles[0]}*\n\n`;
-  text += `${t.sec1}\n\n`;
-  text += `${divider}\n\n`;
-
-  text += `*${titles[1]}*\n\n`;
   text += `${t.sec2}\n\n`;
   text += `${divider}\n\n`;
 
-  text += `*${titles[2]}*\n\n`;
+  text += `*${titles[1]}*\n\n`;
   text += `${t.sec3}\n\n`;
   text += `${divider}\n\n`;
 
-  text += `*${titles[3]}*\n\n`;
+  text += `*${titles[2]}*\n\n`;
   text += `${t.sec4}\n\n`;
   text += `${divider}\n\n`;
 
-  text += `*${titles[4]}*\n\n`;
+  text += `*${titles[3]}*\n\n`;
   text += `${t.sec5}\n\n`;
   text += `${divider}\n\n`;
 
   text += `🔗 *View Live Performance Hub:* ${WEBAPP_LINK}`;
 
   navigator.clipboard.writeText(text).then(() => {
-    alert(`📋 Daily Briefing copied to clipboard (${lang.toUpperCase()})!\nReady to paste directly into your team chat.`);
+    alert(`📋 S.M.A.R.T. Daily Briefing copied to clipboard (${lang.toUpperCase()})!\nReady to paste directly into your team chat.`);
   }).catch(e => {
     const ta = document.createElement("textarea");
     ta.value = text;
@@ -2496,7 +2516,7 @@ function copyBriefingMessage() {
     ta.select();
     document.execCommand("copy");
     document.body.removeChild(ta);
-    alert(`📋 Daily Briefing copied to clipboard (${lang.toUpperCase()})!\nReady to paste directly into your team chat.`);
+    alert(`📋 S.M.A.R.T. Daily Briefing copied to clipboard (${lang.toUpperCase()})!\nReady to paste directly into your team chat.`);
   });
 }
 
@@ -3725,9 +3745,10 @@ function buildDefaultBriefingObject(branch) {
   const dailyTargetTs = Math.round(sec1Data.targetTs / daysInMonth);
   const dailyTargetHb = Math.round(sec1Data.targetHb / daysInMonth);
 
-  const sec2Default = `• [Sales Focus]: Daily store target TS RM ${dailyTargetTs.toLocaleString()}, HB target RM ${dailyTargetHb.toLocaleString()} (pushing for 40%+ HB ratio & FY27 Basket Size RM 50–60 via 2 HB + 1 HM). Yesterday achieved ${sec1Data.hbPct}%—let's build on this momentum today!\n• [Counter KPIs]: 📱 Public Medicare App ≥10% tx (invite every >RM 50 receipt to install & claim voucher ONLY when no queue) | 🏥 PeKa B40 Clinic Referral (1/day = RM 5 via PMG Hub) | ⭐ 5★ Google Review & 🩸 Morning Glucose ≥9% tx.`;
-  const sec3Default = `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!`;
-  const sec4Default = `• Make sure follow FEFO\n• Clean gondola from front to back and snap photo in 6S section.\n• Refill stock and snap photo in 6S section.\n• Update price gondola and snap photo in 6S section.\n• Front-Door Bulk Slow-Moving Display (≥180d stock visible right as door opens) — snap photo in 6S section.\n• Pre-Counter PWP Setup (items + printed PWP list placed BEFORE checkout counter) — snap photo in 6S section.\n• Mini-Vacuum Dust Check & Zero Eating Rule (dust-free shelves; NO eating in outlet except rest time in back area, never in front of customers) — snap photo in 6S section.\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
+  const dposTopic = (window.dposState && window.dposState.activeWeekTopic) || "Hypertension & Chronic Care";
+  const sec2Default = `• [Specific Direction]: Push DPOS 2 HB + 1 HM pairing at counter today (focus: ${dposTopic}) and invite every > RM 50 receipt to install Public Medicare App strictly when NO queue is waiting.\n• [Operational Focus]: Keep Front-Door Bulk Slow-Moving Display (≥180d) & Pre-Counter PWP stocked, follow FEFO strictly, and uphold Zero-Eating rule in front of customers.`;
+  const sec3Default = `• [Measurable Parameter]: Daily TS target RM ${dailyTargetTs.toLocaleString()} | Daily HB target RM ${dailyTargetHb.toLocaleString()} (≥40% HB ratio & FY27 Basket RM 50–60).\n• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!\n• [Counter KPIs]: 📱 Public Medicare App ≥10% tx | 🏥 PeKa B40 Referral ≥1/day (RM 5/ref) | 🩸 Morning Glucose ≥9% tx | ⭐ 5★ Google Review.`;
+  const sec4Default = `• [Time-Bound]: Complete daily 6S gondola clean (front-to-back + mini-vacuum dust check), refill & price tag photos in 6S section by 11:00 AM.\n• [Shift Handover]: Verify FEFO & stock count before shift handover.\n• [Weekly DPOS Deadline]: Complete DPOS Weekly Quiz & Role-Play (including Case Rx) before Sunday 6:00 PM.\n\n(⭐ Detailed Future Leaders jobscopes are managed in the dedicated 'Future Leaders' tab)`;
 
   const sortedStaff = [...staff].sort((a, b) => Number(b.dailyHb || 0) - Number(a.dailyHb || 0));
   let rankingLines = [];
@@ -3748,12 +3769,11 @@ function buildDefaultBriefingObject(branch) {
   });
 
   const salesDateObj = new Date(todayMyt.year, todayMyt.month, todayMyt.day);
-  const dposTopic = (window.dposState && window.dposState.activeWeekTopic) || "Hypertension & Chronic Care";
   const featuredModule = (window.getPmgHouseBrandRecommendation && window.getPmgHouseBrandRecommendation(salesDateObj, dposTopic)) || (window.PMG_CLINICAL_UPSELL_MODULES && window.PMG_CLINICAL_UPSELL_MODULES[0]);
 
   const hbRecBlock = featuredModule ? `\n\n💡 *Featured House Brand Clinical Pairing (Clinical Upsell):*\n【${featuredModule.condition}】\n\n• Standard Relief (OTC): ${featuredModule.standardOtc}\n\n• Golden Pairing (HB): ${featuredModule.hbProduct}\n\n• Recommended Dialogue: "${featuredModule.script}"\n\n• Red Flags (Refer Pharmacist): ${featuredModule.redFlags}` : '';
 
-  const sec5Text = `🏆 *Yesterday's House Brand Top Performers:\n${rankingLines.join('\n')}\n\nThank you all for your hard work and great team coordination yesterday! Every professional clinical pairing genuinely improves customer wellness. Let's keep up the great effort today! 💪🔥${hbRecBlock}`;
+  const sec5Text = `🏆 *Yesterday's House Brand Top Performers:*\n${rankingLines.join('\n')}\n\nThank you all for your hard work and great team coordination yesterday! Every professional clinical pairing genuinely improves customer wellness. Let's keep up the great effort today! 💪🔥${hbRecBlock}`;
 
   return {
     branch: branch,
@@ -3802,19 +3822,26 @@ function reconcileBriefingFinancials(briefing, branch) {
 
   const matchedHist = latestHist || getLatestClosedHistoryEntry(historyData, briefing.dateDisplay);
   const sec1Data = computeBriefingSec1Text(summary, targets, matchedHist, staff, daysInMonth);
+  const dailyTargetTs = Math.round(sec1Data.targetTs / daysInMonth);
+  const dailyTargetHb = Math.round(sec1Data.targetHb / daysInMonth);
 
-  // Reconcile Section 1 (always strictly reflect live financial facts)
+  // Keep internal sec1 financial snapshot synchronized for cron/logging compatibility
   briefing.sec1 = sec1Data.sec1Text;
 
-  // Reconcile Section 3 standard MTD incentive line if present
+  // Reconcile Measurable Parameter (sec3) daily target & MTD incentive lines if present
   if (briefing.sec3 && typeof briefing.sec3 === 'string') {
-    briefing.sec3 = briefing.sec3.replace(
-      /• \[HQ Incentive Tracking\]: Outlet MTD HB is RM [0-9,.]+ \/ RM [0-9,.]+ \([0-9.]+%\), steadily pacing toward the FY2027 Tier 3 incentive \(RM 500\/pax reward\)!/,
-      `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!`
-    );
+    briefing.sec3 = briefing.sec3
+      .replace(
+        /• \[Measurable Parameter\]: Daily TS target RM [0-9,.]+ \| Daily HB target RM [0-9,.]+ \(≥40% HB ratio & FY27 Basket RM 50–60\)\./,
+        `• [Measurable Parameter]: Daily TS target RM ${dailyTargetTs.toLocaleString()} | Daily HB target RM ${dailyTargetHb.toLocaleString()} (≥40% HB ratio & FY27 Basket RM 50–60).`
+      )
+      .replace(
+        /• \[HQ Incentive Tracking\]: Outlet MTD HB is RM [0-9,.]+ \/ RM [0-9,.]+ \([0-9.]+%\), steadily pacing toward the FY2027 Tier 3 incentive \(RM 500\/pax reward\)!/,
+        `• [HQ Incentive Tracking]: Outlet MTD HB is RM ${Math.round(sec1Data.mtdHb).toLocaleString()} / RM ${Math.round(sec1Data.targetHb).toLocaleString()} (${sec1Data.mtdHbPct}%), steadily pacing toward the FY2027 Tier 3 incentive (RM 500/pax reward)!`
+      );
   }
 
-  // 2. DYNAMIC RECONCILE SECTION 5: Rebuild House Brand Top Performers strictly for latest sales day & active staff
+  // 2. DYNAMIC RECONCILE RECOGNITION SECTION (sec5): Rebuild House Brand Top Performers strictly for latest sales day & active staff
   const activeStaff = staff
     .filter(s => Number(s.dailyHb || 0) > 0 && !/daniela|janet|meylina|ting|kenix/i.test(s.name || ''))
     .sort((a, b) => Number(b.dailyHb || 0) - Number(a.dailyHb || 0));
@@ -3857,7 +3884,7 @@ function reconcileBriefingFinancials(briefing, branch) {
     }
   }
 
-  briefing.sec5 = `🏆 *Yesterday's House Brand Top Performers:\n${rankingLines.join('\n')}\n\nThank you all for your hard work and great team coordination yesterday! Every professional clinical pairing genuinely improves customer wellness. Let's keep up the great effort today! 💪🔥${hbRecBlock}`;
+  briefing.sec5 = `🏆 *Yesterday's House Brand Top Performers:*\n${rankingLines.join('\n')}\n\nThank you all for your hard work and great team coordination yesterday! Every professional clinical pairing genuinely improves customer wellness. Let's keep up the great effort today! 💪🔥${hbRecBlock}`;
 
   // Reconcile Translations deterministically
   if (!briefing.translations) briefing.translations = {};
@@ -3957,25 +3984,22 @@ function renderDashboardDailyBriefing() {
 
 const BRIEFING_TITLES = {
   en: [
-    "1. Yesterday's Operational & Financial Review",
-    "2. Today's Key Priorities",
-    "3. HQ Directives & Target Alignment",
-    "4. Operational Precautions & Compliance",
-    "5. Recognition & Team Encouragement"
+    "1. Specific Direction (S)",
+    "2. Measurable Parameter (M)",
+    "3. Time-Bound (T)",
+    "4. Recognition & Team Encouragement"
   ],
   zh: [
-    "1. 昨日营运与财务复盘",
-    "2. 今日重点优先任务",
-    "3. 总部战略与指标对齐",
-    "4. 门市营运规范与合规检查",
-    "5. 榜样表彰与团队激励"
+    "1. 明确行动方向 (Specific)",
+    "2. 可量化指标 (Measurable)",
+    "3. 时间节点与期限 (Time-Bound)",
+    "4. 榜样表彰与团队激励"
   ],
   ms: [
-    "1. Tinjauan Operasi & Kewangan Semalam",
-    "2. Keutamaan Utama Hari Ini",
-    "3. Penjajaran Sasaran & Arahan HQ",
-    "4. Pematuhan SOP & Operasi Gondola",
-    "5. Pengiktirafan & Semangat Pasukan"
+    "1. Hala Tuju Spesifik (Specific)",
+    "2. Parameter Boleh Diukur (Measurable)",
+    "3. Had Masa & Tempoh (Time-Bound)",
+    "4. Pengiktirafan & Semangat Pasukan"
   ]
 };
 
@@ -3991,19 +4015,21 @@ function getOrGenerateBriefingTranslation(briefing, lang) {
     };
   }
 
-  // Always compute sec1 deterministically from live briefing.sec1 so numbers ALWAYS tally 100%
+  // Always compute sec1/sec3 deterministically from live briefing so numbers ALWAYS tally 100%
   const freshSec1 = translateBriefingSec1Deterministic(briefing.sec1, lang);
   const freshSec3 = translateBriefingSec3Deterministic(briefing.sec3, lang);
 
   let cached = briefing.translations && briefing.translations[lang];
-  const isSec5Stale = !cached || !cached.sec5 || cached.sec5.includes("1st Place:") || cached.sec5.includes("Featured House Brand") || cached.sec5.includes("Thank you all for your hard work");
+  const isSec5Stale = !cached || !cached.sec5 || cached.sec5.includes("1st Place:") || cached.sec5.includes("Featured House Brand") || cached.sec5.includes("Thank you all for your hard work") || cached.sec5.includes("Yesterday's House Brand Top Performers");
+  const isSec2Stale = !cached || !cached.sec2 || cached.sec2.includes("[Specific Direction]") || cached.sec2.includes("[Operational Focus]");
+  const isSec4Stale = !cached || !cached.sec4 || cached.sec4.includes("[Time-Bound]") || cached.sec4.includes("[Shift Handover]") || cached.sec4.includes("[Weekly DPOS Deadline]");
 
   const fresh = {
     sec1: freshSec1,
-    sec2: (cached && !isSec5Stale && cached.sec2) ? cached.sec2 : translateBriefingSec2Deterministic(briefing.sec2, lang),
+    sec2: (!isSec2Stale && !isSec5Stale && cached.sec2) ? cached.sec2 : translateBriefingSec2Deterministic(briefing.sec2, lang),
     sec3: freshSec3,
-    sec4: (cached && !isSec5Stale && cached.sec4) ? cached.sec4 : translateBriefingSec4Deterministic(briefing.sec4, lang),
-    sec5: (cached && !isSec5Stale && cached.sec5) ? cached.sec5 : translateBriefingSec5Deterministic(briefing.sec5, lang)
+    sec4: (!isSec4Stale && !isSec5Stale && cached.sec4) ? cached.sec4 : translateBriefingSec4Deterministic(briefing.sec4, lang),
+    sec5: (!isSec5Stale && cached.sec5) ? cached.sec5 : translateBriefingSec5Deterministic(briefing.sec5, lang)
   };
 
   if (!briefing.translations) briefing.translations = {};
@@ -4025,21 +4051,19 @@ function updateDashboardBriefingText(lang) {
   const t = getOrGenerateBriefingTranslation(briefing, activeLang);
   if (!t) return;
 
-  // 1. Update Section Titles
+  // 1. Update 4 S.M.A.R.T. + Recognition Section Titles (#dashBriefingTitle2..5)
   const titles = BRIEFING_TITLES[activeLang] || BRIEFING_TITLES.en;
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 2; i <= 5; i++) {
     const titleEl = document.getElementById("dashBriefingTitle" + i);
-    if (titleEl) titleEl.innerText = titles[i - 1];
+    if (titleEl && titles[i - 2]) titleEl.innerText = titles[i - 2];
   }
 
   // 2. Update Section Body Contents
-  const s1 = document.getElementById("dashBriefingSec1");
   const s2 = document.getElementById("dashBriefingSec2");
   const s3 = document.getElementById("dashBriefingSec3");
   const s4 = document.getElementById("dashBriefingSec4");
   const s5 = document.getElementById("dashBriefingSec5");
 
-  if (s1) s1.innerText = t.sec1;
   if (s2) s2.innerText = t.sec2;
   if (s3) s3.innerText = t.sec3;
   if (s4) s4.innerText = t.sec4;
@@ -4131,6 +4155,12 @@ function translateBriefingSec2Deterministic(sec2, lang) {
   let t = sec2;
   if (lang === "zh") {
     t = t
+      .replace(/• \[Specific Direction\]:/g, "• [明确行动方向]:")
+      .replace(/• \[Operational Focus\]:/g, "• [营运执行重点]:")
+      .replace(/Push DPOS 2 HB \+ 1 HM pairing at counter today \(focus: ([^)]+)\) and invite every > RM 50 receipt to install Public Medicare App strictly when NO queue is waiting\./g,
+        "今日柜台全力推进 DPOS 2 HB + 1 HM 搭配（本周焦点：$1），并在无人排队时邀请每张 > RM 50 收据顾客安装 Public Medicare App。")
+      .replace(/Keep Front-Door Bulk Slow-Moving Display \(≥180d\) & Pre-Counter PWP stocked, follow FEFO strictly, and uphold Zero-Eating rule in front of customers\./g,
+        "保持门口慢销品整堆陈列（≥180天）与收银台前 PWP 货量充足，严格遵守 FEFO 原则，严禁在顾客面前进食。")
       .replace(/• \[Sales Focus\]:/g, "• [今日销售重点]:")
       .replace(/• \[Counter KPIs\]:/g, "• [柜台每日关键指标 KPI]:")
       .replace(/Daily store target TS RM ([0-9,.]+), HB target RM ([0-9,.]+) \(pushing for 40%\+ HB ratio(?: & FY27 Basket Size RM 50–60 via 2 HB \+ 1 HM)?\)\. Yesterday achieved ([0-9.]+)%—let's build on this momentum today!/g,
@@ -4139,6 +4169,12 @@ function translateBriefingSec2Deterministic(sec2, lang) {
         "📱 Public Medicare App ≥10% 交易（每张 >RM 50 收据仅在无人排队时邀请安装并领取优惠券）| 🏥 PeKa B40 诊所转介（每日 1 宗 = 透过 PMG Hub 获 RM 5 奖励）| ⭐ 5★ Google 好评 & 🩸 早间测血糖 ≥9% 交易。");
   } else if (lang === "ms") {
     t = t
+      .replace(/• \[Specific Direction\]:/g, "• [Hala Tuju Spesifik]:")
+      .replace(/• \[Operational Focus\]:/g, "• [Fokus Operasi]:")
+      .replace(/Push DPOS 2 HB \+ 1 HM pairing at counter today \(focus: ([^)]+)\) and invite every > RM 50 receipt to install Public Medicare App strictly when NO queue is waiting\./g,
+        "Tingkatkan padanan DPOS 2 HB + 1 HM di kaunter hari ini (fokus: $1) dan jemput setiap resit > RM 50 muat turun Aplikasi Public Medicare HANYA bila tiada pelanggan beratur.")
+      .replace(/Keep Front-Door Bulk Slow-Moving Display \(≥180d\) & Pre-Counter PWP stocked, follow FEFO strictly, and uphold Zero-Eating rule in front of customers\./g,
+        "Pastikan Paparan Pukal Stok Perlahan Depan Pintu (≥180 hari) & PWP Sebelum Kaunter sentiasa penuh, patuhi FEFO dengan ketat, dan amalkan peraturan Sifar Makan di hadapan pelanggan.")
       .replace(/• \[Sales Focus\]:/g, "• [Fokus Jualan Hari Ini]:")
       .replace(/• \[Counter KPIs\]:/g, "• [KPI Kaunter Harian]:")
       .replace(/Daily store target TS RM ([0-9,.]+), HB target RM ([0-9,.]+) \(pushing for 40%\+ HB ratio(?: & FY27 Basket Size RM 50–60 via 2 HB \+ 1 HM)?\)\. Yesterday achieved ([0-9.]+)%—let's build on this momentum today!/g,
@@ -4154,14 +4190,26 @@ function translateBriefingSec3Deterministic(sec3, lang) {
   let t = sec3;
   if (lang === "zh") {
     t = t
+      .replace(/• \[Measurable Parameter\]:/g, "• [可量化目标指标]:")
+      .replace(/Daily TS target RM ([0-9,.]+) \| Daily HB target RM ([0-9,.]+) \(≥40% HB ratio & FY27 Basket RM 50–60\)\./g,
+        "今日 TS 目标 RM $1 | 今日 HB 目标 RM $2（≥40% HB 占比 & FY27 客单价 RM 50–60）。")
       .replace(/• \[HQ Incentive Tracking\]:/g, "• [总部奖励指标追踪]:")
       .replace(/Outlet MTD HB is RM ([0-9,.]+) \/ RM ([0-9,.]+) \(([0-9.]+)%\), steadily pacing toward the FY2027 Tier 3 incentive \(RM 500\/pax reward\)!/g,
-        "门市本月 MTD HB 达 RM $1 / RM $2 ($3%)，正稳步迈向 FY2027 第3阶梯奖励（每人 RM 500 激励奖金）！");
+        "门市本月 MTD HB 达 RM $1 / RM $2 ($3%)，正稳步迈向 FY2027 第3阶梯奖励（每人 RM 500 激励奖金）！")
+      .replace(/• \[Counter KPIs\]:/g, "• [柜台可量化 KPI]:")
+      .replace(/📱 Public Medicare App ≥10% tx \| 🏥 PeKa B40 Referral ≥1\/day \(RM 5\/ref\) \| 🩸 Morning Glucose ≥9% tx \| ⭐ 5★ Google Review\./g,
+        "📱 Public Medicare App ≥10% 交易 | 🏥 PeKa B40 转介 ≥1宗/天（RM 5/宗）| 🩸 早间测血糖 ≥9% 交易 | ⭐ 5★ Google 好评。");
   } else if (lang === "ms") {
     t = t
+      .replace(/• \[Measurable Parameter\]:/g, "• [Parameter Boleh Diukur]:")
+      .replace(/Daily TS target RM ([0-9,.]+) \| Daily HB target RM ([0-9,.]+) \(≥40% HB ratio & FY27 Basket RM 50–60\)\./g,
+        "Sasaran harian TS RM $1 | Sasaran harian HB RM $2 (≥40% nisbah HB & Saiz Bakul FY27 RM 50–60).")
       .replace(/• \[HQ Incentive Tracking\]:/g, "• [Penjejakan Insentif HQ]:")
       .replace(/Outlet MTD HB is RM ([0-9,.]+) \/ RM ([0-9,.]+) \(([0-9.]+)%\), steadily pacing toward the FY2027 Tier 3 incentive \(RM 500\/pax reward\)!/g,
-        "MTD HB cawangan kini RM $1 / RM $2 ($3%), bergerak mantap menuju insentif Tahap 3 FY2027 (ganjaran RM 500/orang)!");
+        "MTD HB cawangan kini RM $1 / RM $2 ($3%), bergerak mantap menuju insentif Tahap 3 FY2027 (ganjaran RM 500/orang)!")
+      .replace(/• \[Counter KPIs\]:/g, "• [KPI Kaunter Boleh Diukur]:")
+      .replace(/📱 Public Medicare App ≥10% tx \| 🏥 PeKa B40 Referral ≥1\/day \(RM 5\/ref\) \| 🩸 Morning Glucose ≥9% tx \| ⭐ 5★ Google Review\./g,
+        "📱 Aplikasi Public Medicare ≥10% transaksi | 🏥 Rujukan PeKa B40 ≥1/hari (RM 5/rujukan) | 🩸 Ujian Glukosa Pagi ≥9% transaksi | ⭐ Ulasan Google 5★.");
   }
   return t;
 }
@@ -4185,13 +4233,33 @@ function translateBriefingSec4Deterministic(sec4, lang) {
     }
   }
 
-  // Preserve custom leader job scopes and directives while localizing standard SOP cues
+  // Preserve custom time-bound deadlines and leader job scopes while localizing standard S.M.A.R.T. & SOP cues
   const lines = sec4.split('\n');
   const translated = lines.map(line => {
     const raw = line.trim();
     if (!raw) return "";
+    if (/^\(⭐ Detailed Future Leaders jobscopes/i.test(raw)) {
+      return lang === "zh"
+        ? "(⭐ Future Leaders 详细职责分工请在专属的「Future Leaders」页面查看)"
+        : (lang === "ms" ? "(⭐ Skop tugasan terperinci Future Leaders diuruskan dalam tab khas 'Future Leaders')" : raw);
+    }
     const prefix = /^[•\-\*]/.test(raw) ? "" : "• ";
-    
+
+    if (/\[Time-Bound\]:.*6S gondola clean.*by 11:00 AM/i.test(raw)) {
+      return lang === "zh"
+        ? "• [时间节点]: 每日上午 11:00 前在 6S 专区完成货架从前到后清洁（含迷你吸尘器除尘）、补货与价签拍照打卡。"
+        : (lang === "ms" ? "• [Had Masa]: Lengkapkan gambar pembersihan gondola 6S (depan ke belakang + vakum mini), tambah stok & tanda harga di bahagian 6S sebelum 11:00 pagi." : raw);
+    }
+    if (/\[Shift Handover\]:.*FEFO.*shift handover/i.test(raw)) {
+      return lang === "zh"
+        ? "• [交接班期限]: 交接班前完成 FEFO 与库存核对。"
+        : (lang === "ms" ? "• [Serah Tugas Syif]: Semak FEFO & kiraan stok sebelum serah tugas syif." : raw);
+    }
+    if (/\[Weekly DPOS Deadline\]:.*Sunday 6:00 PM/i.test(raw)) {
+      return lang === "zh"
+        ? "• [每周 DPOS 截止期限]: 周日下午 6:00 前完成每周 DPOS 测验与角色扮演（含 Case Rx 处方单）。"
+        : (lang === "ms" ? "• [Tarikh Akhir DPOS Mingguan]: Lengkapkan Kuiz Mingguan & Main Peranan DPOS (termasuk Case Rx) sebelum Ahad 6:00 petang." : raw);
+    }
     if (/make\s*sure\s*follow\s*fefo/i.test(raw)) {
       return lang === "zh" ? "• 严格遵守 FEFO(先到期先出)原则" : (lang === "ms" ? "• Pastikan patuhi prinsip FEFO (First-Expired, First-Out)" : raw);
     }
@@ -4213,6 +4281,17 @@ function translateBriefingSec4Deterministic(sec4, lang) {
     if (/mini-vacuum\s*dust\s*check|zero\s*eating\s*rule/i.test(raw)) {
       return lang === "zh" ? "• 迷你吸尘器除尘检查 & 店内严禁进食守则（货架无尘；仅限休息时间在后方区域用餐，严禁在顾客面前进食）— 在 6S 专区拍照打卡。" : (lang === "ms" ? "• Semakan Habuk Vakum Mini & Peraturan Sifar Makan (rak bebas habuk; DILARANG makan di dalam farmasi kecuali waktu rehat di ruang belakang, jangan sekali-kali di hadapan pelanggan) — muat naik gambar di bahagian 6S." : raw);
     }
+    if (lang === "zh") {
+      return prefix + raw.replace(/^[•\-\*]\s*/, '')
+        .replace(/\[Time-Bound\]:/g, "[时间节点]:")
+        .replace(/\[Shift Handover\]:/g, "[交接班期限]:")
+        .replace(/\[Weekly DPOS Deadline\]:/g, "[每周 DPOS 截止期限]:");
+    } else if (lang === "ms") {
+      return prefix + raw.replace(/^[•\-\*]\s*/, '')
+        .replace(/\[Time-Bound\]:/g, "[Had Masa]:")
+        .replace(/\[Shift Handover\]:/g, "[Serah Tugas Syif]:")
+        .replace(/\[Weekly DPOS Deadline\]:/g, "[Tarikh Akhir DPOS Mingguan]:");
+    }
     return prefix + raw.replace(/^[•\-\*]\s*/, '');
   });
 
@@ -4224,7 +4303,7 @@ function translateBriefingSec5Deterministic(sec5, lang) {
   let t = sec5;
   if (lang === "zh") {
     t = t
-      .replace(/🏆 \*Yesterday's House Brand Top Performers:\*/g, "🏆 *昨日门市 House Brand 榜样先锋:*")
+      .replace(/🏆 \*Yesterday's House Brand Top Performers:\*?/g, "🏆 *昨日门市 House Brand 榜样先锋:*")
       .replace(/🥇 1st Place:/g, "🥇 冠军 (第1名):")
       .replace(/🥈 2nd Place:/g, "🥈 亚军 (第2名):")
       .replace(/🥉 3rd Place:/g, "🥉 季军 (第3名):")
@@ -4256,7 +4335,7 @@ function translateBriefingSec5Deterministic(sec5, lang) {
     }
   } else if (lang === "ms") {
     t = t
-      .replace(/🏆 \*Yesterday's House Brand Top Performers:\*/g, "🏆 *Pencapaian Terbaik House Brand Semalam:*")
+      .replace(/🏆 \*Yesterday's House Brand Top Performers:\*?/g, "🏆 *Pencapaian Terbaik House Brand Semalam:*")
       .replace(/🥇 1st Place:/g, "🥇 Tempat Pertama:")
       .replace(/🥈 2nd Place:/g, "🥈 Tempat Kedua:")
       .replace(/🥉 3rd Place:/g, "🥉 Tempat Ketiga:")
@@ -4350,7 +4429,7 @@ async function callGeminiBriefingTranslator(prompt) {
             const fence = String.fromCharCode(96, 96, 96);
             const cleanJson = rawText.split(fence + "json").join("").split(fence).join("").trim();
             const parsed = JSON.parse(cleanJson);
-            if (parsed && parsed.sec1 && parsed.sec5) {
+            if (parsed && parsed.sec2 && parsed.sec5) {
               return parsed;
             }
           }
@@ -4369,30 +4448,27 @@ async function translateDailyBriefing(targetLang) {
 
   const langLabel = targetLang === "zh" ? "Simplified Chinese (华语/中文)" : "Bahasa Melayu (BM)";
   const prompt = `You are an expert bilingual pharmaceutical retail operations director for PMG Pharmacy in Malaysia.
-Translate the following 5-point Daily Sales Briefing into ${langLabel}.
+Translate the following 4-section S.M.A.R.T. Daily Sales Briefing into ${langLabel}.
 
 STRICT RULES:
-1. Preserve all numerical figures, currency tags (e.g. RM 12,010.11), percentages, transaction counts, dates, and emojis.
+1. Preserve all numerical figures, currency tags (e.g. RM 12,010.11), percentages, transaction counts, times, dates, and emojis.
 2. Preserve exact product names unchanged (e.g. "JH Nutrition Sleepright Capsule", "systoright", "vk gentle cleanser", "Nutribridge menz", "Valerian + Passionflower", "Nutribridge Sheep Placenta 600mg").
 3. Preserve staff names in English (e.g. Chai Yee Sian, Jong Pei Choo).
-4. For Section 4 Operational Precautions, translate "Make sure follow FEFO" appropriately and emphasize taking photos and sending to Google Chat.
-5. Translate the entire Section 5, including podium ranks ("1st Place" -> 冠军/Tempat Pertama, etc.), the team encouragement message, and the entire "Featured House Brand Clinical Pairing (Clinical Upsell)" block (condition name, standard relief, golden pairing, recommended dialogue, and red flags).
-6. Return ONLY a valid JSON object with keys: "sec1", "sec2", "sec3", "sec4", "sec5". Do not include Markdown fences or extra commentary.
+4. Section keys map to: "sec2" = 1. Specific Direction (S), "sec3" = 2. Measurable Parameter (M), "sec4" = 3. Time-Bound (T), "sec5" = 4. Recognition & Team Encouragement.
+5. Translate the entire sec5, including podium ranks ("1st Place" -> 冠军/Tempat Pertama, etc.), the team encouragement message, and the entire "Featured House Brand Clinical Pairing (Clinical Upsell)" block (condition name, standard relief, golden pairing, recommended dialogue, and red flags).
+6. Return ONLY a valid JSON object with keys: "sec2", "sec3", "sec4", "sec5". Do not include Markdown fences or extra commentary.
 
 Input Briefing to translate:
-Section 1:
-${briefing.sec1}
-
-Section 2:
+1. Specific Direction (S) [sec2]:
 ${briefing.sec2}
 
-Section 3:
+2. Measurable Parameter (M) [sec3]:
 ${briefing.sec3}
 
-Section 4:
+3. Time-Bound (T) [sec4]:
 ${briefing.sec4}
 
-Section 5:
+4. Recognition & Team Encouragement [sec5]:
 ${briefing.sec5}`;
 
   let jsonResult = null;
@@ -4403,7 +4479,7 @@ ${briefing.sec5}`;
   }
 
   // Robust, complete deterministic fallback if Gemini is offline or unkeyed
-  if (!jsonResult || !jsonResult.sec1 || !jsonResult.sec5) {
+  if (!jsonResult || !jsonResult.sec2 || !jsonResult.sec5) {
     jsonResult = {
       sec1: translateBriefingSec1Deterministic(briefing.sec1, targetLang),
       sec2: translateBriefingSec2Deterministic(briefing.sec2, targetLang),
@@ -4411,6 +4487,8 @@ ${briefing.sec5}`;
       sec4: translateBriefingSec4Deterministic(briefing.sec4, targetLang),
       sec5: translateBriefingSec5Deterministic(briefing.sec5, targetLang)
     };
+  } else if (!jsonResult.sec1) {
+    jsonResult.sec1 = translateBriefingSec1Deterministic(briefing.sec1, targetLang);
   }
 
   if (!briefing.translations) briefing.translations = {};
@@ -4432,11 +4510,17 @@ async function saveAndPublishBriefing() {
   const topBtn = document.getElementById("btnSaveBriefingPublishTop");
   if (topBtn) topBtn.innerText = "⏳ Publishing...";
 
-  const sec1 = (document.getElementById("briefingSec1Text").innerText || currentBriefingState.sec1).trim();
-  const rawSec2 = document.getElementById("briefingSec2Input").value || currentBriefingState.sec2 || "";
-  const rawSec3 = document.getElementById("briefingSec3Input").value || currentBriefingState.sec3 || "";
-  const rawSec4 = document.getElementById("briefingSec4Input").value || currentBriefingState.sec4 || "";
-  const sec5 = (document.getElementById("briefingSec5Text").innerText || currentBriefingState.sec5).trim();
+  const sec1El = document.getElementById("briefingSec1Text");
+  const sec2El = document.getElementById("briefingSec2Input");
+  const sec3El = document.getElementById("briefingSec3Input");
+  const sec4El = document.getElementById("briefingSec4Input");
+  const sec5El = document.getElementById("briefingSec5Text");
+
+  const sec1 = ((sec1El && sec1El.innerText) || currentBriefingState.sec1 || "").trim();
+  const rawSec2 = (sec2El && sec2El.value) || currentBriefingState.sec2 || "";
+  const rawSec3 = (sec3El && sec3El.value) || currentBriefingState.sec3 || "";
+  const rawSec4 = (sec4El && sec4El.value) || currentBriefingState.sec4 || "";
+  const sec5 = ((sec5El && sec5El.innerText) || currentBriefingState.sec5 || "").trim();
 
   const sec2 = formatSectionText(rawSec2);
   const sec3 = formatSectionText(rawSec3);
@@ -4491,12 +4575,10 @@ async function saveAndPublishBriefing() {
   } catch (e) {}
 
   // 2. Direct DOM Text Update for Instant Visual Confirmation
-  const s1 = document.getElementById("dashBriefingSec1");
   const s2 = document.getElementById("dashBriefingSec2");
   const s3 = document.getElementById("dashBriefingSec3");
   const s4 = document.getElementById("dashBriefingSec4");
   const s5 = document.getElementById("dashBriefingSec5");
-  if (s1) s1.innerText = sec1;
   if (s2) s2.innerText = sec2;
   if (s3) s3.innerText = sec3;
   if (s4) s4.innerText = sec4;
@@ -4528,7 +4610,7 @@ async function saveAndPublishBriefing() {
     console.warn("Background briefing save notice:", err);
   });
 
-  alert("🎉 5-Point Daily Briefing published!\n• Live on App Dashboard for all teammates\n• Changes show up directly on screen.\n• Saving to Google Sheet in background...");
+  alert("🎉 S.M.A.R.T. Daily Briefing published!\n• Live on App Dashboard for all teammates\n• Changes show up directly on screen.\n• Saving to Google Sheet in background...");
 }
 
 async function triggerTest11PmBriefingPush() {

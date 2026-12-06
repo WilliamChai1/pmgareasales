@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=80.7">
+  <link rel="stylesheet" href="./styles.css?v=80.8">
   <script>
     // Register Native PMG Service Worker with immediate cache-bypassing update check
     if ('serviceWorker' in navigator) {
@@ -24,7 +24,7 @@
       window.addEventListener('load', function() {
         const isGhPages = window.location.hostname.includes("github.io");
         const swScope = isGhPages ? "/pmgareasales/" : "/";
-        navigator.serviceWorker.register('./sw.js?v=80.7', { scope: swScope, updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=80.8', { scope: swScope, updateViaCache: 'none' })
           .then(function(reg) {
             console.log("Native PMG Service Worker active on scope:", reg.scope);
             try { reg.update(); } catch(e) {}
@@ -412,13 +412,13 @@
     </div>
   </div>
 
-  <!-- 5-Point Daily Briefing Modal -->
+  <!-- S.M.A.R.T. Daily Briefing Modal -->
   <div id="dailyBriefingModal" class="overlay" style="display:none; z-index: 3000;">
     <div class="login-box" style="width: 95%; max-width: 850px; padding: 20px; max-height: 90vh; overflow-y: auto; text-align: left;">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px;">
         <div>
           <h3 style="margin: 0; color: #0f766e; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
-            <span>📋 5-Point Outlet PIC Daily Briefing</span>
+            <span>📋 S.M.A.R.T. Outlet Daily Briefing</span>
           </h3>
           <div style="font-size: 0.72rem; color: #64748b;">
             Sales Date: <b id="briefingDateDisplay" style="color: #0f766e;">-</b> | Outlet: <b id="briefingBranchDisplay" style="color: #1e40af;">-</b>
@@ -427,62 +427,54 @@
         <button type="button" class="btn-logout" style="padding: 4px 10px; margin: 0; font-size: 0.85rem;" onclick="closeDailyBriefingModal()">✕</button>
       </div>
 
-      <!-- Quick Action: PMG Medicare App count & Director Report link -->
+      <!-- Quick Action: PMG Medicare App count, S.M.A.R.T. Template & Director Report link -->
       <div style="background: #fdf4ff; border: 1.5px solid #f0abfc; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 0.85rem; font-weight: 800; color: #86198f;">📱 PMG Medicare App Installs:</span>
           <input type="number" id="briefingPmgAppInput" class="input-field" placeholder="0" min="0" style="width: 70px; margin: 0; padding: 4px 8px; font-weight: 800; text-align: center; border: 1.5px solid #d946ef;">
           <button type="button" class="btn" style="background: #a21caf; color: white; padding: 6px 12px; margin: 0; font-size: 0.75rem; font-weight: bold;" onclick="saveBriefingPmgApp()">💾 Save App Count</button>
         </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button type="button" class="btn" style="background: #0284c7; color: white; padding: 6px 12px; margin: 0; font-size: 0.75rem; font-weight: 800;" onclick="applySmartBriefingTemplate()">✨ Load S.M.A.R.T. Template</button>
           <button type="button" class="btn" id="btnSaveBriefingPublishTop" style="background: #0f766e; color: white; padding: 6px 14px; margin: 0; font-size: 0.75rem; font-weight: 800;" onclick="saveAndPublishBriefing()">💾 Save & Publish</button>
           <button type="button" class="btn" style="background: #2563eb; color: white; padding: 6px 12px; margin: 0; font-size: 0.75rem; font-weight: bold;" onclick="openReportModal('director')">📊 View Director 7-Day Report</button>
         </div>
       </div>
 
-      <!-- Section 1 (Auto-calculated) -->
-      <div class="briefing-card" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
-        <div style="font-weight: 800; color: #1e293b; font-size: 0.88rem; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
-          <span>1. Yesterday's Operational & Financial Review</span>
-          <span style="font-size: 0.68rem; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px;">Auto-calculated</span>
-        </div>
-        <div id="briefingSec1Text" style="font-size: 0.78rem; line-height: 1.5; color: #334155; white-space: pre-line; background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px;"></div>
-      </div>
-
-      <!-- Section 2 (Editable) -->
+      <!-- Section 1: Specific Direction (S) (Stored in sec2) -->
       <div class="briefing-card" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
         <div style="font-weight: 800; color: #166534; font-size: 0.88rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
-          <span>2. Today's Key Priorities</span>
+          <span>1. Specific Direction (S)</span>
           <span style="font-size: 0.68rem; background: #dcfce7; color: #15803d; padding: 2px 6px; border-radius: 4px; font-weight: 800;">✏️ Editable by PIC</span>
         </div>
-        <div style="font-size: 0.7rem; color: #15803d; margin-bottom: 6px;">Customize today's TS/HB targets, clinical pairing, and cashier PWP promo before broadcasting:</div>
+        <div style="font-size: 0.7rem; color: #15803d; margin-bottom: 6px;">Clear, focused daily action plan (e.g., 360° clinical assessment, DPOS 2 HB + 1 HM pairing, priority SKU focus):</div>
         <textarea id="briefingSec2Input" class="input-field" rows="4" style="margin: 0; font-size: 0.8rem; line-height: 1.4; border: 1.5px solid #86efac;"></textarea>
       </div>
 
-      <!-- Section 3 (Editable) -->
+      <!-- Section 2: Measurable Parameter (M) (Stored in sec3) -->
       <div class="briefing-card" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
         <div style="font-weight: 800; color: #1e40af; font-size: 0.88rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
-          <span>3. HQ Directives & Target Alignment</span>
+          <span>2. Measurable Parameter (M)</span>
           <span style="font-size: 0.68rem; background: #dbeafe; color: #1d4ed8; padding: 2px 6px; border-radius: 4px; font-weight: 800;">✏️ Editable by PIC</span>
         </div>
-        <div style="font-size: 0.7rem; color: #1d4ed8; margin-bottom: 6px;">Review HQ Tier 3 House Brand incentive pacing (RM 500/pax) and compliance notices:</div>
+        <div style="font-size: 0.7rem; color: #1d4ed8; margin-bottom: 6px;">Concrete numbers &amp; KPIs to hit (Daily TS/HB target, ≥40% HB ratio, Basket RM 50–60, Tier 3 HB pacing, App/DPOS KPIs):</div>
         <textarea id="briefingSec3Input" class="input-field" rows="3" style="margin: 0; font-size: 0.8rem; line-height: 1.4; border: 1.5px solid #93c5fd;"></textarea>
       </div>
 
-      <!-- Section 4 (Editable) -->
+      <!-- Section 3: Time-Bound (T) (Stored in sec4) -->
       <div class="briefing-card" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px; margin-bottom: 12px;">
         <div style="font-weight: 800; color: #92400e; font-size: 0.88rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;">
-          <span>4. Operational Precautions & Compliance</span>
+          <span>3. Time-Bound (T)</span>
           <span style="font-size: 0.68rem; background: #fef3c7; color: #b45309; padding: 2px 6px; border-radius: 4px; font-weight: 800;">✏️ Editable by PIC</span>
         </div>
-        <div style="font-size: 0.7rem; color: #b45309; margin-bottom: 6px;">Remind near-expiry FEFO checks, counter double-checking, or stock receiving SOP:</div>
+        <div style="font-size: 0.7rem; color: #b45309; margin-bottom: 6px;">Clear cutoff times &amp; deadlines (e.g., 6S photos by 11:00 AM, FEFO/stock count before shift handover, DPOS by Sunday 6:00 PM):</div>
         <textarea id="briefingSec4Input" class="input-field" rows="3" style="margin: 0; font-size: 0.8rem; line-height: 1.4; border: 1.5px solid #fcd34d;"></textarea>
       </div>
 
-      <!-- Section 5 (Auto-calculated with Dynamic House Brand Clinical Upsell) -->
+      <!-- Section 4: Recognition & Team Encouragement (Auto-calculated with Dynamic House Brand Clinical Upsell) -->
       <div class="briefing-card" style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 12px; margin-bottom: 15px;">
         <div style="font-weight: 800; color: #6b21a8; font-size: 0.88rem; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;">
-          <span>5. Recognition & Team Encouragement</span>
+          <span>4. Recognition & Team Encouragement</span>
           <span style="font-size: 0.68rem; background: #f3e8ff; color: #7e22ce; padding: 2px 6px; border-radius: 4px;">Auto-calculated + HB Rotation</span>
         </div>
         <div id="briefingSec5Text" style="font-size: 0.78rem; line-height: 1.5; color: #3b0764; white-space: pre-line; background: white; border: 1px solid #f3e8ff; border-radius: 6px; padding: 10px; margin-bottom: 8px;"></div>
@@ -533,7 +525,7 @@
     <div id="lastUpdated" class="sync-status">Waiting for login...</div>
     <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
       <button class="btn-logout" id="pushNotifyBtn" style="background:#0284c7; display:flex; align-items:center; gap:5px;" onclick="openPushModal()">🔔 Alerts</button>
-      <button class="btn-logout" style="background:#0f766e;" onclick="forceUpdatePmgApp()">🔄 v80.7</button>
+      <button class="btn-logout" style="background:#0f766e;" onclick="forceUpdatePmgApp()">🔄 v80.8</button>
       <button class="btn-logout" id="installAppBtn" style="display:none; background:#2e7d32;" onclick="installPWA()">📲 Install App</button>
       <button class="btn-logout" onclick="logout()">Logout</button>
     </div>
@@ -685,15 +677,15 @@
       </div>
     </div>
 
-    <!-- 5-POINT DAILY BRIEFING CARD (VISIBLE TO ALL TEAMMATES ON APP DASHBOARD) -->
+    <!-- S.M.A.R.T. DAILY BRIEFING CARD (VISIBLE TO ALL TEAMMATES ON APP DASHBOARD) -->
     <div class="card briefing-dashboard-card" id="dashboardDailyBriefingSection" style="display:none; border-top: 4px solid #0f766e;">
       
       <!-- Pending Formulation Prompt (Shown when sales CSV is pending upload) -->
       <div id="dashBriefingPendingPrompt" style="display:none; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border: 2px dashed #94a3b8; border-radius: 12px; padding: 22px; text-align: center;">
         <div style="font-size: 2rem; margin-bottom: 6px;">📢</div>
-        <div style="font-weight: 800; color: #0f766e; font-size: 1.05rem; margin-bottom: 4px;">5-Point Daily Briefing Pending Formulation</div>
+        <div style="font-weight: 800; color: #0f766e; font-size: 1.05rem; margin-bottom: 4px;">S.M.A.R.T. Daily Briefing Pending Formulation</div>
         <div style="font-size: 0.8rem; color: #475569; max-width: 480px; margin: 0 auto 12px auto; line-height: 1.5;">
-          Today's Daily Briefing and House Brand team rankings formulate strictly after the latest daily sales report is uploaded. This ensures all metrics and team rankings are 100% accurate.
+          Today's S.M.A.R.T. Daily Briefing and House Brand team rankings formulate strictly after the latest daily sales report is uploaded. This ensures all metrics and team rankings are 100% accurate.
         </div>
         <button class="btn" style="background: #0284c7; color: white; padding: 10px 20px; font-weight: 800; border-radius: 8px; font-size: 0.88rem; margin: 0 auto;" onclick="openUploadSalesModal()">
           📤 Upload Latest Daily Sales CSV
@@ -705,7 +697,7 @@
         <div>
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <h2 style="margin: 0; color: #0f766e; font-size: 1.15rem; display: flex; align-items: center; gap: 6px;">
-              <span>📊 Daily Sales Briefing</span>
+              <span>📊 S.M.A.R.T. Daily Briefing</span>
             </h2>
             <span class="badge-briefing-live">🟢 LIVE TODAY</span>
           </div>
@@ -722,33 +714,27 @@
         </div>
       </div>
 
-      <!-- Section 1: Financial & Operational Review -->
-      <div class="briefing-sec-box">
-        <div class="briefing-sec-title" id="dashBriefingTitle1">1. Yesterday's Operational & Financial Review</div>
-        <div class="briefing-sec-content" id="dashBriefingSec1">Loading summary...</div>
-      </div>
-
-      <!-- Section 2: Today's Key Priorities -->
+      <!-- 1. Specific Direction (S) -->
       <div class="briefing-sec-box" style="background: #f0fdf4; border-color: #bbf7d0;">
-        <div class="briefing-sec-title" id="dashBriefingTitle2" style="color: #166534;">2. Today's Key Priorities</div>
+        <div class="briefing-sec-title" id="dashBriefingTitle2" style="color: #166534;">1. Specific Direction (S)</div>
         <div class="briefing-sec-content" id="dashBriefingSec2" style="color: #14532d;">-</div>
       </div>
 
-      <!-- Section 3: HQ Directives & Target Alignment -->
+      <!-- 2. Measurable Parameter (M) -->
       <div class="briefing-sec-box" style="background: #eff6ff; border-color: #bfdbfe;">
-        <div class="briefing-sec-title" id="dashBriefingTitle3" style="color: #1e40af;">3. HQ Directives & Target Alignment</div>
+        <div class="briefing-sec-title" id="dashBriefingTitle3" style="color: #1e40af;">2. Measurable Parameter (M)</div>
         <div class="briefing-sec-content" id="dashBriefingSec3" style="color: #1e3a8a;">-</div>
       </div>
 
-      <!-- Section 4: Operational Precautions & Compliance -->
+      <!-- 3. Time-Bound (T) -->
       <div class="briefing-sec-box" style="background: #fffbeb; border-color: #fde68a;">
-        <div class="briefing-sec-title" id="dashBriefingTitle4" style="color: #92400e;">4. Operational Precautions & Compliance</div>
+        <div class="briefing-sec-title" id="dashBriefingTitle4" style="color: #92400e;">3. Time-Bound (T)</div>
         <div class="briefing-sec-content" id="dashBriefingSec4" style="color: #78350f;">-</div>
       </div>
 
-      <!-- Section 5: Recognition & Encouragement + Clinical Upsell -->
+      <!-- 4. Recognition & Team Encouragement + Clinical Upsell -->
       <div class="briefing-sec-box" style="background: #faf5ff; border-color: #e9d5ff;">
-        <div class="briefing-sec-title" id="dashBriefingTitle5" style="color: #6b21a8;">5. Recognition & Team Encouragement</div>
+        <div class="briefing-sec-title" id="dashBriefingTitle5" style="color: #6b21a8;">4. Recognition & Team Encouragement</div>
         <div class="briefing-sec-content" id="dashBriefingSec5" style="color: #4a044e;">-</div>
       </div>
 
@@ -1006,7 +992,7 @@
     <div class="card" id="managerReportsSection" style="display:none;">
       <h2>📋 Reports &amp; Actions</h2>
       <button class="btn" style="background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%); color: white; font-weight: 800; font-size: 0.88rem;" onclick="openUploadSalesModal()">📤 Upload Daily Sales CSVs</button>
-      <button class="btn btn-copy" id="openBriefingBtn" style="font-weight: 800; font-size: 0.88rem;" onclick="openDailyBriefingModal()">📋 5-Point Daily Briefing (PIC Summary)</button>
+      <button class="btn btn-copy" id="openBriefingBtn" style="font-weight: 800; font-size: 0.88rem;" onclick="openDailyBriefingModal()">📋 S.M.A.R.T. Daily Briefing (PIC Summary)</button>
       <button class="btn btn-image" onclick="openReportModal('director')">📊 View Director 7-Day Report</button>
       <button class="btn btn-image" style="background: linear-gradient(135deg, #c62828 0%, #b71c1c 100%);" onclick="openReportModal('teammates')">📊 View Teammates Gap Report</button>
       <button class="btn btn-image" style="background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);" onclick="openHouseBrandModal()">🌿 Browse 220+ House Brand Catalog</button>
@@ -1064,7 +1050,7 @@
       <div style="background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 14px; margin-bottom: 15px;">
         <div style="font-weight: 800; color: #0369a1; font-size: 0.92rem; margin-bottom: 4px;">📱 Device Push Status</div>
         <div style="font-size: 0.78rem; color: #0c4a6e; line-height: 1.4;" id="pushStatusDescription">
-          Get real-time push alerts on your phone lockscreen whenever your Area Manager or PIC publishes today's 5-Point Daily Briefing or when a new DPOS Academy roleplay module is live. No app installation needed.
+          Get real-time push alerts on your phone lockscreen whenever your Area Manager or PIC publishes today's S.M.A.R.T. Daily Briefing or when a new DPOS Academy roleplay module is live. No app installation needed.
         </div>
         <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
           <button class="btn" id="btnSubscribePush" style="background: #0284c7; color: white; padding: 10px 16px; margin: 0; font-size: 0.85rem; font-weight: 800;" onclick="subscribeToNativePush()">
@@ -1144,11 +1130,11 @@
   </div>
 
   <script src="./data/house_brands.js"></script>
-  <script src="./data/clinical_upsell_modules.js?v=80.7"></script>
-  <script src="./data/dpos_week1.js?v=80.7"></script>
-  <script src="./data/dpos_localized_quizzes.js?v=80.7"></script>
-  <script src="./data/dpos_catalog.js?v=80.7"></script>
-  <script src="./dpos.js?v=80.7"></script>
-  <script src="./app.js?v=80.7"></script>
+  <script src="./data/clinical_upsell_modules.js?v=80.8"></script>
+  <script src="./data/dpos_week1.js?v=80.8"></script>
+  <script src="./data/dpos_localized_quizzes.js?v=80.8"></script>
+  <script src="./data/dpos_catalog.js?v=80.8"></script>
+  <script src="./dpos.js?v=80.8"></script>
+  <script src="./app.js?v=80.8"></script>
 </body>
 </html>

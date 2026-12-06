@@ -19,13 +19,12 @@ Use this skill whenever updating monthly outlet sales targets, editing the Daily
   - `scripts/send_daily_briefing_cron.js` — Fetches `getDailyBriefing` from `PMG_API_URL` (fallback: default Apps Script `API_URL`) for `PMG_BRANCH` / CLI arg (default: `"Kota Sentosa"`), broadcasts via `https://ntfy.sh/`, and records via `sendBackendNativePush`.
   - `.github/workflows/daily_briefing_cron.yml` — Scheduled daily at `15:00 UTC` (`23:00 MYT`).
 
-## Standard 5-Point PIC Daily Briefing Structure
-Always organize briefings into these 5 numbered sections and translate cleanly into **English**, **Simplified Chinese (简体中文)**, and **Bahasa Melayu**:
-1. **Yesterday's Operational & Financial Review** (TS, HB, HM, Customer Count, Average Basket Size, MTD pacing vs target).
-2. **Today's Key Priorities** (default: Sales Focus & priority House Brand / clinical campaigns).
-3. **HQ Directives & Target Alignment** (default: Incentive tier tracking).
-4. **Operational Precautions & Compliance** (FEFO rotation, gondola front-to-back clean photo, shelf refill photo, price tag photo).
-5. **Recognition & Team Encouragement** (House Brand Top Performers podium).
+## Standard S.M.A.R.T. + Recognition Daily Briefing Structure
+Always organize briefings into these 4 concise numbered sections (Yesterday's financial review is omitted from the card since teammates view live TS/HB/Basket bars right below on the dashboard) and translate cleanly into **English**, **Simplified Chinese (简体中文)**, and **Bahasa Melayu**:
+1. **Specific Direction (S)** (`sec2`) — Focused daily clinical, sales, and operational direction.
+2. **Measurable Parameter (M)** (`sec3`) — Concrete daily/MTD numbers (TS/HB target, ≥40% HB ratio, FY27 RM 50–60 Basket, Tier 3 pacing, App/PeKa/DPOS KPIs).
+3. **Time-Bound (T)** (`sec4`) — Explicit cutoff times & deadlines (e.g., 6S photos by 11:00 AM, FEFO/stock count before shift handover, DPOS before Sunday 6:00 PM).
+4. **Recognition & Team Encouragement** (`sec5`) — Yesterday's House Brand Top Performers podium + featured clinical pairing.
 
 ## Cloud Verification Steps
 - After editing `app.js` or `scripts/send_daily_briefing_cron.js`, run `node --check app.js` and `node --check scripts/send_daily_briefing_cron.js`.
