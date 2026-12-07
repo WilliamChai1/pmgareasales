@@ -1,5 +1,99 @@
-// Auto-generated PMG House Brand Catalog from Jase Healthcare (2026-11-30T06:57:00.115Z)
+// Auto-generated PMG House Brand Catalog from Jase Healthcare (2026-12-07T06:56:42.933Z)
 window.PMG_HOUSE_BRANDS_CATALOG = [
+  {
+    "id": 2224,
+    "brand": "VK Dermsolve",
+    "title": "VK – Aqua Care Lotion",
+    "slug": "vk-aqua-care-lotion",
+    "link": "https://jasehealthcare.com/product/vk-aqua-care-lotion/",
+    "summary": "VK® AquaCare Lotion is a lightweight, non-greasy moisturizing lotion enriched with Boswellia Serrata Gum, Avocado Oil and moisture-retaining ingredients. Specially formulated for dry and sensitive skin, it helps restore skin moisture, soothe dryness and provide long-lasting hydration, leaving the skin feeling soft, smooth and comfortable throughout the day.",
+    "ingredients": "Aqua, Glycerin, Dimethicone, Isopropyl Myristate, Glyceryl Stearate, Sodium PCA, Cetearyl Alcohol, Sodium Lactate, PEG-100 Stearate, Caprylic/Capric Triglyceride, Sodium Gluconate, Phenoxyethanol, Persea Gratissima (Avocado) Oil, Saccharide Isomerate, Acrylate/C10-30 Alkyl Acrylate Crosspolymer, Xanthan Gum, Olus Oil, Sodium Polyacrylate, Dipropylene Glycol, Boswellia Serrata Gum, Tetrasodium EDTA, Ethylhexylglycerin, Hydrogenated Polydecene, Trideceth-6, Tocopherol",
+    "clinicalIndication": "",
+    "packSize": "250ml",
+    "mal": "",
+    "tags": [
+      "Cholesterol & Lipid",
+      "Dermatology & Skin"
+    ]
+  },
+  {
+    "id": 2214,
+    "brand": "V-Infinity",
+    "title": "V∞ – Fiono",
+    "slug": "v%e2%88%9e-fiono",
+    "link": "https://jasehealthcare.com/product/v%e2%88%9e-fiono/",
+    "summary": "V∞® Fiono is a premium high-strength Omega-3 fish oil supplement sourced from New Zealand deep-sea fish and enriched with Vitamin E. Each softgel provides 600mg EPA and 300mg DHA to support heart, brain, eye and joint health. Its molecularly distilled formulation delivers 75% Omega-3 concentration with less fishy odour, supporting everyday health and well-being.",
+    "ingredients": "Omega 3 Fish Oil – 1200mg (providing EPA – 600mg and DHA – 300mg), Vitamin E – 10IU",
+    "clinicalIndication": "",
+    "packSize": "60 softgels",
+    "mal": "MAL19106030NC",
+    "tags": [
+      "Joint & Bone",
+      "Cholesterol & Lipid",
+      "Blood Circulation & BP",
+      "Omega & Heart Support"
+    ]
+  },
+  {
+    "id": 2212,
+    "brand": "Mix Valley",
+    "title": "Mix Valley – Jumbo Red Raisins",
+    "slug": "mix-valley-jumbo-red-raisins",
+    "link": "https://jasehealthcare.com/product/mix-valley-jumbo-red-raisins/",
+    "summary": "Mix Valley® Jumbo Red Raisins are naturally sweet, seedless dried fruits packed with the goodness of dietary fibre, vitamins, minerals and antioxidants. Enjoy them as a delicious, ready-to-eat snack that supports digestive health and provides natural energy throughout the day.",
+    "ingredients": "Jumbo seedless red raisins.",
+    "clinicalIndication": "",
+    "packSize": "120g",
+    "mal": "",
+    "tags": [
+      "Pediatric"
+    ]
+  },
+  {
+    "id": 2211,
+    "brand": "Mix Valley",
+    "title": "Mix Valley – Jumbo Green Raisins",
+    "slug": "mix-valley-jumbo-green-raisins",
+    "link": "https://jasehealthcare.com/product/mix-valley-jumbo-green-raisins/",
+    "summary": "Mix Valley® Jumbo Green Raisins are naturally sweet, seedless dried fruits containing dietary fibre, vitamins, minerals and antioxidants. With their refreshing fruity taste, these ready-to-eat raisins provide natural energy and support digestive health, making them a delicious and convenient everyday snack.",
+    "ingredients": "Jumbo Seedless Green Raisins.",
+    "clinicalIndication": "",
+    "packSize": "120g",
+    "mal": "",
+    "tags": [
+      "Pediatric"
+    ]
+  },
+  {
+    "id": 2204,
+    "brand": "Mix Valley",
+    "title": "Mix Valley – Dried Tangerine Peels",
+    "slug": "mix-valley-dried-tangerine-peels",
+    "link": "https://jasehealthcare.com/product/mix-valley-dried-tangerine-peels/",
+    "summary": "Mix Valley® Dried Tangerine Peels offer a refreshing combination of citrusy and slightly sweet flavours. Containing dietary fibre, vitamins and natural antioxidants, they help support digestive health and overall well-being, making them a delicious and convenient everyday snack.",
+    "ingredients": "Tangerine Peels, Salt, Food Additives (Citric Acid, Saccharin Sodium, Potassium Sorbate, Sodium Benzoate, Permitted Flavouring",
+    "clinicalIndication": "",
+    "packSize": "75g",
+    "mal": "",
+    "tags": [
+      "Pediatric"
+    ]
+  },
+  {
+    "id": 2172,
+    "brand": "Lucentia",
+    "title": "Lucentia – Amino Acid Facial Cleanser",
+    "slug": "lucentia-amino-acid-facial-cleanser",
+    "link": "https://jasehealthcare.com/product/lucentia-amino-acid-facial-cleanser/",
+    "summary": "Lucentia® Amino Acid Facial Cleanser is a gentle 2-in-1 cleanser and makeup remover enriched with amino acid-based cleansing ingredients, Portulaca Oleracea Extract and Panthenol to remove daily impurities, help control excess oil and maintain skin moisture. Experience a refreshing cleanse for soft, balanced and healthier-looking skin without the tight, dry feeling.",
+    "ingredients": "Aqua, Glycerin, Sodium Cocoyl Glycinate, Cholesteryl Hydroxystearate, Cocoyl Glutamic Acid, Sodium Methyl Cocoyl Taurate, Sodium Chloride, Sodium Lauroyl Glutamate, 1,2-Hexanediol, Hydroxyacetophenone, Acrylates Copolymer, PEG-120 Methyl Glucose Dioleate, Arginine, Panthenol, Saccharide Isomerate, Portulaca Oleracea Extract, PEG-14M, Silica, Butylene Glycol, Butylated Hydroxytoluene, Sodium Citrate, Citric Acid.",
+    "clinicalIndication": "",
+    "packSize": "100ml",
+    "mal": "",
+    "tags": [
+      "Dermatology & Skin"
+    ]
+  },
   {
     "id": 2126,
     "brand": "Nutribridge",
@@ -22,7 +116,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL820-50 Standard Lightweight Wheelchair",
     "slug": "mediwheel-mdl820-20-standard-lightweight-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl820-20-standard-lightweight-wheelchair/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL820-50 Standard Lightweight Wheelchair is designed to provide comfortable and convenient mobility support. Featuring a lightweight powder-coated frame, spacious 50cm seat, flip-up footrests and handbrakes for safety assistance, it offers a practical balance of comfort, functionality and ease of movement for everyday use.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -37,13 +131,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL200-20 Steel Lightweight Wheelchair",
     "slug": "mediwheel-mdl200-20-steel-lightweight-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl200-20-steel-lightweight-wheelchair/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL200-20 Steel Lightweight Wheelchair is designed to provide comfortable and convenient mobility support. Featuring a powder-coated steel frame, flip-up armrests and footrests, a foldable backrest and handbrakes for safety assistance, it offers practical functionality and flexibility for everyday mobility needs.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone"
     ]
   },
   {
@@ -52,12 +146,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Coldmax Spray",
     "slug": "medicplast-coldmax-spray-2",
     "link": "https://jasehealthcare.com/product/medicplast-coldmax-spray-2/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
+    "summary": "Medicplast™ Coldmax Spray is designed to provide fast-acting cooling relief for muscle aches, joint discomfort and minor sports injuries. With its instant cooling sensation and non-greasy formula, it offers convenient, mess-free application for everyday discomfort. An essential companion for your active lifestyle, whether at work, at home or on the go.",
+    "ingredients": "N-pentane, N-butane, Isobutane",
+    "clinicalIndication": "For the temporary relief of: Muscle aches and pains Joint pain Backache Sprains and strains Sports injuries Bruises Minor arthritis pain Inflammation due to overexertion or physical activity",
+    "packSize": "100ml",
     "mal": "",
     "tags": [
+      "Joint & Bone",
       "Immunity & Respiratory"
     ]
   },
@@ -67,13 +162,15 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Mosway",
     "slug": "medicplast-mosway",
     "link": "https://jasehealthcare.com/product/medicplast-mosway/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Mosway Mosquito Repellent Patch is formulated with a blend of seven natural essential oils, including Citronella, Eucalyptus and Lemongrass Oil, to help repel mosquitoes. Featuring a DEET-free and convenient stick-on design, it offers long-lasting mosquito repellent support without applying liquid repellents directly onto the skin. An ideal companion for family outings, travel and outdoor adventures.",
+    "ingredients": "Citronella Oil, Citriodora Oil, Eucalyptus Oil, Tea Oil (TTO), Lemongrass Oil, Geranium Oil, Lemon Oil",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "30 patches per box",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin",
+      "Pediatric",
+      "Pain Relief & Plaster"
     ]
   },
   {
@@ -82,13 +179,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Non Sterile Cotton Ball",
     "slug": "medicplast-non-sterile-cotton-ball",
     "link": "https://jasehealthcare.com/product/medicplast-non-sterile-cotton-ball/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Medicplast™ Non-Sterile Cotton Ball is made from 100% pure cotton, offering a soft and highly absorbent texture for everyday beauty, personal care and general cleaning needs. Designed for convenient and hygienic single-use application, it is a versatile essential for both personal and professional use.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "100 piece",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -97,10 +194,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Sterile Cotton Ball",
     "slug": "medicplast-sterile-cotton-ball",
     "link": "https://jasehealthcare.com/product/medicplast-sterile-cotton-ball/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Medicplast™ Sterile Cotton Ball is made from 100% pure cotton, offering a soft and highly absorbent texture for wound cleansing and medical care. Sterilised using Ethylene Oxide (EO), it provides a convenient and hygienic solution for everyday first aid and professional healthcare needs. An essential addition to your first aid kit.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "100 pieces",
     "mal": "",
     "tags": [
       "General Health"
@@ -109,31 +206,31 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
   {
     "id": 2085,
     "brand": "Lucentia",
-    "title": "Lucentia – Acne K+ Post Spot Gel",
+    "title": "Lucentia – Acne K+ Post Acne Gel",
     "slug": "lucentia-acne-k-post-spot-gel",
     "link": "https://jasehealthcare.com/product/lucentia-acne-k-post-spot-gel/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Lucentia® ACNE K+ Post Acne Gel is formulated with patented Natural Protector™ 7-Plant Extract Complex, Niacinamide and Allantoin to help reduce the appearance of post-acne marks, soothe redness and improve uneven skin tone. Give your skin a fresh start with targeted daily care for a smoother, clearer and healthier-looking complexion.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "15g",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
     "id": 2084,
     "brand": "Lucentia",
-    "title": "Lucentia – Acne K+ Spot Gel",
+    "title": "Lucentia – Acne K+ Acne Spot Gel",
     "slug": "lucentia-acne-k-spot-gel",
     "link": "https://jasehealthcare.com/product/lucentia-acne-k-spot-gel/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Lucentia® ACNE K+ Acne Spot Gel is formulated with patented Natural Protector™ 7-Plant Extract Complex, Niacinamide and Salicylic Acid to help target active blemishes, soothe visible redness and clear congested pores. Give your skin targeted care for a calmer, clearer and healthier-looking complexion.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "7g",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -142,13 +239,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia – Acne K+ Toner",
     "slug": "lucentia-acne-k-toner",
     "link": "https://jasehealthcare.com/product/lucentia-acne-k-toner/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Lucentia® ACNE K+ Toner is formulated with patented Natural Protector™ 7-Plant Extract Complex, Tea Tree Oil, Panthenol and Allantoin to help balance excess oil, refine the appearance of pores and soothe acne-prone skin. Refresh your daily skincare routine for a balanced, clearer and healthier-looking complexion.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "100ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -157,13 +254,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia – Shella Shea Butter Light Hand Cream",
     "slug": "lucentia-shella-shea-butter-light-hand-cream",
     "link": "https://jasehealthcare.com/product/lucentia-shella-shea-butter-light-hand-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® Shella Shea Butter Light Hand Cream is enriched with 5% Organic Shea Butter and Avena Sativa (Oat) Extract to nourish, moisturise and soften dry, rough hands. With its luxurious whipped texture and lightweight, non-greasy finish, it is your everyday handbag essential for silky-smooth, beautifully scented hands wherever you go.",
+    "ingredients": "Aqua, Glycerin, Butyrospermum Parkii (Shea Butter), Paraffinum Liquidum, Methylpropanediol, Ethylhexyl Palmitate, Cetearyl Alcohol, Glyceryl Stearate, Methyl Gluceth-20, Betaine, Dimethicone, PEG-100 Stearate, Sodium Acrylates Crosspolymer-2, Tocopheryl Acetate, Sodium Polyacrylate, Allantoin, Methylparaben, Hydroxyethyl Acrylate/ Sodium Acryloyldimethyl Taurate Copolymer, Bisabolol, Parfum, Propylparaben, Polyisobutene, o-Cymen-5-OL, Disodium EDTA, PEG-7 Trimethylolpropane Coconut Ether, Sorbitan Isostearate, Silica",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "30g",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -172,13 +269,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia – HA Serum",
     "slug": "lucentia-ha-serum",
     "link": "https://jasehealthcare.com/product/lucentia-ha-serum/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® HA Serum is formulated with 2% Sodium Hyaluronate, Niacinamide, Vitamin C and Algae Extract to replenish skin moisture, smooth the appearance of fine lines and promote natural radiance. Give your skin a daily boost of hydration for a softer, plumper and more youthful-looking complexion.",
+    "ingredients": "Water, Butylene Glycol, Sodium Hyaluronate, Niacinamide, Peg-40 Hydrogenated Castor Oil, Aloe Barbadensis Leaf Extract, Phenoxyethanol, 3-o- Ethyl Ascorbic Acid, Propylene Glycol, Fragrance, Tetrasodium Edta, Ethylhexylglycerin, Hamamelis Virginiana (Witch Hazel) Extract, Hydrogenated Starch Hydrolysate, Asparagopsis Armata Extract, Ascophyllum Nodosum Extract, Citric Acid.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "30ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -187,13 +284,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia – Eye Gel",
     "slug": "lucentia-eye-gel",
     "link": "https://jasehealthcare.com/product/lucentia-eye-gel/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® Eye Gel is formulated with Sodium Hyaluronate, Licorice Extract and Seaweed Extract to help reduce the appearance of dark circles, eye puffiness and fine lines while replenishing moisture around the delicate eye area. Give tired-looking eyes a refreshing touch of care for a brighter, fresher and more youthful appearance.",
+    "ingredients": "Water, Propanediol, Sodium Hyaluronate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Glycerin, Dipropylene Glycol, Hydroxyacetophenone, Hydrogenated Starch Hydrolysate, Ascophyllum Nodosum Extract, Asparagopsis Armata Extract, Caprylyl Glycol, Hesperidin Methyl Chalcone, Steareth-20, Tetrasodium Edta, Dipeptide-2, Palmitoyl Tetrapeptide-7, Acetyl Hexapeptide-8, Dipotassium Glycyrrhizate",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "15ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -202,13 +299,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia – Anti-aging Cream",
     "slug": "lucentia-anti-aging-cream",
     "link": "https://jasehealthcare.com/product/lucentia-anti-aging-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® Anti-Aging Cream is enriched with Algae Extract, Sodium Hyaluronate, Argan Oil, Niacinamide and Vitamin E to help reduce the appearance of fine lines and wrinkles, replenish moisture and improve skin firmness. Indulge in daily nourishing care for a smoother, firmer and more youthful-looking complexion.",
+    "ingredients": "Water, Dicaprylyl Carbonate, Niacinamide, Dimethicone, Tocopheryl Acetate, Argania Spinosa Kernel Oil, Sodium Polyacrylate, Butylene Glycol, Phenoxyethanol, Hydrogenated Polydecene, Fragrance, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Sodium Hyaluronate, Tetrasodium Edta, Ethylhexylglycerin, Trideceth-6, Hydrogenated Starch Hydrolysate, Asparagopsis Armata Extract, Ascophyllum Nodosum Extract",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "30ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -217,13 +314,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia – Overnight Mask",
     "slug": "lucentia-overnight-mask",
     "link": "https://jasehealthcare.com/product/lucentia-overnight-mask/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® Overnight Mask is enriched with Sodium Hyaluronate, Vitamin C, Niacinamide and Argan Oil to replenish skin moisture, nourish dehydrated skin and help smooth the appearance of fine lines while you sleep. Transform your nightly skincare routine into a beauty ritual and wake up to softer, smoother and more radiant-looking skin.",
+    "ingredients": "Water, Niacinamide, Glycerin, Trehalose, Sodium Hyaluronate, Argania Spinosa Kernel Oil, Peg-40 Hydrogenated Castor Oil, Hamamelis Virginiana (Witch Hazel) Extract, 3-o-ethyl Ascorbic Acid, Dipropylene Glycol, Acrylates/ C10-30 Alkyl Acrylate Crosspolymer, Fragrance, Hydroxyacetophenone, Caprylyl Glycol, Tetrasodium Edta, Hydrogenated Starch Hydrolysate, Ascophyllum Nodosum Extract, Asparagopsis Armata Extract, Dipotassium Glycyrrhizate.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "50ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -232,13 +329,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia –  La Masque Cherry Brightening Mask",
     "slug": "lucentia-cherry-brightening-mask",
     "link": "https://jasehealthcare.com/product/lucentia-cherry-brightening-mask/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® La Masque Cherry Brightening Mask is enriched with Cherry Extract, Niacinamide and Tranexamic Acid to help brighten dull skin, improve uneven skin tone and replenish moisture. Featuring the ultra-lightweight Eucalace™ facial sheet, enjoy a refreshing beauty ritual for a smoother, brighter and more radiant-looking complexion.",
+    "ingredients": "Aqua, Glycerin, Dipropylene Glucol, Glycereth-26, 1,2-hexanediol, Pentylene Glycol, Trehalose, Betaine, Hydroxyacetophenone, Allantoin, PPG-12-buteth-16, Arginine, Carbomer, Glycosyl Trehalose, Hydrogenated Starch Hydrolysate, Silk Amino Acids, Glyceryl Polymethacrylate, Disodium EDTA, Hydrolyzed Sclerotium Gum, Peg-40 Hydrogenated Castor Oil, Abronia Villosa Leaf Extract, Opuntia Ficus-indica Stem Extract, Sophora Flavescens Root Extract, Ophiopogon Japonicus Root Extract, Sodium Polyacrylate, Hydroxyethylcellulose, Parfum, Niacinamide, Tranexamic Acid, Sodium Hyaluronate, Ethylhexylglycerin, Sodium Acetate, Cellulose, Prunus Cerasus (Bitter Cherry) Extract, Sodium Benzoate, Potassium Sorbate",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "25ml (1 sheet mask per sachet)",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -247,10 +344,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Lucentia –  La Masque Shea Butter Moisturizing Mask",
     "slug": "lucentia-shea-butter-moisturizing-mask",
     "link": "https://jasehealthcare.com/product/lucentia-shea-butter-moisturizing-mask/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Lucentia® La Masque Shea Butter Moisturizing Mask is enriched with Shea Butter, Hyaluronic Acid and Trehalose to replenish moisture, nourish dry skin and improve skin softness and suppleness. Featuring the lightweight and silky-soft Eucalace™ facial sheet, pamper your skin with daily moisturising care for a smoother, hydrated and youthful-looking complexion.",
+    "ingredients": "Aqua, Glycerin, Dipropylene Glucol, Glycereth-26, 1,2-hexanediol, Pentylene Glycol, Trehalose, Betaine, Hydroxyacetophenone, Allantoin, PPG-12-buteth-16, Arginine, Carbomer, Glycosyl Trehalose, Hydrogenated Starch Hydrolysate, Silk Amino Acids, Glyceryl Polymethacrylate, Disodium EDTA, Hydrolyzed Sclerotium Gum, Peg-40 Hydrogenated Castor Oil, Abronia Villosa Leaf Extract, Opuntia Ficus-indica Stem Extract, Sophora Flavescens Root Extract, Ophiopogon Japonicus Root Extract, Sodium Polyacrylate, Hydroxyethylcellulose, Parfum, Ethylhexylglycerin, Sodium Acetate, Cellulose, Sodium Hyaluronate, Hydrolyzed Sodium Hyaluronate, Butyrospermum Parkii (Shea Butter)",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "25ml ( 1 sheet mask per sachet)",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -395,13 +492,15 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – 100% Original Pure Repairing Jelly",
     "slug": "dermsolve-by-vk-100-original-pure-repairing-jelly",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-100-original-pure-repairing-jelly/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® 100% Original Pure Repairing Jelly is formulated with USP-grade White Petrolatum and enriched with Vitamin E to moisturize, soothe and protect dry and damaged skin. It forms a protective barrier to lock in moisture, soften rough skin and relieve dryness, making it ideal for everyday skin care and protection.",
+    "ingredients": "Petrolatum, Synthetic Beeswax, Tocopheryl Acetate",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "40ml",
     "mal": "",
     "tags": [
-      "Omega & Heart Support"
+      "Omega & Heart Support",
+      "Dermatology & Skin",
+      "Pediatric"
     ]
   },
   {
@@ -410,28 +509,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Moisturizing Lotion",
     "slug": "dermsolve-by-vk-body-lotion",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-body-lotion/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® Moisturizing Lotion is a dermatologist-tested lotion formulated to moisturize, soothe and protect dry and itchy skin. It helps lock in moisture, restore skin hydration and relieve dryness, leaving the skin feeling soft, smooth and comfortable with daily use.",
+    "ingredients": "Sodium Hyaluronate, Tocopherol, Enteromorpha Compressa Extract, Echium Plantagineum Seed Oil, Avena Strigosa Seed Extract, Helianthus Annuus (Sunflower) Seed Oil Unsaponifiables, Silybum Marianum Fruit Extract, Ocimum Sanctum Leaf Extract, Cardiospermum Halicacabum Flower/ Leaf/ Vine Extract.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml per unit 100ml per bottle",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
-    ]
-  },
-  {
-    "id": 1475,
-    "brand": "VK Dermsolve",
-    "title": "Dermsolve by VK – Scalp Care Shampoo",
-    "slug": "dermsolve-by-vk-hair-shampoo",
-    "link": "https://jasehealthcare.com/product/dermsolve-by-vk-hair-shampoo/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
-    "tags": [
-      "General Health"
     ]
   },
   {
@@ -440,13 +524,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Hair Conditioner",
     "slug": "dermsolve-by-vk-hair-conditioner",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-hair-conditioner/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® Hair Conditioner is specially formulated to nourish, strengthen and smooth dry and damaged hair. It helps protect the hair cuticle, reduce flyaways, improve manageability and minimize the appearance of split ends, leaving hair feeling softer, smoother and shinier.",
+    "ingredients": "Aqua, Cetearyl Alcohol, Glycerin, Caprylic/Capric Triglyceride, Behentrimonium Chloride, Ricnus Communis (Castor) Seed Oil, Cetrimonium Chloride, Fragrance, Propylene Glycol, Amodimethicone, DMDMH, Citric Acid, Tetrasodium EDTA, Guar Hydroxypropyltrimonium Chloride, Trideceth-12, Phenoxyethanol, Kigelia Africana Fruit Extract, Ginkgo Biloba Leaf Extract, Salvia Sclarea (Clary) Extract, Cinnamomum Zeylanicum Bart Extract",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "400ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Cholesterol & Lipid",
+      "Blood Circulation & BP"
     ]
   },
   {
@@ -455,10 +540,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Gentle Skin Cleanser",
     "slug": "dermsolve-by-vk-gentle-skin-cleanser",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-gentle-skin-cleanser/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® Gentle Skin Cleanser is a mild, pH 5.5 cleanser enriched with Sodium Hyaluronate, Saccharide Isomerate and three natural plant extracts. Its hypoallergenic and sulphate-free formulation gently cleanses, moisturizes and soothes dry and sensitive skin, leaving it feeling soft, hydrated and comfortable.",
+    "ingredients": "Deionised Water, Sodium laureth-4-carboxylate, Cocamidopropyl Betain, Decyl Glucoside, Cocamidopropyl Hydroxysultaine, Phenoxyethanol, Fragrance, Chlorophenesin, Saccharide Isomerate, Sodium Hyaluronate, Propanediol, Sodium Chloride, Enteromorpha Compressa Extract, Silybum Marianum Fruit Extract, Ocimum Sanctum Leaf Extract, Citric Acid",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "400ml",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -470,10 +555,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Facial Cleanser",
     "slug": "dermsolve-by-vk-facial-cleanser",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-facial-cleanser/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® Facial Cleanser is a 3-in-1 facial cleanser enriched with Vitamin B3, Arbutin, Licorice Extract, Earth Clay and Sodium Gluconate. Specially formulated for deep cleansing, moisturizing and brightening, it helps remove excess oil and impurities while maintaining skin hydration, leaving the skin feeling clean, smooth and radiant.",
+    "ingredients": "Aqua, Myristic Acid, Stearic Acid, Glycerin, Lauric Acid, Potassium Hydroxide, Kaolin, Glyceryl Stearate, PEG-100 Stearate, Sodium Cocyl Glycinate, Cocamidopropyl Betaine, Sodium Lactate, Sodium Gluconate, Niacinamide, Phenoxethanol, Arbutin, Glycyrrhiza Glabra Root Extract, Butylene Glycol, Fragrance, Tetrasodium EDTA, Ethylhexylglycerin",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "100ml",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -485,13 +570,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Feminine Intimate Wash Foam",
     "slug": "dermsolve-by-vk-feminine-intimate-wash-foam",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-feminine-intimate-wash-foam/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® Feminine Intimate Wash Foam is a gentle, pH-balanced intimate cleanser enriched with seven natural herbal extracts and prebiotics. Its hypoallergenic and fragrance-free formulation helps maintain intimate hygiene, control unpleasant odour and moisturize the external intimate area, providing everyday freshness and comfort.",
+    "ingredients": "Aqua, Cocamidopropyl Betaine, Decyl Glucoside, Propylene Glycol, Glycerin, Lactic Acid, Quercus Infectoria (Oak) Gall Extract, Parameria Barbata Schum Bark Extract, Labisia Pumila Extract, Aloe Barbadensis Leaf Juice, Alpha-glucan Oligosaccharide, Piper Betle Leaf Extract, Pueraria Mirifica Root Extract, Phenoxyethanol, Menthol, Inulin, Allantoin, Ethylhexylglycerin, Butylene Glycol, Disodium EDTA, 1,2-Hexanediol, Methylchloroisothiazolinone, Methylisothiazolinone.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "100ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Digestive & Gut",
+      "Dermatology & Skin"
     ]
   },
   {
@@ -500,13 +586,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Kapilarine Hair Tonic",
     "slug": "dermsolve-by-vk-kapilarine-hair-tonic",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-kapilarine-hair-tonic/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Dermsolve™ by VK® Kapilarine Hair Tonic is an advanced scalp care tonic powered by Kapilarine™, natural herbal extracts and prebiotics. Specially formulated to nourish the scalp, strengthen hair roots and support healthy hair growth, it helps reduce hair fall, control excess scalp oil and soothe scalp discomfort. Its lightweight, non-greasy, leave-on formula is ideal for daily scalp care.",
+    "ingredients": "Water, Alcohol Denat., PEG-40 Hydrogenated Castor Oil, Propylene Glycol, Glycerin, Phenoxyethanol, Alpha-Glucan Oligosaccharide, Menthol, Dipropylene Glycol, Hydroxyacetophenone, Caprylyl Glycol, Tetrasodium EDTA, Propanediol, Ethylhexylglycerin, Kigelia Africana Fruit Extract, Citric Acid, Larix Europae Wood Extract, Glycine, Ginkgo Biloba Leaf Extract, Salvia Sclarea Extract, Sodium Metabisulfite, Cinnamomum Zeylanicum Bark Extract, Camellia Sinensis Leaf Extract, Zinc Chloride, Kaempferia Parviflora Rhizome Extract, Dipotassium Glycyrrhizate.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "120ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Blood Circulation & BP"
     ]
   },
   {
@@ -515,13 +601,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – Kapilarine Hair Shampoo",
     "slug": "dermsolve-by-vk-kapilarine-hair-shampoo",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-kapilarine-hair-shampoo/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Ingredients Water, Ammonium Laureth Sulfate, Glycerin, Cocamide DEA, Cocamidopropyl Betaine, Sodium Cocoyl Glycinate, Kigelia Africana Fruit Extract, Ginkgo Biloba Leaf [&hellip;]",
+    "ingredients": "Water, Ammonium Laureth Sulfate, Glycerin, Cocamide DEA, Cocamidopropyl Betaine, Sodium Cocoyl Glycinate, Kigelia Africana Fruit Extract, Ginkgo Biloba Leaf Extract, Salvia Sclarea Extract, Cinnamomum Zeylanicum Bark Extract, Styrene/Acrylates Copolymer, Fragrance, Phenoxyethanol, Allantoin, Tetrasodium EDTA, Piroctone Olamine, Ethylhexylglycerin",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "400ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Blood Circulation & BP"
     ]
   },
   {
@@ -530,13 +616,15 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Dermsolve by VK – A.I. Cream",
     "slug": "dermsolve-by-vk-a-i-cream",
     "link": "https://jasehealthcare.com/product/dermsolve-by-vk-a-i-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Ingredients Aqua, Butylene Glycol, Glycerin, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Caprylic/Capric Triglyceride, Dipropylene Glycol, Cetearyl Alcohol, Cetearyl Olivate, Arginine, [&hellip;]",
+    "ingredients": "Aqua, Butylene Glycol, Glycerin, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Caprylic/Capric Triglyceride, Dipropylene Glycol, Cetearyl Alcohol, Cetearyl Olivate, Arginine, Sorbitan Olivate, Argania Spinosa Kernel (Argan) Oil, Boswellia Serrata Gum, Hydroxyacetophenone, Aloe Barbadensis Leaf Extract, Caprylyl Glycol, Acrylate/C10-30 Alkylacrylate Crosspolymer, Sodium Carboxymethyl Betaglucan, Sodium PCA, Tetrasodium EDTA, Allantoin, Centella Asiatica Extract, Polygonum Cuspidatum Root Extract, Scutellaria Baicalensis Root Extract, Camellia Sinensis Leaf Extract, Glycyrrhiza Glabra (Licorice) Root Extract, Anthemis Nobilis Flower Oil, Chamomilla Recutita (Matricaria) Flower Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Dipotassium Glycyrrhizate",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "10ml per unit 100ml per tube",
     "mal": "",
     "tags": [
-      "General Health"
+      "Cholesterol & Lipid",
+      "Dermatology & Skin",
+      "Pediatric"
     ]
   },
   {
@@ -545,13 +633,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Fair & Lovely Shower Cream",
     "slug": "vk-fair-lovely-shower-cream-copy",
     "link": "https://jasehealthcare.com/product/vk-fair-lovely-shower-cream-copy/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Fair &amp; Lovely Shower Cream is formulated with an advanced pH 5.5 formula, antibacterial Tea Tree Oil and a blend of Sakura, Rose, Jasmine and Daisy Extracts. It gently cleanses, moisturizes and nourishes the skin, leaving it feeling softer, smoother and refreshed with a delightful Cherry Blossom fragrance.",
+    "ingredients": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Cocamide DEA, Fragrance, Glycerin, Sodium Chloride, Citric Acid, Glycol Distearate, Tetrasodium EDTA, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Cocamide MEA, Laureth-10, Rosa Centifolia Flower Extract, Xanthan Gum, Sodium Benzoate, Potassium Sorbate, Methylchloroisothiazolinone, Methylisothiazolinone, CI 14720.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1000ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -560,10 +648,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Moisturizing & Revitalizing Shower Cream",
     "slug": "vk-moisturizing-revitalizing-shower-cream",
     "link": "https://jasehealthcare.com/product/vk-moisturizing-revitalizing-shower-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Moisturizing &amp; Revitalizing Shower Cream is formulated with an advanced pH 5.5 formula, antibacterial Tea Tree Oil, Aloe Vera Extract and Vitamin E. It gently cleanses, moisturizes and nourishes the skin, leaving it feeling soft, smooth and revitalized with a refreshing English Pear &amp; Freesia fragrance.",
+    "ingredients": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Cocamide DEA, Fragrance, Sodium Chloride, Glycol Distearate, Citric Acid, Tetrasodium EDTA, Tocopheryl Acetate, Cocamide MEA, Laureth-10, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Aloe Barbadensis Leaf Juice, Methylchloroisothiazolinone, Methylisothiazolinone, CI 19140",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1000ml",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -575,13 +663,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Calming & Soothing Shower Cream",
     "slug": "vk-calming-soothing-shower-cream",
     "link": "https://jasehealthcare.com/product/vk-calming-soothing-shower-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Calming &amp; Soothing Shower Cream is formulated with an advanced pH 5.5 formula, antibacterial Tea Tree Oil, Chamomile Extract and Lavender Oil. It gently cleanses, moisturizes and soothes the skin, leaving it feeling soft and refreshed while its calming lavender fragrance creates a relaxing shower experience.",
+    "ingredients": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Cocamide DEA, Fragrance, Sodium Chloride, Glycol Distearate, Citric Acid, Tetrasodium EDTA, Cocamide MEA, Laureth-10, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Lavandula Angustifolia (Lavender) Oil, Chamomilla Recutita (Chamomile) Extract, Methylchloroisothiazolinone, Methylisothiazolinone, CI 17200",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1000ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -590,13 +678,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – King Kong Balm",
     "slug": "vk-king-kong-balm",
     "link": "https://jasehealthcare.com/product/vk-king-kong-balm/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
+    "summary": "VK® King Kong Balm is a non-greasy topical pain relief balm formulated with three active analgesic ingredients – Camphor, Menthol and Methyl Salicylate. It provides targeted symptomatic relief for muscular and joint aches, muscle cramps, shoulder aches and stiff neck, with soothing cooling and warming sensations for everyday comfort.",
+    "ingredients": "Camphor 11% w/w, Menthol 8% w/w, Methyl salicylate 5% w/w",
+    "clinicalIndication": "Provide symptomatic relief for mild to moderate muscular and joint aches and paints, muscle cramps, shoulder aches and stiff neck.",
+    "packSize": "15g",
+    "mal": "MAL25036023XC",
     "tags": [
-      "General Health"
+      "Joint & Bone",
+      "Pain Relief & Plaster"
     ]
   },
   {
@@ -605,10 +694,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Collagen Lavender Soap",
     "slug": "vk-collagen-lavender-soap",
     "link": "https://jasehealthcare.com/product/vk-collagen-lavender-soap/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Collagen Lavender Soap is a glycerine-based soap enriched with Oryza Sativa, Collagen and Lavender to gently cleanse, moisturize and nourish the skin. Specially formulated to promote brighter-looking skin, softness and elasticity, it helps leave the skin feeling smooth, refreshed and hydrated.",
+    "ingredients": "Water, Sodium Palmate, Sodium Palm Kernelate, Sucrose, Glycerin, Sorbitol, Propylene Glycol, Sodium Lauryl, Sulfate, Oryza Sativa (Rice) Starch, Sodium Chloride, Fragnance.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 soap bar",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -620,13 +709,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Aloe Vera Soap",
     "slug": "vk-aloe-vera-soap",
     "link": "https://jasehealthcare.com/product/vk-aloe-vera-soap/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Aloe Vera Soap is a glycerine-based soap enriched with Aloe Vera and Lemongrass to gently cleanse, moisturize and refresh the skin. Its nourishing formulation helps maintain skin hydration, softness and elasticity, leaving the skin feeling smooth, refreshed and naturally radiant.",
+    "ingredients": "Water, Sodium Palmate, Sodium Palm Kernelate, Sucrose, Glycerin, Sorbitol, Propylene Glycol, Sodium Lauryl Sulfate, Sodium Chloride, Cymbopogon Flexuosus Oil, Aloe Barbadensis Leaf Juice, Cl 19140",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 soap bar",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone",
+      "Dermatology & Skin"
     ]
   },
   {
@@ -635,13 +725,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Activated B. Charcoal Soap",
     "slug": "vk-activated-b-charcoal-soap",
     "link": "https://jasehealthcare.com/product/vk-activated-b-charcoal-soap/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Activated B. Charcoal Soap is a glycerine-based soap enriched with Activated Bamboo Charcoal and Lavender Essential Oil. Specially formulated for deep skin cleansing, it helps remove excess oil and impurities while reducing unwanted body odour, leaving the skin feeling clean, smooth and refreshed.",
+    "ingredients": "Water, Sodium Palmate, Sodium Palm Kernelate, Sucrose, Glycerin, Sorbitol, Proptlene Glycol, Sodium Lauryl Sulfate, Charcoal Powder, Sodium Chloride, Fragrance.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 soap bar",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -650,13 +740,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Aloe Vera Gel",
     "slug": "vk-aloe-vera",
     "link": "https://jasehealthcare.com/product/vk-aloe-vera/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Aloe Vera Gel 99% is a lightweight, fast-absorbing soothing gel designed to moisturize, hydrate and refresh the skin. Its cooling and non-greasy formulation helps soothe skin discomfort caused by sun exposure, maintain skin elasticity and leave the face and body feeling soft, smooth and refreshed.",
+    "ingredients": "Aqua (Water), Methylpropanediol, Carbomer, Aminomethyl Propanol, Allantoin, Chlorphenesin, Aloe Barbadensis Leaf Water, Trehalose, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sophora Flavescens Root Extract, Pentylene Glycol, Tocopherol, Methylparaben, PEG-40 Hydrogenated Castor Oil, Ethylhexylglycerin, Glycerin, Parfum, 1, 2-Hexanediol.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "300ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -665,12 +755,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "VK – Baby Bath",
     "slug": "vk-baby-bath",
     "link": "https://jasehealthcare.com/product/vk-baby-bath/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "VK® Baby Bath is a gentle 2-in-1 shampoo and body wash enriched with natural plant extracts to cleanse, moisturize and nourish your baby&#8217;s delicate skin and hair. Its dermatologically tested, pH-balanced, hypoallergenic and tear-free formulation helps retain skin moisture, leaving your little one&#8217;s skin soft, smooth and comfortable from day one.",
+    "ingredients": "Water, Cocamidopropyl Betaine, Disodium Cocoamphodiacetate, Disodium Laureth Sulfosuccinate, Trehalose, Glycerin, Polysorbate 20, PEG-150 Distearate, Fragrance, Citric Acid, Sodium Benzoate, Coco Glucoside, Glyceryl Oleate, Potassium Sorbate, Dipropylene Glycol, Tetrasodium EDTA, Hydroxyacetophenone, Caprylyl Glycol, Butylene Glycol, Dipotassium Glycyrrhizate, Hydrolyzed Soy Protein, Rice Amino Acids, Centella Asiatica Extract, Polygonum Cuspidatum Root Extract, Scutellaria Baicalensis Root Extract, L-Proline, Camellia Sinensis Leaf Extract, Glycyrrhiza Glabra (Licorice) Root Extract, Hydrolyzed Adansonia Digitata Seed Extract, Chamomilla Recutita (Matricaria) Flower Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "400ml",
     "mal": "",
     "tags": [
+      "Dermatology & Skin",
       "Pediatric"
     ]
   },
@@ -680,13 +771,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Victoria – TR90 Frame with Spring Hinges Reading Glasses",
     "slug": "victoria-tr90-frame-with-spring-hinges-reading-glasses",
     "link": "https://jasehealthcare.com/product/victoria-tr90-frame-with-spring-hinges-reading-glasses/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Victoria® TR90 Frame with Spring Hinges Reading Glasses combines lightweight comfort, flexibility and durability for everyday reading. Featuring Swiss Tech TR90 frame technology, blue light filtering lenses and flexible spring hinges, it offers a practical and stylish solution for reading and close-up activities.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 pair of reading glasses with 1 protective pouch",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone"
     ]
   },
   {
@@ -695,13 +786,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Victoria – PC Frame with Spring Hinges Reading Glasses",
     "slug": "victoria-pc-frame-with-spring-hinges-reading-glasses",
     "link": "https://jasehealthcare.com/product/victoria-pc-frame-with-spring-hinges-reading-glasses/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Victoria® PC Frame with Spring Hinges Reading Glasses combines practical functionality with everyday comfort. Featuring a durable polycarbonate frame, flexible spring hinges and blue light filtering lenses, it offers a stylish and convenient solution for reading, digital screen use and close-up activities.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 pair of reading glasses with 1 protective pouch",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone"
     ]
   },
   {
@@ -710,13 +801,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "V∞ – Tyreps",
     "slug": "v%e2%88%9e-tyreps",
     "link": "https://jasehealthcare.com/product/v%e2%88%9e-tyreps/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
+    "summary": "V∞® Tyreps combines the natural goodness of Tiger Milk Mushroom and Cordyceps Sinensis, traditionally used to support respiratory wellness, relieve cough and promote vitality. This dual-mushroom formulation offers daily health support for those seeking to maintain respiratory health, stamina and overall well-being.",
+    "ingredients": "Each 450mg vegetable capsule contains: Sclerotia Lignosus rhinocerus powder- 250mg Fruiting Body Cordyceps Sinensis Powder – 200mg",
+    "clinicalIndication": "Traditionally used for general health maintenance.",
+    "packSize": "60 vegecaps (450mg per capsule)",
+    "mal": "MAL19126064TC",
     "tags": [
-      "General Health"
+      "Immunity & Respiratory",
+      "Nutrition & Specialty Milk"
     ]
   },
   {
@@ -725,13 +817,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "V∞ – Neuright",
     "slug": "v%e2%88%9e-neuright-copy",
     "link": "https://jasehealthcare.com/product/v%e2%88%9e-neuright-copy/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
+    "summary": "V∞® Neuright is a 4-in-1 nerve health supplement formulated with Vitamins B1, B6, B12 and Alpha Lipoic Acid (ALA) to support healthy nerve function, energy metabolism and antioxidant protection. Its complementary formulation provides targeted nutritional support for nerve health and overall well-being.",
+    "ingredients": "Vitamin B1 ( Thiamine ) – 100mg Vitamin B6 ( Pyridoxine ) – 100mg Vitamin B12 ( Methylcobalamin ) – 600mcg Alpha Lipoic Acid ( ALA ) – 150mg",
+    "clinicalIndication": "Used as health supplement.",
+    "packSize": "3o tablets",
+    "mal": "MAL19096069NC",
     "tags": [
-      "General Health"
+      "Nerve Health"
     ]
   },
   {
@@ -740,13 +832,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "V∞ – Spirulina + Ginkgo",
     "slug": "v%e2%88%9e-spirulina-ginkgo",
     "link": "https://jasehealthcare.com/product/v%e2%88%9e-spirulina-ginkgo/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
+    "summary": "V∞® Spirulina + Ginkgo combines the natural goodness of nutrient-rich Spirulina with Ginkgo Biloba Extract to support daily nutrition, vitality and overall well-being. This complementary 2-in-1 formulation offers antioxidant support and is designed to complement a healthy, active lifestyle.",
+    "ingredients": "Arthrospira Platensis ( Spirulina ) – 190mg Folium Ginkgo Biloba Extract ( Ginkgo Biloba Leaf Extract ) – 10mg",
+    "clinicalIndication": "Traditionally used for general health.",
+    "packSize": "200 tablets",
+    "mal": "MAL18076039TC",
     "tags": [
-      "Blood Circulation & BP"
+      "Blood Circulation & BP",
+      "Pediatric"
     ]
   },
   {
@@ -755,13 +848,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "V∞ – Neoflex",
     "slug": "v%e2%88%9e-neoflex",
     "link": "https://jasehealthcare.com/product/v%e2%88%9e-neoflex/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
-    "clinicalIndication": "",
-    "packSize": "",
-    "mal": "",
+    "summary": "V∞® NeoFlex combines the natural goodness of Pomegranate Fruit Extract, Pomegranate Seed Oil and Green-lipped Mussel Extract in a complementary formulation traditionally used to relieve joint and muscular pain. With natural antioxidant properties, NeoFlex supports joint comfort and mobility for a more active lifestyle.",
+    "ingredients": "Fructus Punica Granatum L. ( Pomegranate Fruit Extract ) – 150mg Oleum Semen Punica Granatum L. ( Pomegranate Seed Oil ) – 120mg Perna Canaliculus ( Green-lipped Mussel Extract ) – 190mg",
+    "clinicalIndication": "Traditionally used for relief of joints and muscular pain.",
+    "packSize": "30 softgels (6 softgels × 5 blisters)",
+    "mal": "MAL19076138TC",
     "tags": [
-      "Joint & Bone"
+      "Joint & Bone",
+      "Pain Relief & Plaster"
     ]
   },
   {
@@ -1073,7 +1167,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL809-01 Wheelchair",
     "slug": "mediwheel-mdl809-01-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl809-01-wheelchair/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL809-01 Standard Wheelchair is designed for dependable mobility assistance and comfortable everyday seating. Featuring a leather cushion, 24-inch rear wheels and a foldable design, it supports a maximum user weight of 120kg, offering practical functionality for daily mobility at home and in healthcare settings.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1088,7 +1182,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL863-01 Wheelchair",
     "slug": "mediwheel-mdl863-01-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl863-01-wheelchair/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL863-01 Aluminium Wheelchair is designed for convenient mobility with its lightweight 11kg aluminium construction, half-folding backrest and flip-up legrests. Featuring an auto-lock braking system and foldable design, it offers comfortable mobility assistance with easier handling, storage and transportation for everyday use and travel.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1103,7 +1197,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL863 Aluminum Wheelchair",
     "slug": "mediwheel-mdl863-aluminum-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl863-aluminum-wheelchair/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL863 Aluminum Wheelchair features an aluminium frame, half-folding backrest and flip-up legrests for convenient mobility assistance. Equipped with attendant brakes, user brakes and a safety seat belt, it offers a practical combination of comfort, functionality and mobility support for everyday use.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1118,7 +1212,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL809 Standard Wheelchair",
     "slug": "mediwheel-mdl809-standard-wheelchair",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl809-standard-wheelchair/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL809 Standard Wheelchair features a chrome-plated steel frame, fixed armrests and supportive legrests for everyday mobility assistance. Equipped with 24-inch rear wheels and user brakes, it supports a maximum weight capacity of 120kg, offering practical functionality and dependable support for daily movement.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1133,7 +1227,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL924 Quad Cane",
     "slug": "mediwheel-mdl924-quad-cane",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl924-quad-cane/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL924 Quad Cane is designed to provide stable and comfortable walking assistance for individuals with limited mobility. Featuring a lightweight aluminium construction, adjustable height and a four-legged base with rubber tips, it offers practical support for everyday movement. Available in small and large base sizes to accommodate different mobility needs.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1148,7 +1242,7 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Mediwheel – MDL913L Walking Frame",
     "slug": "mediwheel-mdl913l-walking-frame",
     "link": "https://jasehealthcare.com/product/mediwheel-mdl913l-walking-frame/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Mediwheel® MDL913L Walking Frame is designed to provide comfortable and reliable walking assistance for individuals with limited mobility. Featuring a lightweight aluminium frame, adjustable height, supportive handgrips and a convenient folding design, it offers practical support for everyday movement and rehabilitation.",
     "ingredients": "",
     "clinicalIndication": "",
     "packSize": "",
@@ -1163,12 +1257,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Heat Therapy Patch",
     "slug": "medicplast-heat-therapy-patch",
     "link": "https://jasehealthcare.com/product/medicplast-heat-therapy-patch/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Heat Therapy Patch is formulated with Capsicum Extract and Menthol to provide soothing warmth and temporary relief from mild to moderate muscle aches and joint pain. With its flexible, stretchable and convenient patch design, enjoy up to 8 hours of relief without the mess of creams or ointments.",
+    "ingredients": "Resin, Camphor, menthol, Rehmannia Root, Scrophularia Root, Borneol, Chinese Angelica Root, Red Peony Root, Cinnamomum Cassia, Rhubarb, Momordicae Semen, Colophonium, Myrrh, Asafoetida, Common Monkshood Mother Root, Capsicum Extract, Olibanum, Crinis Carbonisatus, Aconiti Kusnezoffii Radix",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 patch per pack 100 packs per box",
     "mal": "",
     "tags": [
+      "Joint & Bone",
       "Pain Relief & Plaster"
     ]
   },
@@ -1178,12 +1273,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Thermo Patch",
     "slug": "medicplast-thermo-patch",
     "link": "https://jasehealthcare.com/product/medicplast-thermo-patch/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Thermo Patch is formulated with Methyl Salicylate, Camphor and Menthol to provide soothing warmth and temporary relief from muscle aches, joint pain and backache. Offering up to 8 hours of relief with a flexible and convenient patch design, it is your everyday companion for muscle and joint comfort.",
+    "ingredients": "Natural rubber, Zinc oxide, Mentha oil, Rhubarb Extract, Myrrh Gum Mass, Menthol, Safflower, Camphor, Methyl Salicylate, Capsicum Extract",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "3 patches per pack 100 packs per box",
     "mal": "",
     "tags": [
+      "Joint & Bone",
       "Pain Relief & Plaster"
     ]
   },
@@ -1193,12 +1289,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Reliefcof Patch",
     "slug": "medicplast-coldmax-spray",
     "link": "https://jasehealthcare.com/product/medicplast-coldmax-spray/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ ReliefCof Cough Relief Patch is formulated with herbal extracts and Lavender Oil to release soothing herbal vapours that help ease cough-related discomfort. Featuring a drug-free formulation and hypoallergenic silicone gel, each patch lasts up to 12 hours, offering convenient, non-oral comfort for your loved ones without rubbing, strong odours or sticky residue.",
+    "ingredients": "Mint, Ginger, Honey, Mango Red, Medlar, Chuanbei, Lily, Asarum, Tangerine Peel, White Peony, Licorice, Lavender Oil",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "2 patches per pack 3 packs per box",
     "mal": "",
     "tags": [
+      "Immunity & Respiratory",
+      "Pediatric",
       "Pain Relief & Plaster"
     ]
   },
@@ -1208,13 +1306,15 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Breathe Well",
     "slug": "medicplast-breathe-well",
     "link": "https://jasehealthcare.com/product/medicplast-breathe-well/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Medicplast™ Breathe Well Premium Nasal Strips feature flexible, spring-like bands that gently lift and open the nasal passages for easier breathing. Designed to help relieve nasal congestion and reduce snoring associated with a blocked nose, these drug-free and hypoallergenic nasal strips offer convenient breathing comfort, day and night.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "Regular Size – 12 strips per box Large Size – 12 strips per box",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone",
+      "Immunity & Respiratory",
+      "Pediatric"
     ]
   },
   {
@@ -1223,28 +1323,31 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast Terracool – Refreshing Mint Cooling Patch",
     "slug": "medicplast-terracool-refreshing-mint-cooling-patch",
     "link": "https://jasehealthcare.com/product/medicplast-terracool-refreshing-mint-cooling-patch/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Terracool Refreshing Mint Cooling Patch combines physical cooling technology with a refreshing mint fragrance to provide soothing comfort during fever and nasal congestion. Featuring a soft, hypoallergenic hydrogel sheet with thermochromic colour-changing technology, it delivers an immediate cooling sensation that lasts up to 8 hours. Suitable for children aged 6 years and above and adults.",
+    "ingredients": "Water, Ammonium Polyacrylate, Menthol Oil, Eucalyptus oil, Rosemary oil, Temperature sensitive color paste, Glycerine, Sodium Polyacrylate, DISODIUM EDTA, Dihydroxyaluminium, Aminoacetate, Tartaric Acid, Phenoxyethanol, Chlorphenesin, Ethylhexylglycerin, Ethanol, C142090",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "2 patches per pack 6 packs per box",
     "mal": "",
     "tags": [
+      "Pediatric",
+      "Oral Care",
       "Pain Relief & Plaster"
     ]
   },
   {
     "id": 1297,
     "brand": "Medicplast",
-    "title": "Medicplast Terracool – Fever Cooling Patch (Children & Adults)",
+    "title": "Medicplast – Terracool (For Children & Adults)",
     "slug": "medicplast-terracool-fever-cooling-patch",
     "link": "https://jasehealthcare.com/product/medicplast-terracool-fever-cooling-patch/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Terracool Cooling Patch features physical cooling technology and a soft hydrogel sheet to provide soothing comfort during fever and headaches. Designed with thermochromic colour-changing technology, its fragrance-free and hypoallergenic formulation delivers cooling comfort for up to 8 hours. A convenient cooling essential for children aged 6 years and above and adults.",
+    "ingredients": "Water, Borneol, Menthol, Glycerine, Sodium Polyacrylate, Polyacrylic Acid, Cellulose Gum, Ricinus Communis (Castor) Seed Oil, D-(-)-Tartaric Acid, Temperature sensitive Gel, Disodium EDTA, Aluminium Silicate, Ethylparaben, Titanium Dioxide, Butylparaben, Blue 1, 1, 2-Propylene Glycol",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "2 patches per pack 6 packs per box",
     "mal": "",
     "tags": [
       "Pediatric",
+      "Oral Care",
       "Pain Relief & Plaster"
     ]
   },
@@ -1254,12 +1357,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast Terracool – Babies Cooling Patch",
     "slug": "medicplast-terracool-babies-cooling-patch",
     "link": "https://jasehealthcare.com/product/medicplast-terracool-babies-cooling-patch/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Terracool Babies Cooling Patch is specially designed for babies aged 0–2 years, featuring a soft hydrogel sheet that provides gentle cooling comfort for up to 6 hours. Formulated without fragrance or colouring, it offers a convenient and soothing touch of care for your little one&#8217;s delicate skin, without the need for refrigeration.",
+    "ingredients": "Water, Ammonium Polyacrylate, menthol, Glycerine, Sodium Polyacrylate, DISODIUM EDT, Dihydroxyaluminum Aminoacetate, Tartaric Acid, Phenoxyethanol, Chlorphenesin, Ethylhexylglycerin",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "2 patches per pack 6 packs per box",
     "mal": "",
     "tags": [
+      "Dermatology & Skin",
       "Pain Relief & Plaster"
     ]
   },
@@ -1269,13 +1373,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Wound Cleansing",
     "slug": "medicplast-wound-cleansing",
     "link": "https://jasehealthcare.com/product/medicplast-wound-cleansing/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Wound Cleansing Solution is formulated with Hypochlorous Acid (HOCl) to gently cleanse wounds and support a suitable environment for natural wound healing. Featuring a pH-neutral, ready-to-use formulation, it offers convenient and gentle cleansing care for everyday wound management and professional healthcare needs.",
+    "ingredients": "RO water – 99.9%, Hypochlorous acid (HOCl) – 0.003%, Sodium chloride (NaCl) – 0.1%",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "500ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Pediatric"
     ]
   },
   {
@@ -1284,13 +1388,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Elastic Crepe Bandage",
     "slug": "medicplast-elastic-crepe-bandage",
     "link": "https://jasehealthcare.com/product/medicplast-elastic-crepe-bandage/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Medicplast™ Elastic Crepe Bandage is made from 75% cotton and 25% spandex, offering soft, breathable and stretchable support for sprains, joint swelling and discomfort. Designed with convenient elastic fastening clips, it provides comfortable application while supporting everyday injury care and rehabilitation. An essential addition to your home first aid kit.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "5cm × 4.5m: 20 rolls per box 7.5cm × 4.5m : 10 rolls per box 10cm × 4.5m : 10 rolls per box",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone"
     ]
   },
   {
@@ -1299,13 +1403,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Medicplast – Alcohol Pad",
     "slug": "medicplast-alcohol-pad",
     "link": "https://jasehealthcare.com/product/medicplast-alcohol-pad/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Medicplast™ Alcohol Pad is saturated with 70% Isopropyl Alcohol to provide effective skin disinfection. Made from soft and flexible non-woven fabric, each sterile pad is individually sealed to maintain hygiene and minimise alcohol evaporation. A convenient hygiene essential for home, travel and professional healthcare use.",
+    "ingredients": "70% Isopropyl Alcohol.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 alcohol pad per pack 100 packs per box",
     "mal": "",
     "tags": [
-      "General Health"
+      "Joint & Bone",
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2033,13 +2138,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Jordan – Spinning Bike",
     "slug": "jordan-fir-tourmaline-ankle-support",
     "link": "https://jasehealthcare.com/product/jordan-fir-tourmaline-ankle-support/",
-    "summary": "High-quality PMG House Brand formulation.",
+    "summary": "Jordan Premium Spinning Bike is designed to bring your fitness journey into the comfort of your home. It helps support cardiovascular fitness, build lower-body endurance and encourage an active lifestyle. Ride at your own pace, stay motivated and make every pedal count towards a healthier you.",
     "ingredients": "",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "1 Unit",
     "mal": "",
     "tags": [
-      "General Health"
+      "Blood Circulation & BP"
     ]
   },
   {
@@ -2198,13 +2303,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Refine Balancing Toner",
     "slug": "joycerin-refine-clarifying-serum",
     "link": "https://jasehealthcare.com/product/joycerin-refine-clarifying-serum/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Refine Balancing Toner is a dermatology-inspired facial toner formulated with Bacillus Ferment, Sophora Root Extract, Ophiopogon Extract and Opuntia Extract to help refine the appearance of pores, balance skin tone and improve skin clarity. Designed for oily, combination and acne-prone skin, it helps maintain skin moisture balance while promoting smoother, clearer and healthier-looking skin. Suitable for daily use as part of a balanced skincare routine.",
+    "ingredients": "Aqua, Bacillus Ferment, Dipropylene Glycol, Glycerin , 2,3-Butanediol, Carbomer, Trehalose, Caprylhydroxamic Acid, Ethylhexylglycerin , Butylene Glycol, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sophora Flavescens Root Extract, Aminomethyl Propanol, 1,2-Hexanediol, Disodium EDTA, Dipotassium Glycyrrhizate, Pentylene Glycol, Pandanus Amaryllifolius Leaf Extract, Hydroxyacetophenone , Glyceryl Caprylate ​",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "140ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2213,13 +2318,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Refine Blemish Control Cream",
     "slug": "joycerin-refine-blemish-control-cream",
     "link": "https://jasehealthcare.com/product/joycerin-refine-blemish-control-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Refine Blemish Control Cream is formulated with Niacinamide, Panthenol, Allantoin and Hydrolyzed Sodium Hyaluronate to help soothe blemish-prone skin, replenish moisture and strengthen the skin barrier. Gentle yet effective, it provides everyday care for a smoother, balanced and healthier-looking complexion.",
+    "ingredients": "Aqua, Glycerin, Dipropylene Glycol, Butylene Glycol, Betaine, Dimethicone, Tridecyl Trimellitate, Triethylhexanoin, Pentylene Glycol, Ammonium Acryloyldimethyltaurate/Vp Copolymer, 1,2-Hexanediol, Hydroxyacetophenone, Niacinamide, Pentaerythrityl Tetraethylhexanoate, Silica, C14-22 Alcohols, Pueraria Lobata Root Extract, Tocopheryl Acetate, Carbomer, Allantoin, Arginine, Lactobacillus/Soymilk Ferment Filtrate, C12-20 Alkyl Glucoside, Ectoin, Hydrolyzed Sodium Hyaluronate, Panthenol, Potassium Cetyl Phosphate, Fragrance, Hydroxyphenyl Propamidobenzoic Acid, Xanthan Gum, Disodium EDTA, Ammonium Glycyrrhizate, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Madecassoside, Pandanus Amaryllifolius Leaf Extract, Ascorbyl Palmitate",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "45ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin",
+      "Nutrition & Specialty Milk"
     ]
   },
   {
@@ -2228,13 +2334,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Hydra Hydrating Toner",
     "slug": "joycerin-hydra-hydrating-toner",
     "link": "https://jasehealthcare.com/product/joycerin-hydra-hydrating-toner/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Hydra Hydrating Toner is formulated with Dendrobium Extract, Sodium Hyaluronate and Sparassis Crispa Extract to replenish skin moisture and restore hydration after cleansing. Give your skin a refreshing boost of hydration for a soft, smooth and healthy-looking complexion.",
+    "ingredients": "Aqua, Dipropylene Glycol, PEG/PPG-17/6 Copolymer, Glycerin, 2,3-Butanediol, Xylitylglucoside, Anhydroxylitol, Dendrobium Officinale Stem Extract, Sparassis Crispa Extract, Xylitol, Carbomer, Pentylene Glycol, Trehalose, Caprylhydroxamic Acid, Butylene Glycol, Ethylhexylglycerin, 1,2-Hexanediol, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sophora Flavescens Root Extract, Aminomethyl Propanol, Disodium EDTA, PEG-40 Hydrogenated Castor Oil, Dipotassium Glycyrrhizate, Sodium Hyaluronate, Fragrance, Pandanus Amaryllifolius Leaf Extract, Hydroxyacetophenone.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "140ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2243,13 +2349,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Hydra Intensive Serum",
     "slug": "joycerin-hydra-intensive-serum",
     "link": "https://jasehealthcare.com/product/joycerin-hydra-intensive-serum/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Hydra Intensive Serum is formulated with Multi-Molecular Hyaluronic Acid, Allantoin and Ophiopogon Extract to deliver hydration, replenish moisture and improve skin texture. Give your skin the daily hydration boost it deserves for a softer, smoother and plumper-looking complexion.",
+    "ingredients": "Aqua, Glycerin, 2,3-Butanediol, Bis-PEG-18 Methyl Ether Dimethyl Silane, PEG-75, PEG/PPG-17/6 Copolymer, Methyl Gluceth-20, Babassu Oil Glycereth-8 Esters, Carbomer, Allantoin, Trehalose, Caprylhydroxamic Acid, Butylene Glycol, Ethylhexylglycerin, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sophora Flavescens Root Extract, 1,2-Hexanediol, Sodium Hyaluronate, Sodium Hydroxide, PEG-40 Hydrogenated Castor Oil, Disodium EDTA, Xanthan Gum, Pentylene Glycol, Fragrance, Caprylyl Glycol, Pandanus Amaryllifolius Leaf Extract, Hydroxyacetophenone, Glucose, Chondrus Crispus Extract, Hydroxypropyltrimonium Hyaluronate, Hydrolyzed Hyaluronic Acid, Sodium Acetylated Hyaluronate, Hyaluronic Acid, Sodium Hyaluronate Crosspolymer, Hydrolyzed Sodium Hyaluronate, Potassium Hyaluronate.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "30ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2258,12 +2364,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Hydra Moisturizing Cream",
     "slug": "joycerin-hydra-moisturizing-cream",
     "link": "https://jasehealthcare.com/product/joycerin-hydra-moisturizing-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Hydra Moisturizing Cream is formulated with Hyaluronic Acid, Panthenol and Honey Extract to help lock in moisture, support the skin barrier and improve skin softness. Pamper your skin with everyday hydration for a smooth, supple and healthy-looking complexion.",
+    "ingredients": "Aqua, Triethylhexanoin, Glycerin, Dimethicone, Dipropylene Glycol, C10-18 Triglycerides, Cetyl Alcohol, Arachidyl Alcohol, Panthenol, Behenyl Alcohol, 1,2-Hexanediol, Hydroxyacetophenone, PEG-100 Stearate, Arachidyl Glucoside, Sodium Polyacrylate, Propanediol, Trehalose, Honey Extract, Butylene Glycol, Sodium Hyaluronate, Fragrance, Disodium EDTA, Sophora Flavescens Root Extract, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Pentylene Glycol, Caprylyl Glycol, Xanthan Gum, Pandanus Amaryllifolius Leaf Extract, Chondrus Crispus Extract, Hydrolyzed Hyaluronic Acid, Sodium Acetylated Hyaluronate, Hyaluronic Acid, Hydrolyzed Sodium Hyaluronate, Sodium Hyaluronate Crosspolymer, Potassium Hyaluronate.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "45ml",
     "mal": "",
     "tags": [
+      "Cholesterol & Lipid",
       "Dermatology & Skin"
     ]
   },
@@ -2273,13 +2380,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Calm Barrier Repair Cream",
     "slug": "joycerin-calm-barrier-repair-cream",
     "link": "https://jasehealthcare.com/product/joycerin-calm-barrier-repair-cream/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Calm Barrier Repair Cream is formulated with Centella Asiatica, Shea Butter and Hyaluronic Acid Complex to help soothe delicate skin, replenish moisture and strengthen the skin barrier. Give your skin the gentle care it deserves for a softer, smoother and healthier-looking complexion.",
+    "ingredients": "Aqua, Isononyl Isononanoate, Butylene Glycol, Glycerin, Dimethicone, Dipropylene Glycol, Polyglyceryl-3 Methylglucose Distearate, Cetearyl Alcohol, Centella Asiatica Leaf Extract, Butyrospermum Parkii (Shea) Butter, 1,2-Hexanediol, Hydroxyacetophenone, Arachidyl Alcohol, Carbomer, Behenyl Alcohol, Arginine, Polyacrylamide, Sophora Flavescens Root Extract, Arachidyl Glucoside, C13-14 Isoparaffin, Xanthan Gum, Ectoin, Hydrogenated Lecithin, Trehalose, Fragrance, Tribulus Terrestris Fruit Extract, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Pentaerythrityl Tetra-di-t-Butyl Hydroxyhydrocinnamate, Cornus Officinalis Fruit Extract, Laureth-7, Pentylene Glycol, Tocopheryl Acetate, Disodium EDTA, Caprylyl Glycol, Pandanus Amaryllifolius Leaf Extract, Sodium Hyaluronate, Chondrus Crispus Extract, Hydrolyzed Hyaluronic Acid, Sodium Acetylated Hyaluronate, Hyaluronic Acid, Hydrolyzed Sodium Hyaluronate, Sodium Hyaluronate Crosspolymer, Potassium Hyaluronate.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "45ml",
     "mal": "",
     "tags": [
-      "Omega & Heart Support"
+      "Omega & Heart Support",
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2288,13 +2396,14 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Calm Recovery Serum",
     "slug": "joycerin-calm-recovery-serum",
     "link": "https://jasehealthcare.com/product/joycerin-calm-recovery-serum/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Calm Recovery Serum is formulated with Portulaca Oleracea Extract, Sophora Root Extract and Ophiopogon Extract to help soothe delicate skin, relieve skin discomfort and support the skin’s natural protective barrier. A gentle touch of daily care for a calmer, smoother and healthier-looking complexion.",
+    "ingredients": "Aqua, Glycerin, Butylene Glycol, Silica, 2,3-Butanediol, 1,2-Hexanediol, Ammonium Acryloyldimethyltaurate/VP Copolymer, Dimethicone, Citrus Reticulata (Tangerine) Fruit Extract, Portulaca Oleracea Extract, Xanthan Gum, Caprylhydroxamic Acid, Trehalose, Bis-PEG/PPG-20/5 PEG/PPG-20/5 Dimethicone, Methoxy PEG/PPG-25/4 Dimethicone, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sophora Flavescens Root Extract, Caprylic/Capric Triglyceride, PEG-10 Dimethicone, Disodium EDTA, PEG-40 Hydrogenated Castor Oil, Pentylene Glycol, Fragrance, Pandanus Amaryllifolius Leaf Extract, Hydroxyacetophenone, Pentaerythrityl Tetra-di-t-Butyl Hydroxyhydrocinnamate.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "30ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Cholesterol & Lipid",
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2303,13 +2412,13 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Calm Soothing Toner",
     "slug": "joycerin-calm-soothing-toner",
     "link": "https://jasehealthcare.com/product/joycerin-calm-soothing-toner/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Calm Soothing Toner is formulated with Dipotassium Glycyrrhizate, Sophora Root Extract and Sodium Hyaluronate to help soothe delicate skin, replenish hydration and restore skin moisture balance. Refresh your skin with gentle daily care for a calmer, softer and healthier-looking complexion.",
+    "ingredients": "Aqua, Butylene Glycol, PEG/PPG-17/6 Copolymer, Glycerin, Dipropylene Glycol, 2,3-Butanediol, Dipotassium Glycyrrhizate, Sophora Flavescens Root Extract, Tribulus Terrestris Fruit Extract, Caprylhydroxamic Acid, Ethylhexylglycerin, Trehalose, Cornus Officinalis Fruit Extract, Ophiopogon Japonicus Root Extract, Opuntia Ficus-Indica Stem Extract, Sodium Hyaluronate, Disodium EDTA, 1,2-Hexanediol, Pentylene Glycol, Pandanus Amaryllifolius Leaf Extract, Hydroxyacetophenone.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "140ml",
     "mal": "",
     "tags": [
-      "General Health"
+      "Dermatology & Skin"
     ]
   },
   {
@@ -2318,10 +2427,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Refine 2-IN-1 Purifying Cleanser",
     "slug": "joycerin-refine-2-in-1-purifying-cleanser",
     "link": "https://jasehealthcare.com/product/joycerin-refine-2-in-1-purifying-cleanser/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Refine 2-in-1 Purifying Cleanser is formulated with Centella Asiatica Complex, Fomes Mushroom Extract, Green Tea Extract and Panthenol (Vitamin B5) to gently remove excess oil and impurities while comforting blemish-prone skin. Start your daily skincare routine with a fresh, balanced and clearer-looking complexion.",
+    "ingredients": "Aqua, Potassium Cocoyl Glycinate, Glycerin, Sodium Lauroamphoacetate, Acrylates Copolymer, Lauryl Hydroxysultaine, Sodium Cocoyl Alaninate, Glycol Distearate, Phenoxyethanol, Fomes Officinalis (Mushroom) Extract, Saccharomyces Ferment Filtrate, Sodium Chloride, Piroctone Olamine, Centella Asiatica Leaf Extract, Panthenol, PCA Glyceryl Oleate, Disodium EDTA, Fragrance, Maltooligosyl Glucoside, Potassium Chloride, Hydrogenated Starch Hydrolysate, O-Cymen-5-Ol, Butylene Glycol, Camellia Sinensis Leaf Extract, 1,2-Hexanediol, Polyquaternium-51, Hydroxyacetophenone, Pentylene Glycol, Madecassoside, Centella Asiatica Extract, Asiaticoside, Helichrysum Italicum Extract, Hydroxypropyl Cyclodextrin, Dipropylene Glycol, Pinus Densiflora Leaf Extract, Lactobacillus Ferment, CI 19140.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "145ml",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -2349,10 +2458,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Calm 2-IN-1 Gentle Cleanser",
     "slug": "joycerin-calm-2-in-1-moisturizing-cleanser",
     "link": "https://jasehealthcare.com/product/joycerin-calm-2-in-1-moisturizing-cleanser/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Calm 2-in-1 Gentle Cleanser is formulated with Centella Asiatica, Panthenol (Vitamin B5) and Allantoin to gently cleanse away impurities while soothing delicate skin and maintaining moisture balance. Start your daily skincare routine with a fresh, soft and comfortable complexion.",
+    "ingredients": "Aqua, Potassium Cocoyl Glycinate, Zea Mays (Corn) Starch, Lauryl Hydroxysultaine, Acrylates Copolymer, Disodium Lauryl Sulfosuccinate, Sodium Chloride, Sodium Cocoamphoacetate, Lauryl Glucoside, Sodium Lauroamphoacetate, Phenoxyethanol, Piroctone Olamine, Caprylyl Glycol, Sodium Lauroyl Glutamate, Fragrance, Citric Acid, Centella Asiatica Leaf Extract, Styrene",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "145ml",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
@@ -2364,10 +2473,10 @@ window.PMG_HOUSE_BRANDS_CATALOG = [
     "title": "Joycerin – Hydra 2-IN-1 Moisturizing Cleanser",
     "slug": "joycerin-hydra-2-in-1-moisturizing-cleanser",
     "link": "https://jasehealthcare.com/product/joycerin-hydra-2-in-1-moisturizing-cleanser/",
-    "summary": "High-quality PMG House Brand formulation.",
-    "ingredients": "",
+    "summary": "Joycerin Hydra 2-in-1 Moisturizing Cleanser is formulated with Centella Asiatica and Dipotassium Glycyrrhizate to gently remove daily impurities while soothing skin and maintaining moisture balance. Enjoy a refreshing cleanse that leaves your skin feeling soft, smooth and comfortably hydrated.",
+    "ingredients": "Aqua, Potassium Cocoyl Glycinate, Glycerin, Sodium Cocoamphoacetate, Corn Starch Modified, Acrylates Copolymer, Sodium Cocoyl Alaninate, Glycol Distearate, PEG-12 Laurate, Maltooligosyl Glucoside, Phenoxyethanol, Centella Asiatica Leaf Extract, Potassium Chloride, Hydrogenated Starch Hydrolysate, Glycine, Piroctone Olamine, PCA Glyceryl Oleate, Disodium EDTA, Fragrance, Potassium Sulfate, Citric Acid, Dipotassium Glycyrrhizate, Butylene Glycol, 1,2-Hexanediol, Hydroxyacetophenone, Polyquaternium-51, Pandanus Amaryllifolius Leaf Extract, CI 19140.",
     "clinicalIndication": "",
-    "packSize": "",
+    "packSize": "145ml",
     "mal": "",
     "tags": [
       "Dermatology & Skin"
