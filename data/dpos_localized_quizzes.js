@@ -1147,5 +1147,253 @@ window.DPOS_LOCALIZED_QUIZZES = {
         rationale: "Penilaian kaunter Minggu 5 memberi fleksibiliti: sebarang tawaran PWP dan GWP yang disebut dengan yakin melayakkan markah penuh."
       }
     ]
+  },
+
+  // ─── WEEK 9: HIGH CHOLESTEROL & CARDIOVASCULAR LIPID PROTECTION ────────────
+  "cholesterol": {
+    zh: [
+      {
+        q: "一名61岁前来咨询降胆固醇保健品的顾客突然表示胸口中央发紧压痛、痛感放射至左臂并冒冷汗。你第一时间的绝对正确行动是什么？",
+        options: [
+          "售卖 Nutribridge Lipicholin 并让他回家休息",
+          "立刻按急性心脏急症（疑似心肌梗死 / 急性冠脉综合征）处理——马上拨打 999 或直接送往医院急诊室，严禁售卖任何 OTC 药物或保健品",
+          "给他吃扑热息痛 500mg 并预约下个月再验胆固醇",
+          "推荐在胸口涂抹发热药膏"
+        ],
+        answer: 1,
+        rationale: "胸骨后压榨性胸痛放射至左臂伴出冷汗是典型的急性心肌梗死红旗警讯。分秒必争送医抢救生命，售卖任何保健品都会造成致命延误。",
+        safety: "胸痛 + 左臂/下颌放射痛 + 冷汗/气促 = 立刻拨打 999 / 送急诊室！绝对零商业销售！"
+      },
+      {
+        q: "林叔叔的太太目前已经在医院长期服用处方降脂药阿托伐他汀（Atorvastatin 20mg）。他问太太是否可以一起吃 Nutribridge Lipicholin（红曲+橄榄果+黑蒜）来加强降脂。最专业的临床建议是什么？",
+        options: [
+          "可以，两者叠加服用降胆固醇速度快一倍",
+          "叫她自行停掉 Atorvastatin，全面改吃 Lipicholin",
+          "严禁将红曲保健品（Lipicholin）与处方他汀药合用，因红曲含天然莫纳可林K（与洛伐他汀成分相同），合用会造成重复用药并大幅增加肌肉溶解（肌病）与肝损伤风险；也绝不可建议停用医生处方他汀",
+          "只要间隔 30 分钟服用就完全安全"
+        ],
+        answer: 2,
+        rationale: "红曲萃取物含有天然 Monacolin K（结构与洛伐他汀 Lovastatin 完全一致），与处方他汀合用属于重复用药，极易引发严重横纹肌溶解和肝酶升高。",
+        safety: "推荐红曲（Lipicholin）前必须核实是否已在服用他汀类处方药，且绝不可劝导病人停用医生处方药。"
+      },
+      {
+        q: "对于已经在服用医生处方他汀药、最近感觉精神疲惫、体力下降的顾客，哪款 PMG 自家品牌是最契合临床药理的黄金搭配？",
+        options: [
+          "Livemore CO-Q10 Plus（辅酶Q10 150mg + 左旋肉碱 100mg），补充他汀消耗的细胞辅酶Q10并支持心肌与肌肉能量",
+          "Nutribridge Lipicholin（红曲胶囊）",
+          "Loperamide 2mg 止泻胶囊",
+          "每天大剂量口服布洛芬（Ibuprofen）"
+        ],
+        answer: 0,
+        rationale: "他汀类药物在抑制胆固醇合成通道（甲羟戊酸途径）的同时也会消耗人体自身的辅酶Q10。搭配 Livemore CO-Q10 Plus（辅酶Q10 150mg + 左旋肉碱 100mg）能有效恢复心肌与骨骼肌线粒体活力。",
+        safety: "若服用他汀的顾客出现剧烈不明原因肌肉酸痛、无力或尿液呈深茶色，必须立即转介医生排查横纹肌溶解症。"
+      },
+      {
+        q: "针对尚未服用处方他汀的临界高胆固醇顾客，以下哪项准确描述了 Nutribridge Lipicholin（MAL25046136TC）的官方核准成分？",
+        options: [
+          "扑热息痛 500mg + 咖啡因 65mg",
+          "红曲提取物（Monascus purpureus）55mg + 橄榄果提取物 50mg + 黑大蒜提取物 100mg",
+          "水解深海鱼胶原蛋白肽 4000mg + 蛋壳膜",
+          "维生素D3 1000IU + 碳酸钙 600mg"
+        ],
+        answer: 1,
+        rationale: "Nutribridge Lipicholin 结合红曲萃取 55mg、橄榄果萃取 50mg 与发酵黑蒜萃取 100mg，适合未服处方他汀的成人天然调理血脂与心血管抗氧化。",
+        safety: "推荐 Lipicholin 前务必确认：未服用处方他汀、非孕期/哺乳期、无活动性肝病。"
+      },
+      {
+        q: "PMG 高纯度深海鱼油（如 Livemore Neomega、Livemore Neomega Plus 或 V∞ Fiono）如何守护高血脂顾客的心脑血管健康？",
+        options: [
+          "作为快速通便泻药发挥作用",
+          "高浓度 EPA 与 DHA 有助降低偏高的甘油三酯、平息血管慢性发炎并保护心脏（Neomega Plus 更添加白藜芦醇 23.8mg 及维他命D3/E）",
+          "可以完全取代所有降血压处方药",
+          "局部麻醉缓解胸痛"
+        ],
+        answer: 1,
+        rationale: "Livemore Neomega 与 V∞ Fiono 每粒提供 600mg EPA + 300mg DHA（Neomega Plus 提供 700mg EPA + 350mg DHA + 白藜芦醇），协同改善甘油三酯并抗血管内皮炎症。",
+        safety: "建议餐后服用鱼油以提升吸收并减少打嗝鱼腥味；推荐前核查鱼类过敏史及抗凝药使用。"
+      },
+      {
+        q: "一位胆固醇偏高的女士告知她是纯素食者且对鱼类海鲜严重过敏。你应当推荐哪款 PMG 自家品牌作为最安全的植物 Omega 替代方案？",
+        options: [
+          "Livemore Neomega 深海鱼油 1200mg",
+          "V∞ Fiono 纽西兰深海鱼油 1200mg",
+          "Bionz Sacha Inchi 印加果油软胶囊（500mg 植物 Omega）或 Bionz Olive Oil 特级橄榄油软胶囊（500mg）",
+          "Livemore Flexmore 鱼胶原蛋白冲剂"
+        ],
+        answer: 2,
+        rationale: "Neomega、Fiono 和 Flexmore 均源自鱼类，绝对不适合鱼类过敏或纯素顾客。Bionz 印加果油与橄榄油软胶囊为纯植物来源，安全提供健康不饱和脂肪酸。",
+        safety: "在问诊（D）阶段务必核实鱼类、贝类过敏与饮食禁忌，切勿误推海产来源产品。"
+      },
+      {
+        q: "为何在血脂调理方案中为同时伴有轻度高血压的顾客搭配 JH Nutrition Systoright（葡萄籽提取物 300mg）极具价值？",
+        options: [
+          "它是一种强效安眠药",
+          "葡萄籽原花青素（OPCs）强效抗氧化，保护血管内皮免受坏胆固醇（LDL）氧化损伤，并改善微血管弹性与循环",
+          "它能快速美白肤色",
+          "它能治愈细菌性喉咙发炎"
+        ],
+        answer: 1,
+        rationale: "氧化型 LDL 是动脉粥样硬化斑块形成的核心推手。JH Nutrition Systoright（葡萄籽萃取 300mg）能抵御血管氧化应激并维护血管弹性。",
+        safety: "若顾客正服用华法林、阿司匹林或氯吡格雷等抗凝/抗血小板药物，需先请药剂师评估出血风险。"
+      },
+      {
+        q: "为什么在胆固醇咨询中，员工应主动关心血压或推荐 Axon 电子血压计（Blood Pressure Monitor）作为居家监测搭配？",
+        options: [
+          "因为血压计可以直接测出 LDL 胆固醇数值",
+          "高胆固醇与高血压常结伴出现，同为“无声杀手”；居家监测血压配合血脂管理与门市筛查，能构建完整的 360° 心血管防护",
+          "用来诊断脚踝扭伤",
+          "因为血压计可以取代全部抽血化验"
+        ],
+        answer: 1,
+        rationale: "高血压会冲击血管内皮，加速 LDL 胆固醇沉积形成斑块。将 Axon 血压计与门市血脂/血压检测结合，完美落实 PMG 360° 诊所级照护与高利润监测。",
+        safety: "若血压持续偏高（≥140/90 mmHg）或血脂出现红灯警示（Red Alert），务必转介至 PMG Medical Clinic 由医生评估。"
+      },
+      {
+        q: "以下哪项非药物生活方式建议能最有效降低坏胆固醇（LDL）和甘油三酯，同时提升保护性的好胆固醇（HDL）？",
+        options: [
+          "每天多吃油炸小吃和加炼奶的高糖奶茶",
+          "增加水溶性膳食纤维（燕麦、大麦、豆类、蔬菜），减少反式/饱和脂肪与含糖饮料，并坚持每周至少 150 分钟快走等有氧运动",
+          "连续 3 天完全绝食不进餐",
+          "彻底停止运动以节省心脏能量"
+        ],
+        answer: 1,
+        rationale: "水溶性纤维在肠道结合胆汁酸减少胆固醇重吸收，控糖可显著降低甘油三酯，规律有氧运动则是提升保护性 HDL 的最佳方式。",
+        safety: "保健品需配合健康饮食与运动才能发挥最佳效果，专业生活指导能赢得顾客长期信任。"
+      },
+      {
+        q: "林叔叔（61岁）决定购买胆固醇护理方案（账单超过 RM50，收银台当时无人排队）。哪种结账流程能拿下 FY27 柜台满分？",
+        options: [
+          "沉默扫码收钱，直接递出袋子",
+          "不提会员，直接强推另一瓶维他命作为 PWP 加购",
+          "口头清晰交代每款产品的服法与剂量，办理免费 PMG 会员 + Senior Care Plus（每月 28 号免费验血糖），推介实用的家居日用 PWP（如洗发水/个人护理）+ GWP 优惠，并主动协助下载 Public Medicare App 领取 >RM50 优惠券",
+          "未经授权私自打折并跳过用药指导"
+        ],
+        answer: 2,
+        rationale: "FY27 满分结账涵盖：清晰口头剂量指导、免费会员与 55 岁以上 Senior Care Plus（28号免费验血糖）、针对已购保健品的顾客优先推荐家居日用 PWP + GWP，以及在无人排队时协助 >RM50 账单下载 Public Medicare App 领券。",
+        safety: "全程保持温和、尊重、零压力沟通（“没关系，有需要随时欢迎再来！”）。"
+      }
+    ],
+    ms: [
+      {
+        q: "Seorang pelanggan berumur 61 tahun yang bertanyakan suplemen kolesterol tiba-tiba mengadu sakit dada tengah yang mencengkam, merebak ke lengan kiri dan berpeluh sejuk. Apakah tindakan SEGERA anda?",
+        options: [
+          "Jual Nutribridge Lipicholin dan suruh beliau berehat di rumah",
+          "Rawat segera sebagai kecemasan jantung (disyaki serangan jantung / ACS) — hubungi 999 atau rujuk terus ke Jabatan Kecemasan Hospital tanpa menjual sebarang ubat OTC atau suplemen",
+          "Beri paracetamol 500mg dan jadualkan ujian kolesterol bulan depan",
+          "Cadangkan minyak panas disapu di dada"
+        ],
+        answer: 1,
+        rationale: "Sakit dada mencengkam yang merebak ke lengan kiri bersama peluh sejuk ialah tanda amaran klasik serangan jantung (ACS). Rujukan kecemasan segera menyelamatkan nyawa; menjual suplemen melengahkan rawatan kritikal.",
+        safety: "Sakit dada + merebak ke lengan/rahang + peluh sejuk/sesak nafas = HUBUNGI 999 / Kecemasan segera! Tiada jualan komersial!"
+      },
+      {
+        q: "Isteri Uncle Lim SUDAH mengambil ubat preskripsi Atorvastatin 20mg setiap hari dari hospital. Beliau bertanya sama ada isterinya boleh turut makan Nutribridge Lipicholin (Beras Yis Merah + Buah Zaitun + Bawang Putih Hitam) bersama ubat statin tersebut. Apakah nasihat klinikal yang tepat?",
+        options: [
+          "Boleh, gabungkan kedua-duanya supaya kolesterol turun dua kali lebih cepat",
+          "Suruh isterinya berhenti makan Atorvastatin dan tukar sepenuhnya kepada Lipicholin",
+          "DILARANG SAMA SEKALI menggabungkan Beras Yis Merah (Lipicholin) dengan ubat statin preskripsi kerana kandungan monacolin K (sama seperti lovastatin) menggandakan risiko kerosakan otot (miopati) dan hati; dan jangan sesekali menasihati pemberhentian statin doktor",
+          "Jarakkan 30 minit sahaja maka ia selamat sepenuhnya"
+        ],
+        answer: 2,
+        rationale: "Beras Yis Merah mengandungi monacolin K semula jadi yang strukturnya sama dengan lovastatin. Mengambilnya bersama statin preskripsi menyebabkan pertindihan terapi serta meningkatkan risiko rabdomiolisis dan toksisiti hati.",
+        safety: "Sentiasa semak pengambilan statin preskripsi sebelum mencadangkan Lipicholin, dan JANGAN sesekali menyuruh pesakit berhenti ubat doktor."
+      },
+      {
+        q: "Suplemen Jenama Sendiri PMG manakah yang PALING tepat secara klinikal untuk pelanggan yang SUDAH mengambil ubat statin preskripsi dan mengadu cepat letih serta kurang tenaga?",
+        options: [
+          "Livemore CO-Q10 Plus (Coenzyme Q10 150mg + L-Carnitine 100mg) untuk menggantikan CoQ10 sel yang susut akibat statin dan menyokong tenaga jantung serta otot",
+          "Nutribridge Lipicholin (Beras Yis Merah)",
+          "Kapsul Loperamide 2mg",
+          "Ibuprofen oral dos tinggi setiap hari"
+        ],
+        answer: 0,
+        rationale: "Ubat statin menyekat laluan mevalonat yang bukan sahaja merendahkan kolesterol tetapi turut mengurangkan penghasilan CoQ10 semula jadi badan. Livemore CO-Q10 Plus (150mg CoQ10 + 100mg L-Carnitine) memulihkan tenaga mitokondria otot dan jantung.",
+        safety: "Jika pengguna statin mengalami sakit otot yang TERUK, lemah melampau, atau air kencing berwarna teh gelap, rujuk doktor segera untuk menolak risiko rabdomiolisis."
+      },
+      {
+        q: "Profil ramuan manakah yang menerangkan Nutribridge Lipicholin (MAL25046136TC) dengan tepat bagi pelanggan kolesterol tinggi sempadan yang TIDAK mengambil statin preskripsi?",
+        options: [
+          "Paracetamol 500mg + Kafein 65mg",
+          "Ekstrak Beras Yis Merah (Monascus purpureus) 55mg + Ekstrak Buah Zaitun 50mg + Ekstrak Bawang Putih Hitam 100mg",
+          "Peptida Kolagen Ikan 4000mg + Membran Kulit Telur",
+          "Vitamin D3 1000IU + Kalsium Karbonat 600mg"
+        ],
+        answer: 1,
+        rationale: "Nutribridge Lipicholin menggabungkan ekstrak Beras Yis Merah (55mg), Buah Zaitun (50mg), dan Bawang Putih Hitam (100mg) untuk menyokong metabolisme lipid sihat pada individu dewasa yang tidak mengambil statin.",
+        safety: "Pastikan pelanggan TIDAK mengambil statin preskripsi, tidak hamil/menyusu, dan tiada penyakit hati aktif sebelum mencadangkan Lipicholin."
+      },
+      {
+        q: "Bagaimanakah formula Omega-3 berkepekatan tinggi PMG seperti Livemore Neomega, Livemore Neomega Plus, atau V∞ Fiono menyokong kesihatan lipid kardiovaskular?",
+        options: [
+          "Ia bertindak sebagai ubat julap pantas",
+          "EPA dan DHA berkepekatan tinggi membantu merendahkan trigliserida yang tinggi, meredakan keradangan salur darah dan melindungi jantung (Neomega Plus turut ditambah Resveratrol + Vit D3/E)",
+          "Ia menggantikan sepenuhnya ubat darah tinggi preskripsi",
+          "Ia mengebaskan sakit dada secara setempat"
+        ],
+        answer: 1,
+        rationale: "Livemore Neomega dan V∞ Fiono membekalkan 600mg EPA + 300mg DHA setiap softgel (Neomega Plus membekalkan 700mg EPA + 350mg DHA + Resveratrol 23.8mg) bagi menyokong paras trigliserida sihat dan perlindungan antiradang jantung.",
+        safety: "Ambil softgel Omega-3 selepas makan untuk penyerapan terbaik dan sentiasa semak alahan ikan atau penggunaan ubat cair darah."
+      },
+      {
+        q: "Seorang pelanggan wanita dengan kolesterol tinggi sempadan memberitahu beliau seorang vegetarian tegar dan alah kepada ikan/makanan laut. Pilihan Jenama Sendiri PMG manakah yang PALING SELAMAT sebagai alternatif?",
+        options: [
+          "Livemore Neomega Minyak Ikan 1200mg",
+          "V∞ Fiono Minyak Ikan Laut Dalam 1200mg",
+          "Bionz Sacha Inchi Softgel (500mg Omega tumbuhan) atau Bionz Olive Oil Softgel (500mg minyak zaitun dara)",
+          "Paket Livemore Flexmore Kolagen Ikan"
+        ],
+        answer: 2,
+        rationale: "Neomega, Fiono, dan Flexmore berasal daripada sumber ikan dan tidak selamat untuk individu alah ikan atau vegetarian. Bionz Sacha Inchi dan Bionz Olive Oil menawarkan sokongan lipid berasaskan tumbuhan yang selamat.",
+        safety: "Sentiasa tanya tentang alahan ikan/makanan laut dan pantang diet semasa langkah Diagnosis (D)."
+      },
+      {
+        q: "Mengapakah penambahan JH Nutrition Systoright (Ekstrak Biji Anggur 300mg) sangat bermanfaat bersama pengurusan kolesterol bagi pelanggan yang juga mempunyai tekanan darah tinggi ringan?",
+        options: [
+          "Ia bertindak sebagai ubat tidur kuat",
+          "Antioksidan OPC daripada Biji Anggur membantu melindungi dinding endotelium salur darah daripada kerosakan oksidatif LDL serta melancarkan peredaran darah mikro",
+          "Ia memutihkan warna kulit",
+          "Ia merawat jangkitan bakteria tekak"
+        ],
+        answer: 1,
+        rationale: "LDL teroksida adalah pencetus utama pembentukan plak salur darah. JH Nutrition Systoright (300mg Ekstrak Biji Anggur) membekalkan perlindungan antioksidan vaskular dan mengekalkan keanjalan salur darah.",
+        safety: "Rujuk ahli farmasi sekiranya pelanggan mengambil ubat cair darah (warfarin, aspirin, clopidogrel) bagi menilai risiko pendarahan."
+      },
+      {
+        q: "Mengapakah pembantu farmasi patut menawarkan semakan tekanan darah atau mencadangkan Axon Blood Pressure Monitor semasa kaunseling kolesterol tinggi?",
+        options: [
+          "Kerana mesin tekanan darah boleh mengukur bacaan LDL secara terus",
+          "Kolesterol tinggi dan darah tinggi kerap berlaku serentak sebagai 'pembunuh senyap' kardiovaskular; pemantauan BP di rumah bersama kawalan lipid memberi perlindungan jantung 360° yang lengkap",
+          "Untuk mendiagnosis buku lali terseliuh",
+          "Kerana mesin BP menggantikan semua ujian darah"
+        ],
+        answer: 1,
+        rationale: "Tekanan darah tinggi mencederakan dinding arteri dan mempercepatkan pemendapan plak kolesterol LDL. Gabungan Axon Blood Pressure Monitor bersama saringan lipid/BP kedai memenuhi pelan klinikal 360° PMG.",
+        safety: "Rujuk bacaan BP tinggi berterusan (>=140/90 mmHg) atau keputusan lipid Red Alert ke PMG Medical Clinic untuk penilaian doktor."
+      },
+      {
+        q: "Nasihat gaya hidup bukan ubat manakah yang paling berkesan menurunkan kolesterol LDL dan trigliserida sambil meningkatkan kolesterol baik (HDL)?",
+        options: [
+          "Makan lebih banyak makanan bergoreng dan minuman manis bersusu pekat setiap hari",
+          "Tingkatkan serat larut (oat, barli, kekacang, sayur-sayuran), kurangkan lemak trans/tepu serta minuman bergula, dan lakukan senaman aerobik berjalan pantas sekurang-kurangnya 150 minit/minggu",
+          "Berhenti makan langsung selama 3 hari berturut-turut",
+          "Berhenti bersenam sepenuhnya untuk menjimatkan tenaga jantung"
+        ],
+        answer: 1,
+        rationale: "Serat larut mengikat asid hempedu di dalam usus untuk mengurangkan penyerapan LDL, pengurangan gula menurunkan trigliserida, manakala senaman aerobik meningkatkan HDL pelindung jantung.",
+        safety: "Suplemen berfungsi paling optimum bersama pemakanan seimbang dan senaman—sentiasa beri nasihat gaya hidup yang praktikal."
+      },
+      {
+        q: "Uncle Lim (61 tahun) bersetuju membeli set penjagaan kolesterolnya (bil >RM 50, tiada orang beratur di kaunter). Apakah penutupan kaunter FY27 PMG yang lengkap untuk markah penuh?",
+        options: [
+          "Kira bayaran secara senyap dan serahkan beg plastik",
+          "Paksa beli sebotol lagi vitamin sebagai PWP tanpa menyebut tentang keahlian",
+          "Terangkan dos cara makan secara lisan dengan jelas, tawarkan Keahlian PMG percuma + Senior Care Plus (ujian gula percuma setiap 28hb), cadangkan PWP kegunaan harian rumah (cth: syampu/penjagaan diri) + promosi GWP, serta bantu muat turun Public Medicare App untuk tebus baucar >RM 50",
+          "Beri diskaun tunai tanpa kebenaran dan langkau kaunseling ubat"
+        ],
+        answer: 2,
+        rationale: "Penutupan FY27 bertaraf 100 mata merangkumi arahan dos lisan yang jelas, keahlian percuma + Senior Care Plus (55+, ujian gula percuma 28hb), PWP barangan kegunaan harian (elak PWP suplemen tambahan bagi pembeli suplemen) + GWP, dan bantuan Public Medicare App untuk bil >RM 50 apabila tiada barisan.",
+        safety: "Sentiasa gunakan nada lembut, hormat dan tanpa paksaan ('Tak apa, kalau perlukan nanti boleh datang semula bila-bila masa!')."
+      }
+    ]
   }
 };

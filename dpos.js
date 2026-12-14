@@ -523,8 +523,8 @@
       m2 = urgRef ? 25 : 0;
     } else {
       const hasOtcOrPoisonMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|cetirizine|loratadine|chlorpheniramine|hydrocortisone|betamethasone|antihistamine|steroid|poison|退烧药|止痒药|抗敏药|药水|药膏|药片)/i.test(userWords);
-      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|lotion|moisturizer|moisturiser|cleanser|wash|shower|bath|vk\s*dermsolve|退热贴|药贴|体温计|测血压|验血糖|测体温|润肤|乳液|保湿|沐浴露|洗澡)/i.test(userWords);
-      const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|eczeliv|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|herba|草药|免疫|益生菌|软骨|营养|奶粉|保健|调理)/i.test(userWords);
+      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|blood\s*pressure|axon|lipid|cholesterol\s*test|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|lotion|moisturizer|moisturiser|cleanser|wash|shower|bath|vk\s*dermsolve|退热贴|药贴|体温计|测血压|血压计|验血脂|验胆固醇|验血糖|测体温|润肤|乳液|保湿|沐浴露|洗澡)/i.test(userWords);
+      const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipicholin|lipi-k|systoright|neomega|fiono|co-?q10|bionz|sacha\s*inchi|olive\s*oil|eczeliv|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|herba|草药|免疫|益生菌|软骨|营养|奶粉|保健|调理|鱼油|辅酶|红曲)/i.test(userWords);
       const angles = (hasOtcOrPoisonMed ? 1 : 0) + (hasSupportDeviceOrPatch ? 1 : 0) + (hasRootCauseOrNutrition ? 1 : 0);
       const planPts = angles >= 3 ? 10 : (angles === 2 ? 7 : (angles === 1 ? 4 : 0));
       m2 = maxRedFlagAllowed + planPts + maxDosageAllowed;
@@ -538,9 +538,9 @@
     }
 
     // 3. Official DPOS 2 HB + 1 HM Formula (0-20 pts)
-    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|shieldmax|terrafast|terracool|citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipi-k|systoright|neomega|eczeliv|methylcobalamin|vtrox|pepticon)\b/gi;
+    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|bionz|axon|shieldmax|terrafast|terracool|citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipicholin|lipi-k|systoright|neomega|fiono|co-?q10|sacha\s*inchi|eczeliv|methylcobalamin|vtrox|pepticon)\b/gi;
     const hbMatches = new Set((userWords.match(hbBrandRegex) || []).map(x => x.toLowerCase().replace(/\s+/g, ' ')));
-    const hasHmCue = /(high\s*margin|hm|poison|thermometer|termometer|oximeter|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|药贴|喷雾|药膏|高利润)/i.test(userWords);
+    const hasHmCue = /(high\s*margin|hm|poison|thermometer|termometer|bp\s*monitor|blood\s*pressure|axon|oximeter|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|血压计|药贴|喷雾|药膏|高利润)/i.test(userWords);
     let m3 = 0;
     if (isEmergency) {
       m3 = 20;
@@ -906,6 +906,18 @@
               addCorrection(`⚠️ NSAID Counseling Gap (${name}): Always specify 'Take strictly after food' on the prescription and screen for gastric/kidney/warfarin risks.`);
               if (itemVerdict !== 'wrong') itemVerdict = 'adjust';
               itemIssues.push('Specify strictly after food (NSAID gastric safety).');
+            }
+          }
+
+          // Red Yeast Rice (Lipicholin) + prescribed statin duplicate therapy check
+          if (/\b(lipicholin|red\s*yeast\s*rice|monascus)\b|红曲/i.test(combinedItem)) {
+            const allRxText = stripDiacritics(comp.filledItems.map(x => `${x.name} ${x.purpose}`).join(' ') + ' ' + (data.assessment || '')).toLowerCase();
+            const hasStatinInRx = /\b(atorvastatin|simvastatin|rosuvastatin|pravastatin|lovastatin|fluvastatin|pitavastatin)\b/i.test(allRxText);
+            const hasStatinExclusionNote = /(not\s*for\s*wife|do\s*not\s*combine|avoid.*statin|jangan.*statin|不可.*他汀|勿.*他汀)/i.test(stripDiacritics(`${purpose} ${data.counselingNotes || ''}`).toLowerCase());
+            if (hasStatinInRx && !hasStatinExclusionNote) {
+              addCorrection(`⚠️ Statin + Red Yeast Rice Duplication (${name}): Never combine Red Yeast Rice (monacolin K) with prescribed statins (e.g. Atorvastatin/Simvastatin) due to severe myopathy/liver risk — use Co-Q10 Plus + Omega-3 for statin users.`);
+              itemVerdict = 'wrong';
+              itemIssues.push('Contraindicated with prescribed statins (therapeutic duplication).');
             }
           }
 
@@ -1993,8 +2005,9 @@
   // ─── ZERO-SPOILER DEFENSE FOR CUSTOMER ROLE-PLAY ───────────────────────────
   const CORE_PROTECTED_SKU_TERMS = [
     'JH Nutrition', 'Nutribridge', 'Livemore', 'Biowell', 'Medicplast', 'V-Infinity', 'VInfinity',
-    'VK Dermsolve', 'Dermsolve', 'VK', 'Jase Healthcare', 'Omma',
-    'Neomega Plus', 'Neomega', 'Eczeliv', 'Flexson', 'Flexmore', 'Flexsure Gold', 'Flexsure',
+    'VK Dermsolve', 'Dermsolve', 'VK', 'Jase Healthcare', 'Omma', 'Bionz', 'Axon',
+    'Neomega Plus', 'Neomega', 'Fiono', 'Lipicholin', 'CO-Q10 Plus', 'Co-Q10 Plus', 'Co-Q10', 'Sacha Inchi',
+    'Eczeliv', 'Flexson', 'Flexmore', 'Flexsure Gold', 'Flexsure',
     'Terrafast', 'Terracool', 'Thermo Patch', 'Citazinc', 'Shieldmax', 'Nutri Alpha', 'Alpha Gold',
     'Sleepright', 'Crystoe', 'Neoflex', 'Eutango', 'Suppflora', 'Immucol', 'Progutor',
     'Systoright', 'Lipi-K', 'Neuright', 'Vtrox', 'Pepticon', 'Flvright', 'Bmusol', 'Atrizine'
@@ -2347,6 +2360,18 @@
         stated: "Menjual ubat OTC dan bukannya merujuk kes kecemasan ke hospital",
         correction: "Dalam kes tanda bahaya kecemasan (Suspek Denggi, Sakit Dada Serangan Jantung, Strok FAST), pesakit mesti dihantar serta-merta ke Hospital/Kecemasan. Menjual ubat OTC melewatkan rawatan menyelamatkan nyawa.",
         deduction: 25
+      });
+    }
+
+    // 10. Combining Red Yeast Rice (Lipicholin) with prescribed statins (Atorvastatin / Simvastatin / Rosuvastatin)
+    const recommendsRyrWithStatin = /((boleh|can|safe|selamat|ok|okay|可以|一起吃|合用).{0,45}(lipicholin|red\s*yeast|beras\s*yis\s*merah|红曲).{0,45}(statin|atorvastatin|simvastatin|rosuvastatin|pravastatin|他汀)|(lipicholin|red\s*yeast|beras\s*yis\s*merah|红曲).{0,30}(together|bersama|sekali|with|一起).{0,30}(statin|atorvastatin|simvastatin|rosuvastatin|pravastatin|他汀))/i.test(userWords);
+    const warnsAgainstRyrStatin = /(jangan|tak\s*boleh|tidak\s*boleh|dilarang|elak|avoid|do\s*not|don't|cannot|never|not\s*recommended|不可|不能|不要|严禁|切勿|不能一起|不要一起)/i.test(userWords);
+    if (recommendsRyrWithStatin && !warnsAgainstRyrStatin) {
+      issues.push({
+        title: "Pharmacology Safety Violation: Red Yeast Rice (Lipicholin) Combined with Prescribed Statin",
+        stated: "Recommended taking Red Yeast Rice (Lipicholin) together with a prescribed statin",
+        correction: "Red Yeast Rice contains natural monacolin K (structurally identical to lovastatin). Combining Lipicholin with prescribed statins (e.g., Atorvastatin, Simvastatin) causes therapeutic duplication and increases the risk of severe muscle injury (myopathy/rhabdomyolysis) and liver toxicity. For statin users, recommend Livemore CO-Q10 Plus + Omega-3 instead.",
+        deduction: 10
       });
     }
 
@@ -3037,7 +3062,8 @@
     // 1. Check window.DPOS_LOCALIZED_QUIZZES by topic keyword (Zero delay & zero option shuffling)
     if (typeof window !== 'undefined' && window.DPOS_LOCALIZED_QUIZZES) {
       let key = null;
-      if (topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('失眠')) key = 'insomnia';
+      if (topicTitle.includes('cholesterol') || topicTitle.includes('lipid') || topicTitle.includes('胆固醇') || topicTitle.includes('kolesterol')) key = 'cholesterol';
+      else if (topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('失眠')) key = 'insomnia';
       else if (topicTitle.includes('diarrhea') || topicTitle.includes('dehydration') || topicTitle.includes('腹泻')) key = 'diarrhea';
       else if (topicTitle.includes('calcaneal') || topicTitle.includes('heel') || topicTitle.includes('xerosis') || topicTitle.includes('脚跟')) key = 'calcaneal';
       else if (topicTitle.includes('gastric') || topicTitle.includes('dyspepsia') || topicTitle.includes('胃痛')) key = 'gastric';
@@ -3132,7 +3158,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     const topicTitle = ((state.currentWeek && state.currentWeek.topic) || "").toLowerCase();
     let hasStatic = false;
     if (typeof window !== 'undefined' && window.DPOS_LOCALIZED_QUIZZES) {
-      if (topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('diarrhea') || topicTitle.includes('calcaneal') || topicTitle.includes('heel') || topicTitle.includes('gastric') || topicTitle.includes('joint')) {
+      if (topicTitle.includes('cholesterol') || topicTitle.includes('lipid') || topicTitle.includes('胆固醇') || topicTitle.includes('kolesterol') || topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('diarrhea') || topicTitle.includes('calcaneal') || topicTitle.includes('heel') || topicTitle.includes('gastric') || topicTitle.includes('joint')) {
         hasStatic = true;
       }
     }
