@@ -1,4 +1,4 @@
-// Auto-generated PMG House Brand Catalog from Jase Healthcare (2026-12-14T13:03:48.609Z)
+// Auto-generated PMG House Brand Catalog from Jase Healthcare (2026-12-21T04:38:24.445Z)
 window.PMG_HOUSE_BRANDS_CATALOG = [
   {
     "id": 2224,
