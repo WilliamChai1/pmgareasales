@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=81.0">
+  <link rel="stylesheet" href="./styles.css?v=81.1">
   <script>
     // Register Native PMG Service Worker with immediate cache-bypassing update check
     if ('serviceWorker' in navigator) {
@@ -24,7 +24,7 @@
       window.addEventListener('load', function() {
         const isGhPages = window.location.hostname.includes("github.io");
         const swScope = isGhPages ? "/pmgareasales/" : "/";
-        navigator.serviceWorker.register('./sw.js?v=81.0', { scope: swScope, updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=81.1', { scope: swScope, updateViaCache: 'none' })
           .then(function(reg) {
             console.log("Native PMG Service Worker active on scope:", reg.scope);
             try { reg.update(); } catch(e) {}
@@ -1219,11 +1219,11 @@
   </div>
 
   <script src="./data/house_brands.js"></script>
-  <script src="./data/clinical_upsell_modules.js?v=81.0"></script>
-  <script src="./data/dpos_week1.js?v=81.0"></script>
-  <script src="./data/dpos_localized_quizzes.js?v=81.0"></script>
-  <script src="./data/dpos_catalog.js?v=81.0"></script>
-  <script src="./dpos.js?v=81.0"></script>
-  <script src="./app.js?v=81.0"></script>
+  <script src="./data/clinical_upsell_modules.js?v=81.1"></script>
+  <script src="./data/dpos_week1.js?v=81.1"></script>
+  <script src="./data/dpos_localized_quizzes.js?v=81.1"></script>
+  <script src="./data/dpos_catalog.js?v=81.1"></script>
+  <script src="./dpos.js?v=81.1"></script>
+  <script src="./app.js?v=81.1"></script>
 </body>
 </html>

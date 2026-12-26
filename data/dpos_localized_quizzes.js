@@ -1395,5 +1395,253 @@ window.DPOS_LOCALIZED_QUIZZES = {
         safety: "Sentiasa gunakan nada lembut, hormat dan tanpa paksaan ('Tak apa, kalau perlukan nanti boleh datang semula bila-bila masa!')."
       }
     ]
+  },
+
+  // ─── WEEK 10: ACUTE COUGH, COLD, FLU & SORE THROAT (360° RESPIRATORY) ──────
+  "respiratory": {
+    zh: [
+      {
+        q: "一名喉咙痛伴咳嗽的顾客突然提到流口水、难以吞咽液体、声音含糊不清并呼吸急促（血氧 SpO2 仅 91%）。你第一时间的绝对正确行动是什么？",
+        options: [
+          "售卖 Biowell V'TROX 喉咙喷雾与蜂蜜润喉糖",
+          "立刻按急性气道/呼吸急症处理——直接送往医院急诊室（或拨打 999），严禁售卖任何 OTC 药物或保健品",
+          "给予右美沙芬（Dextromethorphan）止咳糖浆并观察 3 天",
+          "建议回家吸热蒸汽，下星期再来复查"
+        ],
+        answer: 1,
+        rationale: "流口水、吞咽困难、声音含糊（疑似扁桃体周围脓肿/会厌炎）及 SpO2 <94% 伴呼吸困难均属危及生命的气道红旗警讯，必须立即急诊抢救。",
+        safety: "气道红旗、咳血、咳嗽 >3 周或 SpO2 <94% = 立刻送医/急诊！绝对零商业销售！"
+      },
+      {
+        q: "Hafiz 先生（56岁）已湿咳 4 天，伴浓稠白黄痰，要求购买强力镇咳药以便晚上彻底止咳。以下哪种处理最具临床专业水准？",
+        options: [
+          "立刻售卖右美沙芬（Dextromethorphan）中枢镇咳药",
+          "给予大剂量可待因（Codeine）糖浆压制咳嗽反射",
+          "严禁在有痰湿咳时使用镇咳药（Dextromethorphan/Pholcodine），以免痰液滞留肺部诱发继发性胸腔感染；应推荐化痰祛痰方案如 JH Nutrition Nacous（NAC 300mg）或 Ambroxol，配合 Biowell Cough & Cold Syrup",
+          "嘱咐顾客少喝水让痰液自行干涸"
+        ],
+        answer: 2,
+        rationale: "湿咳是机体排出黏痰与病原体的保护机制。使用右美沙芬强行镇咳会把痰液困在气道深处，增加继发细菌性肺炎风险。",
+        safety: "推荐任何止咳产品前，必须先区分湿咳（有痰）与干咳（无痰）！"
+      },
+      {
+        q: "一位流鼻涕、低烧（37.8°C）及病毒性咳嗽 4 天的顾客坚持想买阿莫西林（Amoxicillin）抗生素“快点好”。最符合药剂师标准的应对是什么？",
+        options: [
+          "直接私下拆卖 3 天份 Amoxicillin 以迎合顾客",
+          "耐心说明 85–90% 的急性咳嗽、感冒与喉咙痛均由病毒引起，抗生素对病毒无效且会引发耐药风险；推荐对症舒缓与免疫支持方案，并告知若高烧 >38.5°C 超过 3 天或出现红旗即刻就医",
+          "建议顾客先吃家人剩下的抗生素",
+          "不经处方改卖阿奇霉素（Azithromycin）"
+        ],
+        answer: 1,
+        rationale: "抗生素仅对细菌感染有效，无法杀灭病毒。坚守抗菌药物合理使用原则能避免不必要副作用并遏制社区耐药菌（AMR）蔓延。",
+        safety: "严禁在无处方情况下向普通病毒性感冒顾客售卖任何抗生素（Amoxicillin、Augmentin、Azithromycin）。"
+      },
+      {
+        q: "Hafiz 先生每天服用氨氯地平（Amlodipine 5mg）控制高血压，现因严重鼻塞要求购买强效口服通鼻药丸。哪种方案最安全？",
+        options: [
+          "每天 3 次口服伪麻黄碱（Pseudoephedrine）",
+          "每 4 小时服用含去氧肾上腺素（Phenylephrine）的复方感冒片",
+          "避免使用口服血管收缩减充血剂（Pseudoephedrine/Phenylephrine），以免引发血压骤升；改用物理渗透通鼻的 Athomer 高渗海水喷鼻剂（2.5% NaCl）",
+          "让顾客吃通鼻药期间先自行停用 Amlodipine"
+        ],
+        answer: 2,
+        rationale: "口服减充血剂会收缩全身血管导致血压飙升，抵消降压药疗效。Athomer 无菌高渗海水喷雾（2.5% NaCl）安全无升压风险。",
+        safety: "推荐口服通鼻药前必须核查高血压与心脏病史；绝不可擅自停用处方降压药。"
+      },
+      {
+        q: "Hafiz 先生今天稍早已经喝了 2 包各含 1,000mg 扑热息痛（Paracetamol）的热柠檬感冒冲剂（共 2g）。健康成人 24 小时内所有来源合并的扑热息痛最高安全上限是多少？",
+        options: [
+          "2g（4 片 500mg）",
+          "6g（12 片 500mg）",
+          "8g（16 片 500mg）",
+          "4g（8 片 500mg），每次需间隔 4 至 6 小时"
+        ],
+        answer: 3,
+        rationale: "成人每日所有含扑热息痛产品（感冒冲剂 + 退烧片 + 止痛药）合并上限严格为 4g/24小时。他今日已摄取 2g，当天剩余安全额度仅为 2g（最多 4 片 Biowell Terrafast 500mg）。",
+        safety: "务必核查复方感冒冲剂中的“隐形扑热息痛”，严防叠加过量引发急性肝损伤！"
+      },
+      {
+        q: "JH Nutrition Nacous（MAL19066001N：N-乙酰半胱氨酸 NAC 300mg）如何帮助浓痰难咳出的顾客？",
+        options: [
+          "打断浓痰黏蛋白二硫键使痰液变稀易咳出，同时作为谷胱甘肽前体保护气道抗氧化",
+          "像可待因一样麻醉大脑咳嗽中枢",
+          "作为口服抗生素直接杀灭呼吸道病毒",
+          "升高血压使鼻腔血管收缩"
+        ],
+        answer: 0,
+        rationale: "每粒素食胶囊含 NAC 300mg，能直接瓦解浓稠痰液的二硫键以降低黏度，并提升呼吸道细胞内谷胱甘肽抗氧化防护力。",
+        safety: "提醒多喝温水以增强化痰排痰效果；若同时在服特定处方抗生素需注意间隔服用。"
+      },
+      {
+        q: "以下哪项准确描述了 Biowell Cough & Cold Syrup（MAL23076117TC）与 Biowell V'TROX Spray（MAL22056029TC）？",
+        options: [
+          "两者均含高剂量类固醇及口服抗生素",
+          "Cough & Cold Syrup 融合 6 种草本（百里香、常春藤叶、药蜀葵根、甘草、生姜、南非天竺葵）舒缓咳嗽气道；V'TROX 喷雾结合金银花、紫锥菊、薄荷与蜂蜜舒缓喉咙痛（须先排查蜂蜜/蜂类过敏！）",
+          "V'TROX 喷雾仅用于治疗脚气真菌",
+          "Cough & Cold Syrup 为静脉注射液"
+        ],
+        answer: 1,
+        rationale: "熟悉核准成分能建立专业信任：Biowell 糖浆提供复方草本润肺祛痰，V'TROX 喷雾直达咽喉局部舒缓发炎不适。",
+        safety: "推荐 V'TROX 或蜂胶喷雾前务必核实蜂蜜/蜂制品过敏史，且 12 个月以下婴儿严禁接触蜂蜜。"
+      },
+      {
+        q: "以下哪项成分配比准确对应了急性免疫防御双宝 JH Nutrition Flvright（MAL21026080TC）与 Nutribridge Citazen（MAL26016085NC）？",
+        options: [
+          "Flvright = 扑热息痛 500mg；Citazen = 布洛芬 400mg",
+          "Flvright = 黑接骨木莓 150mg + 穿心莲 300mg；Citazen = 维生素C 500mg（抗坏血酸钙）+ 锌 13mg + 白藜芦醇 50mg",
+          "Flvright = 深海鱼胶原蛋白 4000mg；Citazen = 红曲萃取 55mg",
+          "两者都只含普通白糖和色素"
+        ],
+        answer: 1,
+        rationale: "Flvright 提供黑接骨木莓与穿心莲的急性草本免疫防线，协同 Citazen 温和护胃缓冲维他命C、锌与白藜芦醇，全方位加速复原。",
+        safety: "推荐含穿心莲（Flvright）前需询问孕期及自身免疫性疾病史；若超过 3–5 天加重应转介医生。"
+      },
+      {
+        q: "Hafiz 先生询问咳嗽好转后如何养肺恢复，并提到家里 7 岁女儿昨晚也开始流鼻涕但家里没有体温计。以下哪套“家庭关怀（Family-Circle）”搭配最理想？",
+        options: [
+          "成人肺部与气道修复选 JH Nutrition Tygeres（虎乳芝 12.5%），女儿搭配 Kiddypops Breezo / JH Nutrition Immucol Kids 及 Axon 电子体温计（IFT207 / DMT-4765）居家监测（如需退烧用 Biowell Fasmol 250mg 须按体重计算）",
+          "将成人的 500mg 药片掰半给 7 岁女儿共用",
+          "给女儿服用成人减充血药丸及可待因",
+          "忽视女儿的症状，因为她人不在现场"
+        ],
+        answer: 0,
+        rationale: "主动关怀全家健康（Family-Circle）：Tygeres 协助成人咳后护肺，Breezo/Immucol Kids 温和守护儿童呼吸道免疫，Axon 体温计精准监测全家人发烧情况。",
+        safety: "儿童退烧药如 Biowell Fasmol 250mg 混悬液必须严格依据孩子体重（kg）计算剂量，切勿凭感觉估量！"
+      },
+      {
+        q: "Hafiz 先生（56岁）决定购买全套呼吸道护理方案（账单超过 RM50，收银台当时无人排队）。哪种结账流程能拿下 FY27 柜台满分？",
+        options: [
+          "沉默打包递交小票，不做任何口头指导",
+          "不提会员，直接强推另一瓶维他命作为 PWP 加购",
+          "口头清晰交代剂量与时间（含扑热息痛每日 4g 上限提醒），办理免费 PMG 会员 + Senior Care Plus（每月 28 号免费验血糖），推介实用的家居日用 PWP（如洗发水/个人护理）+ GWP 优惠，并协助下载 Public Medicare App 领取 >RM50 优惠券",
+          "私自给予未经授权现金折扣并跳过用药指导"
+        ],
+        answer: 2,
+        rationale: "FY27 满分结账包含：完整口头用药剂量与安全提醒、免费会员与 55 岁以上 Senior Care Plus（28号免费验血糖）、针对已购保健品顾客推介家居日用 PWP + GWP，以及无人排队时协助 >RM50 账单安装 Public Medicare App 领券。",
+        safety: "保持温和、尊重、零压力沟通（“没关系，有需要随时欢迎再来！”）。"
+      }
+    ],
+    ms: [
+      {
+        q: "Seorang pelanggan sakit tekak dan batuk tiba-tiba memberitahu dia meleleh air liur, sukar menelan cecair, suara tenggelam dan sesak nafas (SpO2 91%). Apakah tindakan SEGERA anda?",
+        options: [
+          "Jual semburan tekak Biowell V'TROX dan lozeng madu suam",
+          "Rawat segera sebagai kecemasan salur pernafasan — rujuk terus ke Jabatan Kecemasan Hospital (hubungi 999) tanpa sebarang jualan ubat OTC atau suplemen",
+          "Beri sirap Dextromethorphan dan pantau selama 3 hari",
+          "Suruh sedut wap air panas di rumah dan datang minggu depan"
+        ],
+        answer: 1,
+        rationale: "Meleleh air liur, sukar menelan, suara serak tenggelam (disyaki quinsy/epiglotitis) dan SpO2 <94% dengan sesak nafas ialah tanda amaran kecemasan yang mengancam nyawa dan wajib dirujuk segera ke hospital.",
+        safety: "Tanda bahaya salur nafas, batuk berdarah, batuk >3 minggu, atau SpO2 <94% = rujukan kecemasan segera. Tiada jualan komersial!"
+      },
+      {
+        q: "Encik Hafiz (56) mengalami batuk BASAH berkahak pekat putih kekuningan selama 4 hari. Dia meminta ubat 'tahan batuk kuat' supaya berhenti batuk waktu malam. Pilihan manakah paling tepat?",
+        options: [
+          "Beri ubat penahan batuk Dextromethorphan dengan segera",
+          "Beri sirap Codeine dos tinggi untuk melumpuhkan refleks batuk",
+          "Elakkan sama sekali ubat penahan batuk (Dextromethorphan/Pholcodine) kerana ia memerangkap kahak dan berisiko jangkitan paru-paru; syorkan agen pencair kahak seperti JH Nutrition Nacous (NAC 300mg) atau Ambroxol bersama Biowell Cough & Cold Syrup",
+          "Suruh dia kurangkan minum air supaya kahak cepat kering"
+        ],
+        answer: 2,
+        rationale: "Batuk berkahak adalah mekanisme semula jadi badan menyingkirkan lendir dan kuman. Menyekatnya dengan Dextromethorphan memerangkap kahak dalam paru-paru serta meningkatkan risiko radang paru-paru (pneumonia).",
+        safety: "Sentiasa bezakan batuk BASAH (berkahak) vs batuk KERING sebelum mengesyorkan sebarang ubat batuk!"
+      },
+      {
+        q: "Seorang pelanggan dengan selesema, demam ringan (37.8°C) dan batuk virus selama 4 hari berkeras mahu membeli antibiotik Amoxicillin 'supaya cepat sembuh'. Apakah respons paling profesional?",
+        options: [
+          "Jual 3 hari Amoxicillin secara OTC supaya pelanggan puas hati",
+          "Terangkan dengan jelas bahawa 85–90% batuk, selesema dan sakit tekak akut adalah akibat virus jadi antibiotik tidak berkesan dan mencetuskan rintangan antibiotik; tawarkan kelegaan simptom + sokongan imun dan nasihat jumpa doktor jika demam >38.5°C >3 hari atau ada tanda bahaya",
+          "Suruh pelanggan guna baki antibiotik ahli keluarga di rumah",
+          "Jual Azithromycin tanpa preskripsi sebagai ganti"
+        ],
+        answer: 1,
+        rationale: "Antibiotik hanya membunuh bakteria dan tiada kesan terhadap virus. Mengamalkan kawalan antibiotik melindungi pesakit daripada kesan sampingan serta rintangan antimikrob (AMR).",
+        safety: "DILARANG menjual antibiotik OTC (Amoxicillin, Augmentin, Azithromycin) untuk jangkitan virus ringan."
+      },
+      {
+        q: "Encik Hafiz mengambil Amlodipine 5mg setiap hari untuk darah tinggi dan meminta pil pelega hidung tersumbat yang kuat. Pilihan manakah PALING SELAMAT?",
+        options: [
+          "Tablet Pseudoephedrine 3 kali sehari",
+          "Tablet selesema gabungan Phenylephrine setiap 4 jam",
+          "Elakkan dekongestan oral (Pseudoephedrine/Phenylephrine) kerana ia mengecutkan salur darah dan boleh melonjakkan tekanan darah; syorkan semburan hidung air laut steril Athomer Hypertonic (2.5% NaCl)",
+          "Suruh dia berhenti makan Amlodipine semasa mengambil pil hidung"
+        ],
+        answer: 2,
+        rationale: "Dekongestan oral meningkatkan tekanan darah dan mengganggu kawalan ubat hipertensi. Semburan air laut hipertonik steril Athomer (2.5% NaCl) membuka hidung tersumbat secara osmotik tanpa menaikkan tekanan darah.",
+        safety: "Sentiasa saring sejarah darah tinggi/sakit jantung sebelum memberi dekongestan oral; jangan hentikan ubat darah tinggi doktor."
+      },
+      {
+        q: "Tadi pagi, Encik Hafiz telah minum 2 paket serbuk selesema lemon panas yang setiap satunya mengandungi 1,000mg Paracetamol (jumlah 2g). Berapakah had maksimum selamat KESELURUHAN Paracetamol dewasa dalam 24 jam dari SEMUA produk digabungkan?",
+        options: [
+          "2g (4 × 500mg tablet)",
+          "6g (12 × 500mg tablet)",
+          "8g (16 × 500mg tablet)",
+          "4g (8 × 500mg tablet), dijarakkan 4 hingga 6 jam"
+        ],
+        answer: 3,
+        rationale: "Had maksimum dewasa ialah 4g dalam 24 jam merangkumi SEMUA sumber (serbuk selesema + ubat demam + ubat tahan sakit). Setelah mengambil 2g, baki maksimum hari tersebut hanya 2g (4 × 500mg tablet Biowell Terrafast).",
+        safety: "Sentiasa tanya tentang kandungan Paracetamol tersembunyi dalam paket selesema bagi mengelakkan ketoksikan hati!"
+      },
+      {
+        q: "Bagaimanakah JH Nutrition Nacous (MAL19066001N: N-Acetyl-L-Cysteine [NAC] 300mg) membantu pesakit dengan kahak pekat dan melekit?",
+        options: [
+          "Ia memutuskan ikatan disulfida dalam lendir pekat untuk mencairkan kahak supaya mudah dibuang DAN meningkatkan antioksidan glutation untuk melindungi salur pernafasan",
+          "Ia menekan pusat batuk otak seperti Codeine",
+          "Ia bertindak sebagai antibiotik oral untuk membunuh virus",
+          "Ia menaikkan tekanan darah untuk mengecutkan saluran hidung"
+        ],
+        answer: 0,
+        rationale: "NAC (300mg setiap kapsul sayuran) mencairkan kelikatan kahak secara terus sambil memulihkan perlindungan antioksidan glutation pada salur pernafasan yang meradang.",
+        safety: "Minum air suam yang mencukupi untuk kesan pencairan kahak terbaik; jarakkan jika perlu dengan antibiotik preskripsi tertentu."
+      },
+      {
+        q: "Pernyataan manakah yang tepat tentang Biowell Cough & Cold Syrup (MAL23076117TC) dan Biowell V'TROX Spray (MAL22056029TC)?",
+        options: [
+          "Kedua-duanya mengandungi steroid dos tinggi dan antibiotik oral",
+          "Cough & Cold Syrup menggabungkan 6 herba (Thyme, Ivy Leaf, Marshmallow, Licorice, Halia, Pelargonium sidoides) untuk kelegaan salur nafas, manakala V'TROX Spray mengandungi Japanese Honeysuckle, Echinacea, Menthol & Madu untuk melegakan sakit tekak (semak alahan madu/lebah dahulu!)",
+          "V'TROX Spray hanya untuk kulat kaki",
+          "Cough & Cold Syrup ialah suntikan intravena"
+        ],
+        answer: 1,
+        rationale: "Pengetahuan tepat mengenai ramuan membina keyakinan pelanggan: sirap herba Biowell melegakan batuk/lendir, manakala semburan V'TROX memberi kelegaan pantas terus ke tekak.",
+        safety: "Periksa alahan madu/produk lebah sebelum mengesyorkan V'TROX Spray atau Propolis, dan elakkan madu bagi bayi <12 bulan."
+      },
+      {
+        q: "Padanan bahan aktif manakah yang tepat bagi JH Nutrition Flvright (MAL21026080TC) dan Nutribridge Citazen (MAL26016085NC) untuk pertahanan imun akut?",
+        options: [
+          "Flvright = Paracetamol 500mg; Citazen = Ibuprofen 400mg",
+          "Flvright = Black Elderberry 150mg + Andrographis 300mg; Citazen = Vitamin C 500mg (Kalsium Askorbat) + Zink 13mg + Resveratrol 50mg",
+          "Flvright = Kolagen Ikan 4000mg; Citazen = Beras Yis Merah 55mg",
+          "Kedua-duanya hanya mengandungi gula biasa dan pewarna makanan"
+        ],
+        answer: 1,
+        rationale: "Flvright memberi sokongan imun herba untuk simptom virus akut (Elderberry + Andrographis), digandingkan dengan Citazen (Vitamin C mesra perut, Zink dan Resveratrol) untuk pemulihan daya tahan.",
+        safety: "Semak sejarah kehamilan atau penyakit autoimun sebelum mengesyorkan Andrographis (Flvright), dan rujuk doktor jika gejala melarat lebih 3–5 hari."
+      },
+      {
+        q: "Encik Hafiz bertanyakan cara memulihkan paru-paru selepas batuk DAN menyebut anak perempuannya (7 tahun) di rumah mula bersin tetapi tiada termometer di rumah. Padanan Family-Circle manakah PALING TEPAT?",
+        options: [
+          "JH Nutrition Tygeres (Cendawan Susu Harimau 12.5%) untuk pemulihan paru-paru dewasa, ditambah Kiddypops Breezo / JH Nutrition Immucol Kids & Termometer Axon (IFT207 / DMT-4765) untuk pantauan di rumah (serta dos ikut berat badan jika perlukan Biowell Fasmol 250mg)",
+          "Kongsi tablet 500mg dewasa Encik Hafiz dengan anaknya yang berumur 7 tahun",
+          "Beri dekongestan oral dewasa dan Codeine kepada anaknya",
+          "Abaikan gejala anaknya kerana dia tiada di kaunter"
+        ],
+        answer: 0,
+        rationale: "Penjagaan Family-Circle proaktif melindungi seisi keluarga: Tygeres menyokong salur pernafasan dewasa, Breezo/Immucol Kids menyokong imun kanak-kanak, dan termometer Axon memastikan suhu dipantau tepat.",
+        safety: "Ubat demam kanak-kanak seperti Biowell Fasmol 250mg Suspension WAJIB disukat mengikut berat badan kanak-kanak (kg), jangan agak sembarangan!"
+      },
+      {
+        q: "Encik Hafiz (56) bersetuju membeli pelan penjagaan pernafasannya (bil >RM 50, tiada barisan di kaunter). Apakah penutupan kaunter FY27 PMG lengkap untuk markah penuh 100 mata?",
+        options: [
+          "Bungkus secara senyap tanpa menerangkan dos dan serahkan resit",
+          "Paksa beli sebotol lagi vitamin sebagai PWP tanpa menyebut tentang keahlian",
+          "Terangkan dos dan waktu makan secara lisan (termasuk had Paracetamol 4g/hari), daftar Keahlian PMG percuma + Senior Care Plus (ujian gula PERCUMA setiap 28hb), tawarkan PWP kegunaan harian rumah (cth: syampu/penjagaan diri) + promosi GWP, serta bantu muat turun Public Medicare App untuk tebus baucar >RM 50",
+          "Beri diskaun tunai tanpa kebenaran dan langkau semua kaunseling"
+        ],
+        answer: 2,
+        rationale: "Penutupan FY27 100 mata merangkumi kaunseling dos lisan lengkap, keahlian percuma + Senior Care Plus (55+, ujian gula percuma 28hb), PWP kegunaan harian rumah (elak PWP suplemen tambahan) + GWP, dan bantuan Public Medicare App bagi bil >RM 50 apabila tiada barisan.",
+        safety: "Kekalkan nada mesra, hormat dan tanpa paksaan ('Tak apa, kalau perlukan nanti boleh datang semula bila-bila masa!')."
+      }
+    ]
   }
 };

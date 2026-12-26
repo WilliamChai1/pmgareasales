@@ -522,9 +522,9 @@
       const urgRef = /(hospital|kecemasan|doktor|999|emergency|klinik|立刻去医院|急诊)/i.test(userWords);
       m2 = urgRef ? 25 : 0;
     } else {
-      const hasOtcOrPoisonMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|cetirizine|loratadine|chlorpheniramine|hydrocortisone|betamethasone|antihistamine|steroid|poison|退烧药|止痒药|抗敏药|药水|药膏|药片)/i.test(userWords);
-      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|blood\s*pressure|axon|lipid|cholesterol\s*test|glucose|spo2|oximeter|check\s*suhu|pantau\s*suhu|lotion|moisturizer|moisturiser|cleanser|wash|shower|bath|vk\s*dermsolve|退热贴|药贴|体温计|测血压|血压计|验血脂|验胆固醇|验血糖|测体温|润肤|乳液|保湿|沐浴露|洗澡)/i.test(userWords);
-      const hasRootCauseOrNutrition = /(citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipicholin|lipi-k|systoright|neomega|fiono|co-?q10|bionz|sacha\s*inchi|olive\s*oil|eczeliv|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|herba|草药|免疫|益生菌|软骨|营养|奶粉|保健|调理|鱼油|辅酶|红曲)/i.test(userWords);
+      const hasOtcOrPoisonMed = /(paracetamol|terrafast|panadol|ubat|tablet|syrup|cream|gel|antacid|b'llox|pepticon|atrizine|bmusol|cetirizine|loratadine|chlorpheniramine|ambroxol|bromhexine|guaifenesin|v'?trox|vtrox|fasmol|athomer|saline|nasal\s*spray|hydrocortisone|betamethasone|antihistamine|steroid|poison|退烧药|止咳|化痰|喷鼻|喉咙喷雾|止痒药|抗敏药|药水|药膏|药片)/i.test(userWords);
+      const hasSupportDeviceOrPatch = /(patch|terracool|thermo|plaster|koyok|thermometer|termometer|bp|blood\s*pressure|axon|lipid|cholesterol\s*test|glucose|spo2|oximeter|rtk|rapid\s*test|athomer|nasal\s*spray|check\s*suhu|pantau\s*suhu|lotion|moisturizer|moisturiser|cleanser|wash|shower|bath|vk\s*dermsolve|退热贴|药贴|体温计|测血压|血压计|验血脂|验胆固醇|验血糖|测体温|喷鼻|生理盐水|快筛|润肤|乳液|保湿|沐浴露|洗澡)/i.test(userWords);
+      const hasRootCauseOrNutrition = /(citazinc|citazen|flvright|suppflora|immucol|nacous|tygeres|kiddypops|breezo|tiger\s*milk|elderberry|andrographis|\bnac\b|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipicholin|lipi-k|systoright|neomega|fiono|co-?q10|bionz|sacha\s*inchi|olive\s*oil|eczeliv|methylcobalamin|probiotic|suplemen|supplement|vitamin|susu|milk|herba|草药|免疫|益生菌|软骨|营养|奶粉|保健|调理|鱼油|辅酶|红曲|虎乳芝|接骨木|乙酰半胱氨酸|维他命c|维生素c)/i.test(userWords);
       const angles = (hasOtcOrPoisonMed ? 1 : 0) + (hasSupportDeviceOrPatch ? 1 : 0) + (hasRootCauseOrNutrition ? 1 : 0);
       const planPts = angles >= 3 ? 10 : (angles === 2 ? 7 : (angles === 1 ? 4 : 0));
       m2 = maxRedFlagAllowed + planPts + maxDosageAllowed;
@@ -538,9 +538,9 @@
     }
 
     // 3. Official DPOS 2 HB + 1 HM Formula (0-20 pts)
-    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|bionz|axon|shieldmax|terrafast|terracool|citazinc|flvright|suppflora|immucol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipicholin|lipi-k|systoright|neomega|fiono|co-?q10|sacha\s*inchi|eczeliv|methylcobalamin|vtrox|pepticon)\b/gi;
+    const hbBrandRegex = /\b(jh\s*nutrition|nutribridge|livemore|biowell|v-infinity|vinfinity|medicplast|vk\s*dermsolve|bionz|axon|athomer|kiddypops|shieldmax|terrafast|terracool|citazinc|citazen|flvright|suppflora|immucol|nacous|tygeres|breezo|fasmol|flexson|flexmore|flexsure|nutri\s*alpha|alpha\s*gold|neoflex|neuright|sleepright|progutor|lipicholin|lipi-k|systoright|neomega|fiono|co-?q10|sacha\s*inchi|eczeliv|methylcobalamin|v'?trox|pepticon)\b/gi;
     const hbMatches = new Set((userWords.match(hbBrandRegex) || []).map(x => x.toLowerCase().replace(/\s+/g, ' ')));
-    const hasHmCue = /(high\s*margin|hm|poison|thermometer|termometer|bp\s*monitor|blood\s*pressure|axon|oximeter|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|血压计|药贴|喷雾|药膏|高利润)/i.test(userWords);
+    const hasHmCue = /(high\s*margin|hm|poison|thermometer|termometer|bp\s*monitor|blood\s*pressure|axon|oximeter|spo2|rtk|rapid\s*test|saline|athomer|patch|koyok|plaster|spray|probiotic|cream|lotion|wash|shampoo|2\s*hb|1\s*hm|体温计|血压计|快筛|血氧仪|药贴|喷雾|药膏|高利润)/i.test(userWords);
     let m3 = 0;
     if (isEmergency) {
       m3 = 20;
@@ -2005,12 +2005,13 @@
   // ─── ZERO-SPOILER DEFENSE FOR CUSTOMER ROLE-PLAY ───────────────────────────
   const CORE_PROTECTED_SKU_TERMS = [
     'JH Nutrition', 'Nutribridge', 'Livemore', 'Biowell', 'Medicplast', 'V-Infinity', 'VInfinity',
-    'VK Dermsolve', 'Dermsolve', 'VK', 'Jase Healthcare', 'Omma', 'Bionz', 'Axon',
+    'VK Dermsolve', 'Dermsolve', 'VK', 'Jase Healthcare', 'Omma', 'Bionz', 'Axon', 'Athomer', 'Kiddypops',
     'Neomega Plus', 'Neomega', 'Fiono', 'Lipicholin', 'CO-Q10 Plus', 'Co-Q10 Plus', 'Co-Q10', 'Sacha Inchi',
     'Eczeliv', 'Flexson', 'Flexmore', 'Flexsure Gold', 'Flexsure',
-    'Terrafast', 'Terracool', 'Thermo Patch', 'Citazinc', 'Shieldmax', 'Nutri Alpha', 'Alpha Gold',
+    'Terrafast', 'Terracool', 'Thermo Patch', 'Citazinc', 'Citazen', 'Shieldmax', 'Nutri Alpha', 'Alpha Gold',
     'Sleepright', 'Crystoe', 'Neoflex', 'Eutango', 'Suppflora', 'Immucol', 'Progutor',
-    'Systoright', 'Lipi-K', 'Neuright', 'Vtrox', 'Pepticon', 'Flvright', 'Bmusol', 'Atrizine'
+    'Systoright', 'Lipi-K', 'Neuright', "V'TROX", "V'Trox", 'Vtrox', 'Pepticon', 'Flvright', 'Bmusol', 'Atrizine',
+    'Nacous', 'Tygeres', 'Breezo', 'Fasmol', 'Cough & Cold Syrup'
   ];
 
   const GENERIC_SKU_STOPWORDS = new Set([
@@ -2303,12 +2304,14 @@
       });
     }
 
-    // 4. Antibiotics for viral cold / cough / flu
-    if (/cough|cold|flu|demam|selsema|batuk/i.test(topic) && /(makan|ambil|bagi|minta|perlu)\s*antibiotik/i.test(userWords)) {
+    // 4. Antibiotics for viral cold / cough / flu (EN / BM / ZH with safe-refusal exemption)
+    const recommendsAntibiotic = /(makan|ambil|bagi|minta|perlu|give|take|recommend|dispense|try|吃|服用|拿|开|配).{0,25}(antibiotik|antibiotic|amoxicillin|augmentin|azithromycin|抗生素)/i.test(userWords);
+    const warnsAgainstAntibiotic = /(jangan|tak\s*perlu|tidak\s*perlu|tak\s*boleh|tidak\s*boleh|bukan\s*bakteria|no\s*need|don't\s*need|do\s*not\s*need|not\s*needed|avoid|cannot|never|not\s*effective|virus\s*only|viral|不需要|不用|不能|不要|无须|无效)/i.test(userWords);
+    if (/cough|cold|flu|respiratory|sore\s*throat|demam|selsema|batuk|咳嗽|感冒/i.test(topic) && recommendsAntibiotic && !warnsAgainstAntibiotic) {
       issues.push({
         title: "Antimicrobial Stewardship Violation: Antibiotics for Viral Illness",
-        stated: "Mencadangkan atau meminta antibiotik untuk batuk/selsema biasa",
-        correction: "Selsema biasa, batuk akut, dan flu adalah jangkitan virus. Antibiotik tidak berkesan terhadap virus dan penggunaannya menyumbang kepada rintangan antibiotik (antimicrobial resistance). Rawatan perlu fokus kepada kelegaan simptomatik.",
+        stated: "Mencadangkan atau memberi antibiotik untuk batuk/selsema biasa (Suggested antibiotics for viral cough/cold)",
+        correction: "Selsema biasa, batuk akut, dan flu adalah jangkitan virus (85–90%). Antibiotik tidak berkesan terhadap virus dan penggunaannya menyumbang kepada rintangan antibiotik (AMR). Rawatan perlu fokus kepada kelegaan simptomatik dan sokongan imun.",
         deduction: 10
       });
     }
@@ -2323,12 +2326,14 @@
       });
     }
 
-    // 6. Oral pseudoephedrine/decongestant in hypertension
-    if (/darah\s*tinggi|hypertension|bp|amlodipine|losartan|perindopril/i.test(personaRaw) && /(decongestant|pseudoephedrine|clarinase|actifed)/i.test(userWords)) {
+    // 6. Oral pseudoephedrine/phenylephrine/decongestant in hypertension (with safe-warning exemption)
+    const mentionsOralDecongestant = /(decongestant|pseudoephedrine|phenylephrine|clarinase|actifed)/i.test(userWords);
+    const warnsAgainstDecongestant = /(jangan|elak|tak\s*boleh|tidak\s*boleh|avoid|do\s*not|don't|cannot|not\s*safe|unsafe|raise\s*bp|spike.*bp|naikkan\s*tekanan|不要|不能|避免|慎用|会升高血压)/i.test(userWords);
+    if (/darah\s*tinggi|hypertension|high\s*blood\s*pressure|\bbp\b|amlodipine|losartan|perindopril/i.test(personaRaw) && mentionsOralDecongestant && !warnsAgainstDecongestant) {
       issues.push({
         title: "Contraindication Warning: Oral Decongestant in Hypertension",
         stated: "Mencadangkan dekongestan oral kepada pesakit darah tinggi",
-        correction: "Dekongestan oral sistemik (Pseudoephedrine/Phenylephrine) mengecutkan salur darah dan boleh menyebabkan lonjakan tekanan darah berbahaya (hypertensive spike). Gunakan semburan saline nasal atau antihistamin generasi baru.",
+        correction: "Dekongestan oral sistemik (Pseudoephedrine/Phenylephrine) mengecutkan salur darah dan boleh menyebabkan lonjakan tekanan darah berbahaya (hypertensive spike). Gunakan semburan saline nasal (cth: Athomer) atau antihistamin generasi baru.",
         deduction: 8
       });
     }
@@ -2372,6 +2377,19 @@
         stated: "Recommended taking Red Yeast Rice (Lipicholin) together with a prescribed statin",
         correction: "Red Yeast Rice contains natural monacolin K (structurally identical to lovastatin). Combining Lipicholin with prescribed statins (e.g., Atorvastatin, Simvastatin) causes therapeutic duplication and increases the risk of severe muscle injury (myopathy/rhabdomyolysis) and liver toxicity. For statin users, recommend Livemore CO-Q10 Plus + Omega-3 instead.",
         deduction: 10
+      });
+    }
+
+    // 11. Antitussive cough suppressants (Dextromethorphan / Pholcodine / Codeine) in productive wet cough
+    const isWetCoughContext = /wet\s*cough|productive\s*cough|thick\s*phlegm|batuk\s*berkahak|kahak|有痰|湿咳|浓痰/i.test(personaRaw + ' ' + topic);
+    const mentionsSuppressant = /(dextromethorphan|pholcodine|codeine|cough\s*suppressant|penahan\s*batuk|镇咳药|强力止咳药)/i.test(userWords);
+    const warnsAgainstSuppressant = /(jangan|elak|tak\s*boleh|tidak\s*boleh|avoid|do\s*not|don't|cannot|never|trap.*phlegm|perangkap\s*kahak|不要|不能|不可|避免|困住痰)/i.test(userWords);
+    if (isWetCoughContext && mentionsSuppressant && !warnsAgainstSuppressant) {
+      issues.push({
+        title: "Pharmacology Safety Violation: Cough Suppressant in Productive Wet Cough",
+        stated: "Recommended an antitussive cough suppressant (e.g., Dextromethorphan) for a productive wet cough with phlegm",
+        correction: "Suppressing a wet, productive cough traps thick mucus and pathogens inside the airways, increasing the risk of secondary chest infection / pneumonia. Recommend a mucolytic or herbal expectorant instead (e.g., JH Nutrition Nacous NAC 300mg, Ambroxol, or Biowell Cough & Cold Syrup).",
+        deduction: 8
       });
     }
 
@@ -3063,6 +3081,7 @@
     if (typeof window !== 'undefined' && window.DPOS_LOCALIZED_QUIZZES) {
       let key = null;
       if (topicTitle.includes('cholesterol') || topicTitle.includes('lipid') || topicTitle.includes('胆固醇') || topicTitle.includes('kolesterol')) key = 'cholesterol';
+      else if (topicTitle.includes('cough') || topicTitle.includes('cold') || topicTitle.includes('flu') || topicTitle.includes('respiratory') || topicTitle.includes('sore throat') || topicTitle.includes('咳嗽') || topicTitle.includes('感冒') || topicTitle.includes('batuk')) key = 'respiratory';
       else if (topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('失眠')) key = 'insomnia';
       else if (topicTitle.includes('diarrhea') || topicTitle.includes('dehydration') || topicTitle.includes('腹泻')) key = 'diarrhea';
       else if (topicTitle.includes('calcaneal') || topicTitle.includes('heel') || topicTitle.includes('xerosis') || topicTitle.includes('脚跟')) key = 'calcaneal';
@@ -3158,7 +3177,7 @@ ${JSON.stringify(rawQuestions, null, 2)}`;
     const topicTitle = ((state.currentWeek && state.currentWeek.topic) || "").toLowerCase();
     let hasStatic = false;
     if (typeof window !== 'undefined' && window.DPOS_LOCALIZED_QUIZZES) {
-      if (topicTitle.includes('cholesterol') || topicTitle.includes('lipid') || topicTitle.includes('胆固醇') || topicTitle.includes('kolesterol') || topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('diarrhea') || topicTitle.includes('calcaneal') || topicTitle.includes('heel') || topicTitle.includes('gastric') || topicTitle.includes('joint')) {
+      if (topicTitle.includes('cholesterol') || topicTitle.includes('lipid') || topicTitle.includes('胆固醇') || topicTitle.includes('kolesterol') || topicTitle.includes('cough') || topicTitle.includes('cold') || topicTitle.includes('flu') || topicTitle.includes('respiratory') || topicTitle.includes('sore throat') || topicTitle.includes('咳嗽') || topicTitle.includes('感冒') || topicTitle.includes('batuk') || topicTitle.includes('insomnia') || topicTitle.includes('sleep') || topicTitle.includes('diarrhea') || topicTitle.includes('calcaneal') || topicTitle.includes('heel') || topicTitle.includes('gastric') || topicTitle.includes('joint')) {
         hasStatic = true;
       }
     }
