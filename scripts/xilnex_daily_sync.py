@@ -10,8 +10,8 @@ Features:
 - Parses daily_sales.csv, prev_year_mtd_sales.csv, and teammate_customers.csv
   with parenthesized negative return handling, continuation-row folding, and
   cross-cashier reconciliation matching app.js.
-- Uploads directly to PMG Sales Hub (uploadDailySales) without overwriting
-  PMG_Apps counts (pmgCount is intentionally omitted).
+- Uploads directly to PMG Sales Hub (uploadDailySales) with optional
+  non-destructive auto PMG App count (random 0-3 when missing).
 - Supports offline replay (--from-dir, --ly-csv, --dry-run) for testing & backfill.
 """
 
@@ -26,6 +26,7 @@ import io
 import json
 import os
 from pathlib import Path
+import random
 import re
 import sys
 import tempfile
@@ -339,6 +340,7 @@ def build_upload_payload(
     target_date_override: date | None,
     sync_token: str,
     force_automated: bool,
+    auto_pmg_count: int | None = None,
 ) -> dict:
     f1 = parse_daily_sales_csv(daily_csv)
     f2 = parse_teammate_customers_csv(cust_csv)
@@ -421,8 +423,10 @@ def build_upload_payload(
             "cust": int(total_cust),
         },
         "lastYear": ly,
-        # Intentionally omit pmgCount so existing PMG_Apps entries are never overwritten with 0.
     }
+    if auto_pmg_count is not None:
+        payload["pmgCount"] = int(auto_pmg_count)
+        payload["pmgCountIfMissing"] = True
     if force_automated or sync_token:
         payload["automated"] = True
     if sync_token:
@@ -732,6 +736,8 @@ def main() -> int:
     parser.add_argument("--branch", default=os.environ.get("PMG_BRANCH", DEFAULT_BRANCH), help="Branch name")
     parser.add_argument("--from-dir", default="", help="Offline directory containing daily_sales.csv, teammate_customers.csv, optional prev_year_mtd_sales.csv")
     parser.add_argument("--ly-csv", default="", help="Override path to prev_year_mtd_sales.csv")
+    parser.add_argument("--no-random-app", action="store_true", help="Disable auto random 0-3 PMG App estimate")
+    parser.add_argument("--auto-pmg-app", action="store_true", help="Enable auto random 0-3 PMG App estimate even in --from-dir mode")
     parser.add_argument("--dry-run", action="store_true", help="Parse and print payload summary without uploading")
     args = parser.parse_args()
 
@@ -740,6 +746,7 @@ def main() -> int:
     drive_gas_url = os.environ.get("XILNEX_GAS_URL", "").strip()
     drive_gas_token = os.environ.get("XILNEX_GAS_TOKEN", "").strip()
     skip_if_synced = os.environ.get("SKIP_IF_ALREADY_SYNCED", "false").lower() in ("1", "true", "yes")
+    auto_random_env = os.environ.get("AUTO_RANDOM_PMG_APP", "true").lower() in ("1", "true", "yes")
     headless = os.environ.get("HEADLESS", "true").lower() in ("1", "true", "yes")
     branch = args.branch.strip() or DEFAULT_BRANCH
 
@@ -785,6 +792,11 @@ def main() -> int:
             ly_csv = Path(args.ly_csv)
         force_automated = True
 
+    use_auto_app = (not args.no_random_app) and auto_random_env and ((not args.from_dir) or args.auto_pmg_app)
+    auto_pmg_count: int | None = random.randint(0, 3) if use_auto_app else None
+    if auto_pmg_count is not None:
+        print(f"Auto PMG App estimate (if missing): {auto_pmg_count}")
+
     payload = build_upload_payload(
         daily_csv=daily_csv,
         cust_csv=cust_csv,
@@ -793,6 +805,7 @@ def main() -> int:
         target_date_override=explicit_date,
         sync_token=sync_token,
         force_automated=force_automated,
+        auto_pmg_count=auto_pmg_count,
     )
 
     st = payload["storeTotals"]
@@ -821,13 +834,17 @@ def main() -> int:
     if not result.get("success"):
         raise RuntimeError(f"uploadDailySales failed: {result.get('message') or result}")
 
+    effective_pmg = result.get("pmgCount")
+    if effective_pmg is None:
+        effective_pmg = auto_pmg_count if auto_pmg_count is not None else 0
+
     mtd = result.get("mtd") or {}
     print(f"Uploaded successfully: {result.get('message')}")
     print(
         f"Sheet MTD -> TS: RM {float(mtd.get('ts', 0)):,.2f} "
         f"| HB: RM {float(mtd.get('hb', 0)):,.2f} "
         f"| HM: RM {float(mtd.get('hm', 0)):,.2f} "
-        f"| Cust: {mtd.get('cust', 0)}"
+        f"| Cust: {mtd.get('cust', 0)} | PMG App (day): {effective_pmg}"
     )
 
     write_github_outputs(
@@ -840,6 +857,7 @@ def main() -> int:
             "total_hb": f"{st['hb']:,.2f}",
             "hb_pct": hb_pct,
             "total_cust": st["cust"],
+            "pmg_app": effective_pmg,
             "mtd_ts": f"{float(mtd.get('ts', 0)):,.2f}",
             "mtd_hb": f"{float(mtd.get('hb', 0)):,.2f}",
         }
