@@ -1520,8 +1520,10 @@ function uploadDailySales(req) {
       summarySheet.appendRow(newSummaryRow);
     }
 
-    // 4. UPDATE PMG_Apps IF PROVIDED
+    // 4. UPDATE PMG_Apps IF PROVIDED (Non-destructive when pmgCountIfMissing === true)
+    let effectivePmgCount = null;
     if (pmgCount !== undefined && pmgCount !== null && pmgCount !== "") {
+      const pmgCountIfMissing = req.pmgCountIfMissing === true;
       let pmgSheet = ss.getSheetByName("PMG_Apps");
       if (!pmgSheet) {
         pmgSheet = ss.insertSheet("PMG_Apps");
@@ -1534,14 +1536,20 @@ function uploadDailySales(req) {
         const pDateKey = normalizeDateKey(pmgData[p][0]);
         const pBranchUpper = String(pmgData[p][1]).trim().toUpperCase();
         if (pDateKey === targetDateKey && pBranchUpper === branchUpper) {
-          pmgSheet.getRange(p + 1, 1).setValue(targetDateKey);
-          pmgSheet.getRange(p + 1, 3).setValue(countVal);
+          if (pmgCountIfMissing) {
+            effectivePmgCount = parseInt(pmgData[p][2], 10) || 0;
+          } else {
+            pmgSheet.getRange(p + 1, 1).setValue(targetDateKey);
+            pmgSheet.getRange(p + 1, 3).setValue(countVal);
+            effectivePmgCount = countVal;
+          }
           pmgFound = true;
           break;
         }
       }
       if (!pmgFound) {
         pmgSheet.appendRow([targetDateKey, branch, countVal]);
+        effectivePmgCount = countVal;
       }
     }
 
@@ -1551,6 +1559,7 @@ function uploadDailySales(req) {
       date: displayDate,
       branch: branch,
       staffCount: staffSales.length,
+      pmgCount: effectivePmgCount,
       mtd: {
         ts: mtdTs,
         hb: mtdHb,
@@ -2246,14 +2255,14 @@ function installExactDailyTriggers() {
   ScriptApp.newTrigger("scheduleExact945PmRun")
     .timeBased()
     .everyDays(1)
-    .atHour(21)
+    .atHour(20)
     .inTimezone("Asia/Kuala_Lumpur")
     .create();
 
   ScriptApp.newTrigger("scheduleExact11PmBriefingRun")
     .timeBased()
     .everyDays(1)
-    .atHour(22)
+    .atHour(21)
     .inTimezone("Asia/Kuala_Lumpur")
     .create();
 
