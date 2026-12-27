@@ -2249,52 +2249,73 @@ function installExactDailyTriggers() {
     "scheduleExact945PmRun",
     "triggerXilnexSyncWorkflow",
     "scheduleExact11PmBriefingRun",
-    "triggerBriefingPushWorkflow"
+    "triggerBriefingPushWorkflow",
+    "runScheduledHeartbeat"
   ]);
 
-  ScriptApp.newTrigger("scheduleExact945PmRun")
+  ScriptApp.newTrigger("runScheduledHeartbeat")
     .timeBased()
-    .everyDays(1)
-    .atHour(20)
-    .inTimezone("Asia/Kuala_Lumpur")
+    .everyMinutes(10)
     .create();
-
-  ScriptApp.newTrigger("scheduleExact11PmBriefingRun")
-    .timeBased()
-    .everyDays(1)
-    .atHour(21)
-    .inTimezone("Asia/Kuala_Lumpur")
-    .create();
-
-  // Also schedule today's runs immediately if before 21:45 / 23:00 MYT
-  const r945 = scheduleExact945PmRun();
-  const r1100 = scheduleExact11PmBriefingRun();
 
   return {
     success: true,
-    message: "Installed daily MYT scheduler triggers (21:45 Xilnex Sync & 23:00 Briefing Push).",
-    today945: r945,
-    today1100: r1100
+    message: "Installed 10-minute MYT heartbeat scheduler (Xilnex Sync 21:40-21:50 MYT & Briefing Push 23:00-23:10 MYT)."
   };
 }
 
-function scheduleExact945PmRun() {
-  deleteTriggersByHandlers_(["triggerXilnexSyncWorkflow"]);
+function runScheduledHeartbeat() {
   const now = new Date();
-  const dateStr = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "yyyy-MM-dd");
-  const targetDate = new Date(dateStr + "T21:45:00+08:00");
-  if (targetDate.getTime() - now.getTime() > 60000) {
-    ScriptApp.newTrigger("triggerXilnexSyncWorkflow")
-      .timeBased()
-      .at(targetDate)
-      .create();
-    return { scheduled: true, targetIso: targetDate.toISOString() };
+  const todayIsoKey = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "yyyy-MM-dd");
+  const hh = parseInt(Utilities.formatDate(now, "Asia/Kuala_Lumpur", "HH"), 10);
+  const mm = parseInt(Utilities.formatDate(now, "Asia/Kuala_Lumpur", "mm"), 10);
+  const minsOfDay = hh * 60 + mm;
+  const timeMyt = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "HH:mm");
+
+  // Fast exit outside 21:40 (1300) - 23:30 (1410) MYT window
+  if (minsOfDay < 1300 || minsOfDay > 1410) {
+    return { skipped: true, todayIsoKey: todayIsoKey, timeMyt: timeMyt, reason: "Outside dispatch window" };
   }
-  return { scheduled: false, reason: "Past 21:45 MYT today; will schedule tomorrow." };
+
+  const props = PropertiesService.getScriptProperties();
+  let xilnexResult = null;
+  let briefingResult = null;
+
+  // 1. Xilnex Auto-Sync: trigger once between 21:40 and 23:30 MYT (retries every 10m if transient error)
+  if (minsOfDay >= 1300 && minsOfDay <= 1410) {
+    if (props.getProperty("LAST_XILNEX_DISPATCH_DATE") !== todayIsoKey) {
+      const status = getSyncStatus({ branch: "Kota Sentosa", dateKey: todayIsoKey });
+      if (status && status.success && status.alreadySynced) {
+        props.setProperty("LAST_XILNEX_DISPATCH_DATE", todayIsoKey);
+        xilnexResult = { skipped: true, reason: "Already synced in BranchSummary" };
+      } else {
+        xilnexResult = triggerXilnexSyncWorkflow();
+        if (xilnexResult && xilnexResult.success) {
+          props.setProperty("LAST_XILNEX_DISPATCH_DATE", todayIsoKey);
+        }
+      }
+    }
+  }
+
+  // 2. 11:00 PM Daily Briefing Push: trigger once between 23:00 and 23:30 MYT
+  if (minsOfDay >= 1380 && minsOfDay <= 1410) {
+    if (props.getProperty("LAST_BRIEFING_DISPATCH_DATE") !== todayIsoKey) {
+      briefingResult = triggerBriefingPushWorkflow();
+      if (briefingResult && briefingResult.success) {
+        props.setProperty("LAST_BRIEFING_DISPATCH_DATE", todayIsoKey);
+      }
+    }
+  }
+
+  return {
+    todayIsoKey: todayIsoKey,
+    timeMyt: timeMyt,
+    xilnexResult: xilnexResult,
+    briefingResult: briefingResult
+  };
 }
 
 function triggerXilnexSyncWorkflow() {
-  deleteTriggersByHandlers_(["triggerXilnexSyncWorkflow"]);
   const todayDdMmYyyy = Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "dd/MM/yyyy");
   return dispatchGitHubWorkflow("xilnex_daily_sync.yml", {
     branch: "Kota Sentosa",
@@ -2303,23 +2324,7 @@ function triggerXilnexSyncWorkflow() {
   });
 }
 
-function scheduleExact11PmBriefingRun() {
-  deleteTriggersByHandlers_(["triggerBriefingPushWorkflow"]);
-  const now = new Date();
-  const dateStr = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "yyyy-MM-dd");
-  const targetDate = new Date(dateStr + "T23:00:00+08:00");
-  if (targetDate.getTime() - now.getTime() > 60000) {
-    ScriptApp.newTrigger("triggerBriefingPushWorkflow")
-      .timeBased()
-      .at(targetDate)
-      .create();
-    return { scheduled: true, targetIso: targetDate.toISOString() };
-  }
-  return { scheduled: false, reason: "Past 23:00 MYT today; will schedule tomorrow." };
-}
-
 function triggerBriefingPushWorkflow() {
-  deleteTriggersByHandlers_(["triggerBriefingPushWorkflow"]);
   return dispatchGitHubWorkflow("daily_briefing_cron.yml", {
     branch: "Kota Sentosa"
   });
