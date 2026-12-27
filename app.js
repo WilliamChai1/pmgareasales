@@ -498,6 +498,45 @@ function getActivePmgApp(branchName) {
   return 0;
 }
 
+function getMtdPmgApp(branchName, year, month, upToDay) {
+  const bKey = findBranchKey(currentData && currentData.summary, branchName || selectedBranch) || "KOTA SENTOSA";
+  const sumObj = (currentData && currentData.summary && currentData.summary[bKey]) || {};
+  const historyData = (currentData && Array.isArray(currentData.history)) ? currentData.history : [];
+  const targetYear = year !== undefined ? year : parseMytDate(new Date()).year;
+  const targetMonth = month !== undefined ? month : parseMytDate(new Date()).month;
+  const maxDay = upToDay !== undefined ? upToDay : parseMytDate(new Date()).day;
+
+  const monthHistory = historyData.filter(h => {
+    const md = parseMytDate(h.date);
+    return md && md.year === targetYear && md.month === targetMonth;
+  });
+
+  let mtdSum = 0;
+  for (let d = 1; d <= maxDay; d++) {
+    const dayIsoKey = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const matched = monthHistory.find(h => {
+      const md = parseMytDate(h.date);
+      return md && md.day === d;
+    });
+    const storedDayVal = localStorage.getItem("pmg_app_installs_" + bKey + "_" + dayIsoKey);
+
+    let dayVal = 0;
+    if (currentData && currentData.pmgApps && currentData.pmgApps[dayIsoKey] !== undefined) {
+      dayVal = Number(currentData.pmgApps[dayIsoKey]) || 0;
+    } else if (matched && matched.pmgApp !== undefined && matched.pmgApp !== null) {
+      dayVal = Number(matched.pmgApp) || 0;
+    } else if (storedDayVal !== null && storedDayVal !== undefined && !isNaN(Number(storedDayVal))) {
+      dayVal = Number(storedDayVal) || 0;
+    }
+    mtdSum += dayVal;
+  }
+
+  if (mtdSum === 0 && sumObj.mtdPmgApp !== undefined && sumObj.mtdPmgApp !== null && Number(sumObj.mtdPmgApp) > 0) {
+    return Number(sumObj.mtdPmgApp);
+  }
+  return mtdSum;
+}
+
 // ─── STAFF DAILY RECONCILIATION & OFF-DUTY DEFENSE ENGINE ───────────
 function reconcileStaffDailySalesByLatestDate(staffList, historyData) {
   if (!Array.isArray(staffList) || staffList.length === 0) return staffList;
@@ -1494,9 +1533,13 @@ function normalizePosStaffName(posName) {
 
 function cleanMoneyString(val) {
   if (!val) return 0;
-  const cleaned = String(val).replace(/RM|\$|,|\s/g, '').trim();
+  const raw = String(val).trim();
+  const isNeg = /^\(.*\)$/.test(raw) || raw.startsWith('-');
+  const cleaned = raw.replace(/[()RM$,\s-]/g, '').trim();
   const num = parseFloat(cleaned);
-  return isNaN(num) ? 0 : Math.round(num * 100) / 100;
+  if (isNaN(num)) return 0;
+  const rounded = Math.round(num * 100) / 100;
+  return isNeg ? -rounded : rounded;
 }
 
 function parseRawCsv(text) {
@@ -1826,6 +1869,7 @@ function parseAndPreviewAccumulatedFiles() {
       const countCol = header.findIndex(h => h.includes('sales no') || h.includes('count'));
       const priceCol = header.findIndex(h => h.includes('net sold') || h.includes('price'));
 
+      let lastCanonical = "";
       for (let i = hIdx + 1; i < rows.length; i++) {
         const row = rows[i];
         const pName = row[pCol] || '';
@@ -1833,19 +1877,33 @@ function parseAndPreviewAccumulatedFiles() {
         if (pName.toLowerCase().includes('grand total') || pName.toLowerCase().includes('total')) {
           f2GrandTotal.cust = parseInt(row[countCol], 10) || 0;
           f2GrandTotal.netSold = cleanMoneyString(row[priceCol]);
+          lastCanonical = "";
           continue;
         }
 
-        if (!pName) continue;
-        const canonical = normalizePosStaffName(pName);
         const cust = parseInt(row[countCol], 10) || 0;
         const netSold = cleanMoneyString(row[priceCol]);
 
-        f2Staff[canonical] = {
-          name: canonical,
-          cust,
-          netSold
-        };
+        if (!pName) {
+          if (lastCanonical && f2Staff[lastCanonical] && (cust !== 0 || netSold !== 0)) {
+            f2Staff[lastCanonical].cust += cust;
+            f2Staff[lastCanonical].netSold = Math.round((f2Staff[lastCanonical].netSold + netSold) * 100) / 100;
+          }
+          continue;
+        }
+        const canonical = normalizePosStaffName(pName);
+        lastCanonical = canonical;
+
+        if (f2Staff[canonical]) {
+          f2Staff[canonical].cust += cust;
+          f2Staff[canonical].netSold = Math.round((f2Staff[canonical].netSold + netSold) * 100) / 100;
+        } else {
+          f2Staff[canonical] = {
+            name: canonical,
+            cust,
+            netSold
+          };
+        }
       }
     }
   }
@@ -1890,11 +1948,14 @@ function parseAndPreviewAccumulatedFiles() {
   let totalHb = 0;
   let totalHm = 0;
   let totalCust = 0;
+  const totalsMatch = !!(file1 && file2 && f1StoreTotal.ts > 0 && f2GrandTotal.netSold > 0 && Math.abs(f1StoreTotal.ts - f2GrandTotal.netSold) < 0.05);
 
   for (const name of staffNames) {
     const s1 = f1Staff[name] || {};
     const s2 = f2Staff[name] || {};
-    const ts = s2.netSold !== undefined ? s2.netSold : (s1.ts || 0);
+    const ts = totalsMatch
+      ? (s1.ts !== undefined ? s1.ts : (s2.netSold || 0))
+      : (s2.netSold !== undefined ? s2.netSold : (s1.ts || 0));
     const hb = s1.hb || 0;
     const hm = s1.hm || 0;
     const cust = s2.cust || 0;
@@ -2721,6 +2782,7 @@ function openReportModal(type) {
     let hmLyGrowth = summary.lyMtdHm > 0 ? ((((summary.mtdHm || 0) - summary.lyMtdHm) / summary.lyMtdHm) * 100).toFixed(1) : 0;
 
     const activePmgApp = getActivePmgApp(selectedBranch);
+    const mtdPmgApp = getMtdPmgApp(selectedBranch, currentYear, currentMonth, todayDay);
 
     const buildDirectorCols = () => {
       const cols = [];
@@ -2785,7 +2847,7 @@ function openReportModal(type) {
         [{ text: "Total", bold: true }, formatRM(summary.mtdTs), formatRM(summary.lyMtd), formatRM(targets.ts)],
         ["HB", formatRM(summary.mtdHb), formatRM(summary.lyMtdHb || 0), formatRM(targets.hb)],
         ["HM", formatRM(summary.mtdHm), formatRM(summary.lyMtdHm || 0), formatRM(targets.hm)],
-        ["Public Medicare App", String(activePmgApp), "-", "-"]
+        ["Public Medicare App", String(mtdPmgApp), "-", "-"]
       ],
       actionPlan: [
         { prefix: "Week 1: ", body: ap.w1 || "-" },
@@ -2831,7 +2893,7 @@ function openReportModal(type) {
             <tr><td><b>Total</b></td><td>${formatRM(summary.mtdTs)}</td><td>${formatRM(summary.lyMtd)}</td><td>${formatRM(targets.ts)}</td></tr>
             <tr><td>HB</td><td>${formatRM(summary.mtdHb)}</td><td>${formatRM(summary.lyMtdHb || 0)}</td><td>${formatRM(targets.hb)}</td></tr>
             <tr><td>HM</td><td>${formatRM(summary.mtdHm)}</td><td>${formatRM(summary.lyMtdHm || 0)}</td><td>${formatRM(targets.hm)}</td></tr>
-            <tr><td>Public Medicare App</td><td>${activePmgApp}</td><td>-</td><td>-</td></tr>
+            <tr><td>Public Medicare App</td><td>${mtdPmgApp}</td><td>-</td><td>-</td></tr>
           </table>
 
           <div class="action-plan-box">
@@ -5269,7 +5331,7 @@ async function triggerTest11PmBriefingPush() {
   const btn = (typeof event !== 'undefined' && event && event.target) ? event.target : null;
   if (btn) btn.innerText = "⏳ Testing Push...";
   try {
-    const branch = selectedBranch || "Kota Sentosa";
+    const branch = selectedBranch || DEFAULT_BRANCH;
     const res = await fetch(API_URL, {
       method: 'POST',
       redirect: 'follow',
@@ -5282,17 +5344,31 @@ async function triggerTest11PmBriefingPush() {
         url: "https://williamchai1.github.io/pmgareasales/?tab=briefing"
       })
     });
-    alert(`✅ Push Alert test dispatched successfully to pmg-alert-${branch.toLowerCase().replace(/[^a-z0-9]/g, '')}!\nMessage: "Read daily sales report. Complete DPOS ASAP."\nCheck your phone.`);
+    const data = await res.json();
+    if (data && data.success) {
+      alert(`✅ Native W3C Web Push dispatched for ${branch}!\n${data.message || "Subscribed devices will receive it within ~15–30 seconds."}`);
+    } else {
+      alert(`⚠️ Push dispatch not completed: ${(data && data.message) || "Check Apps Script GITHUB_PAT & deployment."}`);
+    }
   } catch (e) {
-    alert("Test push notice: " + e.message);
+    alert("Test push error: " + e.message);
   } finally {
     if (btn) btn.innerText = "🔔 Test Push Alert Now";
   }
 }
 
-// ─── PURE NATIVE BROWSER PUSH ENGINE (W3C LOCKSCREEN & VAPID GATEWAY) ──
-const NTFY_VAPID_PUBLIC_KEY = "BEMjM0sNxh41x0a6Lz3YaqkJ7AUhZefxsOQgw-at69i0fM1CybVBcj7-QQXf4N_tPCgFnOXdRbQ5jrSrr9Yg9Lc";
-let nativeAlertEventSource = null;
+// ─── PURE NATIVE W3C WEB PUSH ENGINE (OWN VAPID KEY + GAS SUBSCRIPTION STORE) ─
+const PMG_VAPID_PUBLIC_KEY = "BHiabEwpOLUr8cWPsY7oaFFyMNyKtY5lZJZIqy321dKkU_tgIvOzlapZB-o07JCl9fQQiUQ2fHBOnR7vn2U_odM";
+const PMG_WEBPUSH_SYNC_KEY = "pmg_webpush_vapid_synced";
+
+function isIosNotStandalone() {
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isIos) return false;
+  const standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  return !standalone;
+}
 
 function urlB64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -5305,20 +5381,26 @@ function urlB64ToUint8Array(base64String) {
   return outputArray;
 }
 
-async function registerLockscreenWebPush(channelOverride) {
+async function registerLockscreenWebPush(branchOverride) {
+  if (isIosNotStandalone() && !('PushManager' in window)) {
+    return { ok: false, reason: "ios_install_required" };
+  }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    console.log("PushManager not supported on this browser.");
-    return false;
+    return { ok: false, reason: "unsupported" };
   }
   try {
     const reg = await navigator.serviceWorker.ready;
-    if (!reg || !reg.pushManager) return false;
+    if (!reg || !reg.pushManager) {
+      return { ok: false, reason: "no_push_manager" };
+    }
 
     let sub = await reg.pushManager.getSubscription();
     if (sub) {
       try {
-        const expectedKey = urlB64ToUint8Array(NTFY_VAPID_PUBLIC_KEY);
-        const existingKey = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+        const expectedKey = urlB64ToUint8Array(PMG_VAPID_PUBLIC_KEY);
+        const existingKey = sub.options && sub.options.applicationServerKey
+          ? new Uint8Array(sub.options.applicationServerKey)
+          : null;
         let keysMatch = false;
         if (existingKey && existingKey.length === expectedKey.length) {
           keysMatch = true;
@@ -5327,45 +5409,58 @@ async function registerLockscreenWebPush(channelOverride) {
           }
         }
         if (!keysMatch) {
-          console.log("Unsubscribing outdated push subscription...");
+          console.log("Migrating legacy push subscription to PMG VAPID key...");
           await sub.unsubscribe();
+          localStorage.removeItem(PMG_WEBPUSH_SYNC_KEY);
           sub = null;
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn("Push key check notice:", e);
+      }
     }
 
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlB64ToUint8Array(NTFY_VAPID_PUBLIC_KEY)
+        applicationServerKey: urlB64ToUint8Array(PMG_VAPID_PUBLIC_KEY)
       });
     }
 
     if (sub) {
       const raw = sub.toJSON();
-      const channel = channelOverride || getBranchChannelSlug();
-      const regPayload = {
-        endpoint: raw.endpoint,
-        auth: (raw.keys && raw.keys.auth) || "",
+      const targetBranch = branchOverride || (currentUser && currentUser.branch) || (typeof selectedBranch !== "undefined" ? selectedBranch : "") || DEFAULT_BRANCH;
+      const payload = {
+        action: "savePushSubscription",
+        endpoint: raw.endpoint || "",
         p256dh: (raw.keys && raw.keys.p256dh) || "",
-        topics: [channel, "pmg-alert-all"]
+        auth: (raw.keys && raw.keys.auth) || "",
+        username: (currentUser && currentUser.username) || "",
+        name: (currentUser && currentUser.name) || "",
+        branch: targetBranch,
+        userAgent: (navigator.userAgent || "").slice(0, 180)
       };
 
-      const res = await fetch("https://ntfy.sh/v1/webpush", {
+      const res = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(regPayload)
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
       });
 
-      if (res.ok) {
-        console.log("✅ W3C Lockscreen Web Push registered with ntfy for topics:", regPayload.topics);
-        return true;
+      const result = await res.json();
+      if (result && result.success === true) {
+        localStorage.setItem(PMG_WEBPUSH_SYNC_KEY, PMG_VAPID_PUBLIC_KEY);
+        console.log("✅ Native W3C Web Push registered with PMG backend:", result.totalSubscribers);
+        return { ok: true, totalSubscribers: result.totalSubscribers || 0 };
       }
+      localStorage.removeItem(PMG_WEBPUSH_SYNC_KEY);
+      return { ok: false, reason: (result && result.message) || "server_error" };
     }
   } catch (err) {
     console.warn("Lockscreen Web Push subscription error:", err);
+    return { ok: false, reason: err.message || "subscription_error" };
   }
-  return false;
+  return { ok: false, reason: "no_subscription" };
 }
 
 function getBranchChannelSlug(branchName) {
@@ -5376,55 +5471,26 @@ function getBranchChannelSlug(branchName) {
 function initNativePushAlerts() {
   updateNativePushUiStatus();
   checkTeammatePushBanner();
-  connectNativePushStream();
   if ("Notification" in window && Notification.permission === "granted") {
-    registerLockscreenWebPush().catch(function(e) {
-      console.warn("Lockscreen auto-sync notice:", e);
-    });
-  }
-}
-
-function connectNativePushStream() {
-  if (typeof EventSource === "undefined") return;
-
-  const channel = getBranchChannelSlug();
-  const url = "https://ntfy.sh/" + channel + "/json";
-
-  if (nativeAlertEventSource) {
-    try { nativeAlertEventSource.close(); } catch(e) {}
-  }
-
-  try {
-    nativeAlertEventSource = new EventSource(url);
-    nativeAlertEventSource.onmessage = function(event) {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.event === "message" && data.message) {
-          triggerNativeAlertNotification(
-            data.title || "⚡ PMG Performance Hub",
-            data.message,
-            data.click || "https://williamchai1.github.io/pmgareasales/"
-          );
-        }
-      } catch (err) {}
-    };
-    nativeAlertEventSource.onerror = function() {
-      // Auto-reconnect managed by browser EventSource
-    };
-    console.log("Native Push Stream connected to channel:", channel);
-  } catch (err) {
-    console.warn("Native push stream connection notice:", err);
+    registerLockscreenWebPush()
+      .then(function() {
+        updateNativePushUiStatus();
+      })
+      .catch(function(e) {
+        console.warn("Lockscreen auto-sync notice:", e);
+        updateNativePushUiStatus();
+      });
   }
 }
 
 function triggerNativeAlertNotification(title, message, url) {
-  if (Notification.permission === "granted") {
+  if ("Notification" in window && Notification.permission === "granted") {
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({
         action: "showNotification",
         title: title,
         body: message,
-        url: url || "https://williamchai1.github.io/pmgareasales/"
+        url: url || WEBAPP_LINK
       });
     } else {
       try {
@@ -5433,7 +5499,7 @@ function triggerNativeAlertNotification(title, message, url) {
           icon: "https://cdn-icons-png.flaticon.com/512/2966/2966327.png",
           badge: "https://cdn-icons-png.flaticon.com/512/2966/2966327.png"
         });
-      } catch(e) {}
+      } catch (e) {}
     }
   }
 }
@@ -5444,24 +5510,38 @@ function updateNativePushUiStatus() {
   const chanSpan = document.getElementById("valBranchPushChannel");
   if (!badge) return;
 
-  const channel = getBranchChannelSlug();
-  if (chanSpan) chanSpan.innerText = channel;
+  const branchLabel = (currentUser && currentUser.branch) || (typeof selectedBranch !== "undefined" ? selectedBranch : "") || DEFAULT_BRANCH;
+  if (chanSpan) chanSpan.innerText = branchLabel + " (W3C VAPID)";
 
-  if (!("Notification" in window)) {
+  if (isIosNotStandalone() && !("PushManager" in window)) {
+    badge.innerText = "iOS: Add to Home Screen First";
+    badge.style.background = "#fef3c7";
+    badge.style.color = "#92400e";
+    if (btn) btn.innerText = "📲 Add to Home Screen (iOS)";
+    return;
+  }
+
+  if (!("Notification" in window) || !("PushManager" in window)) {
     badge.innerText = "Unsupported";
     badge.style.background = "#fee2e2";
     badge.style.color = "#991b1b";
-    if (btn) btn.innerText = "⚠️ Notifications Unsupported";
+    if (btn) btn.innerText = "⚠️ Push Unsupported";
     return;
   }
 
   const perm = Notification.permission;
-  if (perm === "granted") {
-    badge.innerText = "Subscribed 🟢 (Lockscreen Ready)";
+  const isSynced = localStorage.getItem(PMG_WEBPUSH_SYNC_KEY) === PMG_VAPID_PUBLIC_KEY;
+  if (perm === "granted" && isSynced) {
+    badge.innerText = "Subscribed 🟢 (Lockscreen Active)";
     badge.style.background = "#dcfce7";
     badge.style.color = "#15803d";
     if (btn) btn.innerText = "✅ Lockscreen Push Active";
     dismissPushBanner();
+  } else if (perm === "granted") {
+    badge.innerText = "Needs Sync 🟡 (Tap Enable)";
+    badge.style.background = "#fef9c3";
+    badge.style.color = "#854d0e";
+    if (btn) btn.innerText = "🔄 Sync Lockscreen Push";
   } else if (perm === "denied") {
     badge.innerText = "Blocked 🔴";
     badge.style.background = "#fee2e2";
@@ -5480,7 +5560,8 @@ function checkTeammatePushBanner() {
   if (!banner) return;
 
   const dismissed = sessionStorage.getItem("pmg_dismissed_push_banner");
-  if (dismissed || !("Notification" in window) || Notification.permission === "granted") {
+  const isSynced = localStorage.getItem(PMG_WEBPUSH_SYNC_KEY) === PMG_VAPID_PUBLIC_KEY;
+  if (dismissed || !("Notification" in window) || (Notification.permission === "granted" && isSynced)) {
     banner.style.display = "none";
     return;
   }
@@ -5512,7 +5593,13 @@ function closePushModal(shouldPop = true) {
 async function subscribeToNativePush() {
   const btn = document.getElementById("btnSubscribePush");
 
-  if (!("Notification" in window)) {
+  if (isIosNotStandalone() && !("PushManager" in window)) {
+    updateNativePushUiStatus();
+    alert("📲 On iPhone/iPad, Web Push only works after installing the app:\n\n1. Tap the Share icon (↑) in Safari\n2. Tap 'Add to Home Screen'\n3. Open 'PMG Hub' from your Home Screen\n4. Tap 'Enable Push Notifications' inside the installed app.");
+    return;
+  }
+
+  if (!("Notification" in window) || !("PushManager" in window)) {
     if (btn) btn.innerText = "⚠️ Push Not Supported";
     alert("Push notifications are not supported on this browser.");
     return;
@@ -5534,24 +5621,20 @@ async function subscribeToNativePush() {
     }
 
     if (perm === "granted") {
-      updateNativePushUiStatus();
-      connectNativePushStream();
-
-      // Register true W3C lockscreen push with FCM / APNs gateway via ntfy
-      const lockscreenOk = await registerLockscreenWebPush();
-
-      triggerNativeAlertNotification(
-        "🎉 PMG Performance Hub",
-        "Lockscreen push notifications enabled! You will receive daily briefing updates and training reminders.",
-        "https://williamchai1.github.io/pmgareasales/"
-      );
-
+      const regRes = await registerLockscreenWebPush();
       updateNativePushUiStatus();
 
-      if (lockscreenOk) {
-        alert("🎉 Awesome! Lockscreen push notifications are now ACTIVE on your device!\n\nYou will receive real-time alerts even when your phone is locked or browser is closed.\n\nTap '🚀 Send Test Alert' to test receiving an alert.");
+      if (regRes && regRes.ok) {
+        triggerNativeAlertNotification(
+          "🎉 PMG Performance Hub",
+          "Lockscreen Web Push is active! You will receive daily sales updates and training reminders.",
+          WEBAPP_LINK
+        );
+        alert("🎉 Awesome! Native Lockscreen Push is now ACTIVE and synced!\n\nRegistered devices: " + (regRes.totalSubscribers || 1) + "\n\nTap '🚀 Send Test Alert' to verify delivery.");
+      } else if (regRes && regRes.reason === "ios_install_required") {
+        alert("📲 On iPhone/iPad, please tap Share → 'Add to Home Screen', then open PMG Hub from your Home Screen to activate lockscreen push.");
       } else {
-        alert("🎉 Awesome! Push notifications are now ENABLED on your phone!\n\nTap '🚀 Send Test Alert' to test receiving an alert.");
+        alert("⚠️ Browser permission granted, but cloud subscription sync failed:\n" + ((regRes && regRes.reason) || "Unknown error") + "\n\nPlease make sure the updated backend/Code.gs is deployed, then tap '🔄 Re-Sync Lockscreen Push'.");
       }
     } else {
       updateNativePushUiStatus();
@@ -5560,6 +5643,7 @@ async function subscribeToNativePush() {
   } catch (err) {
     console.warn("Permission request error:", err);
     updateNativePushUiStatus();
+    alert("⚠️ Could not activate push notifications: " + err.message);
   }
 }
 window.subscribeToOneSignalPush = subscribeToNativePush; // Alias
@@ -5569,73 +5653,61 @@ async function sendTestNativePush() {
   const btn = (typeof event !== "undefined" && event && event.target) ? event.target : null;
   if (btn) btn.innerText = "⏳ Dispatching test alert...";
 
-  const channel = getBranchChannelSlug();
   const res = await dispatchPushNotification(
     "⚡ PMG Performance Hub Test Alert",
-    "Great news! Pure native push alerts are working perfectly on your device.",
-    "https://williamchai1.github.io/pmgareasales/"
+    "Great news! Native W3C lockscreen push alerts are active.",
+    WEBAPP_LINK
   );
 
   if (btn) btn.innerText = "🚀 Send Test Alert";
-  alert("🚀 Test alert broadcasted to channel: " + channel + "!\n\nCheck your phone notification banner / lockscreen.");
+  if (res && res.success) {
+    alert("🚀 Test alert dispatched via Native W3C Web Push!\n\nSubscribed devices for " + res.branch + " will receive it within ~15–30 seconds.");
+  } else {
+    alert("⚠️ Server push dispatch notice:\n" + ((res && res.message) || "Check Apps Script GITHUB_PAT & send_web_push.yml setup.") + "\n\n(Local browser notification preview was still attempted.)");
+  }
 }
 window.sendTestPushAlert = sendTestNativePush;
 window.sendTestNativePush = sendTestNativePush;
 
 async function dispatchPushNotification(title, message, url) {
-  const branch = (currentUser && currentUser.branch) || (typeof selectedBranch !== "undefined" ? selectedBranch : "") || "all";
-  const channel = getBranchChannelSlug(branch);
+  const branch = (currentUser && currentUser.branch) || (typeof selectedBranch !== "undefined" ? selectedBranch : "") || DEFAULT_BRANCH;
+  const targetUrl = url || WEBAPP_LINK;
 
-  let broadcastSuccess = false;
+  // Immediate local sender feedback
+  triggerNativeAlertNotification(title, message, targetUrl);
 
-  // 1. PRIMARY: Direct client broadcast to ntfy.sh (Local Telco IP - zero 429 rate limit)
   try {
-    const res = await fetch("https://ntfy.sh/" + channel, {
+    const res = await fetch(API_URL, {
       method: "POST",
-      headers: {
-        "Title": title,
-        "Click": url || "https://williamchai1.github.io/pmgareasales/",
-        "Tags": "loudspeaker,pill"
-      },
-      body: message
-    });
-    if (res.ok) {
-      broadcastSuccess = true;
-      console.log("Direct client push broadcast sent to channel:", channel);
-    }
-  } catch (err) {
-    console.warn("Direct push fetch error:", err);
-  }
-
-  // 2. IMMEDIATE SENDER FEEDBACK: Trigger native alert locally so sender sees it immediately
-  triggerNativeAlertNotification(title, message, url);
-
-  // 3. BACKGROUND: Notify GAS backend (fire-and-forget)
-  try {
-    fetch(API_URL, {
-      method: "POST",
+      redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         action: "sendBackendNativePush",
         title: title,
         message: message,
-        url: url,
-        branch: branch,
-        channel: channel
+        url: targetUrl,
+        branch: branch
       })
-    }).catch(e => console.warn("Background GAS push notice:", e));
-  } catch (e) {}
-
-  return {
-    success: true,
-    channel: channel,
-    message: broadcastSuccess ? ("Alert broadcasted to channel " + channel) : "Alert shown locally"
-  };
+    });
+    const data = await res.json();
+    return {
+      success: Boolean(data && data.success),
+      branch: branch,
+      message: (data && data.message) || (data && data.success ? "Web Push dispatched." : "Server push dispatch failed.")
+    };
+  } catch (err) {
+    console.warn("Backend push dispatch error:", err);
+    return {
+      success: false,
+      branch: branch,
+      message: err.message || "Network error contacting push backend."
+    };
+  }
 }
 window.dispatchPushNotification = dispatchPushNotification;
 
 async function sendDposPendingReminderPush() {
-  const branch = (currentUser && currentUser.branch) || (typeof selectedBranch !== "undefined" ? selectedBranch : "") || "all";
+  const branch = (currentUser && currentUser.branch) || (typeof selectedBranch !== "undefined" ? selectedBranch : "") || DEFAULT_BRANCH;
 
   let activeTopic = "Clinical Roleplay Consultation";
   let pendingNames = [];
@@ -5656,6 +5728,12 @@ async function sendDposPendingReminderPush() {
       if (result.pendingNames && Array.isArray(result.pendingNames)) {
         pendingNames = result.pendingNames;
       }
+      const pendingListStr = pendingNames.length > 0 ? pendingNames.join(", ") : "All teammates";
+      const ok = result.pushResult && result.pushResult.success;
+      if (ok) {
+        alert("🎉 DPOS Reminder Dispatched!\n\nTopic: " + activeTopic + "\nPending Staff (" + pendingNames.length + "): " + pendingListStr + "\n\n" + (result.pushResult.message || "Native Web Push queued."));
+        return;
+      }
     }
   } catch (err) {
     console.warn("GAS dposSendReminderPush error:", err);
@@ -5667,24 +5745,25 @@ async function sendDposPendingReminderPush() {
     : ("Reminder: Please complete this week's clinical roleplay consultation (" + activeTopic + ") in DPOS Academy today!");
   const pushUrl = "https://williamchai1.github.io/pmgareasales/?tab=academy";
 
-  // Directly broadcast to all teammates via client push
   const pushRes = await dispatchPushNotification(pushTitle, pushMessage, pushUrl);
-
   const pendingListStr = pendingNames.length > 0 ? pendingNames.join(", ") : "All teammates";
-  alert("🎉 DPOS Reminder Dispatched!\n\nTopic: " + activeTopic + "\nPending Staff (" + pendingNames.length + "): " + pendingListStr + "\n\nBroadcast Channel: " + (pushRes.channel || "pmg-alert-all"));
+  alert((pushRes.success ? "🎉 DPOS Reminder Dispatched!" : "⚠️ DPOS Reminder Notice:") + "\n\nTopic: " + activeTopic + "\nPending Staff (" + pendingNames.length + "): " + pendingListStr + "\n\n" + pushRes.message);
 }
 window.sendDposPendingReminderPush = sendDposPendingReminderPush;
 
 async function openLockscreenAlertSubscribe() {
   const btn = document.getElementById("btnNtfyLockscreen");
-  if (btn) btn.innerText = "⏳ Syncing Lockscreen...";
-  const ok = await registerLockscreenWebPush();
-  if (btn) btn.innerText = "📱 Lockscreen Push Link";
-  if (ok) {
-    alert("✅ Lockscreen Push successfully synced with phone push service (FCM / APNs)!\n\nYou will receive alerts even when your phone is locked or browser is closed.");
+  if (btn) btn.innerText = "⏳ Re-Syncing...";
+  const res = await registerLockscreenWebPush();
+  if (btn) btn.innerText = "🔄 Re-Sync Lockscreen Push";
+  updateNativePushUiStatus();
+
+  if (res && res.ok) {
+    alert("✅ Lockscreen Web Push re-synced cleanly with PMG backend!\n\nRegistered devices: " + (res.totalSubscribers || 1) + "\nYou will receive alerts even when your phone is locked or closed.");
+  } else if (res && res.reason === "ios_install_required") {
+    alert("📲 On iPhone/iPad, tap Share → 'Add to Home Screen', open PMG Hub from your Home Screen, and tap Enable Push Notifications.");
   } else {
-    const channel = getBranchChannelSlug();
-    window.open("https://ntfy.sh/" + channel, "_blank");
+    alert("⚠️ Could not re-sync lockscreen push:\n" + ((res && res.reason) || "Ensure Notification permission is allowed and backend/Code.gs is updated."));
   }
 }
 window.openLockscreenAlertSubscribe = openLockscreenAlertSubscribe;

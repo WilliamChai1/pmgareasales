@@ -99,8 +99,28 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
-    if (request.action === "dposSendReminderPush") {
-      return ContentService.createTextOutput(JSON.stringify(dposSendReminderPush(request)))
+    if (request.action === "savePushSubscription") {
+      return ContentService.createTextOutput(JSON.stringify(savePushSubscription(request)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (request.action === "removePushSubscription") {
+      return ContentService.createTextOutput(JSON.stringify(removePushSubscription(request)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (request.action === "getPushSubscriptions") {
+      return ContentService.createTextOutput(JSON.stringify(getPushSubscriptions(request)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (request.action === "prunePushSubscriptions") {
+      return ContentService.createTextOutput(JSON.stringify(prunePushSubscriptions(request)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (request.action === "getSyncStatus") {
+      return ContentService.createTextOutput(JSON.stringify(getSyncStatus(request)))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -166,6 +186,11 @@ function doGet(e) {
 
     if (action === "getDailyBriefing") {
       return ContentService.createTextOutput(JSON.stringify(getDailyBriefing(branch)))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (action === "getSyncStatus") {
+      return ContentService.createTextOutput(JSON.stringify(getSyncStatus({ branch: branch, dateKey: params.dateKey || "" })))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -520,34 +545,44 @@ function getDashboardData(requestedBranch, role, username) {
     }
   }
 
-  // 2. Fetch PMG Apps History
-  let pmgAppsMap = {};
+  // 2. Fetch PMG Apps History (Daily & MTD per Branch)
+  let pmgAppsByBranch = {};
   const pmgSheet = ss.getSheetByName("PMG_Apps");
   if (pmgSheet) {
     const pmgData = pmgSheet.getDataRange().getValues();
     for (let i = 1; i < pmgData.length; i++) {
-      if (String(pmgData[i][1]).trim().toUpperCase() === reqBranchUpper) {
-        let dKey = normalizeDateKey(pmgData[i][0]);
-        if (dKey) {
-          pmgAppsMap[dKey] = parseInt(pmgData[i][2]) || 0;
-        }
+      let bUpper = String(pmgData[i][1] || "").trim().toUpperCase();
+      let dKey = normalizeDateKey(pmgData[i][0]);
+      if (bUpper && dKey) {
+        if (!pmgAppsByBranch[bUpper]) pmgAppsByBranch[bUpper] = {};
+        pmgAppsByBranch[bUpper][dKey] = parseInt(pmgData[i][2], 10) || 0;
       }
     }
   }
+  let pmgAppsMap = pmgAppsByBranch[reqBranchUpper] || {};
 
   // 3. Fetch Branch Summary
   const summaryData = ss.getSheetByName("BranchSummary").getDataRange().getValues();
   let summary = {};
   const todayMytKey = normalizeDateKey(new Date());
+  const currentYearMonthPrefix = todayMytKey.substring(0, 7);
   for(let i=1; i<summaryData.length; i++) { 
     let bNameUpper = String(summaryData[i][1]).trim().toUpperCase();
     if(bNameUpper === reqBranchUpper || isAreaManager || reqBranchUpper === 'ALL') {
+      const branchApps = pmgAppsByBranch[bNameUpper] || {};
+      let branchMtdPmgApp = 0;
+      Object.keys(branchApps).forEach(function(dKey) {
+        if (dKey.substring(0, 7) === currentYearMonthPrefix && dKey <= todayMytKey) {
+          branchMtdPmgApp += (parseInt(branchApps[dKey], 10) || 0);
+        }
+      });
       summary[bNameUpper] = {
         date: summaryData[i][0], 
         mtdTs: summaryData[i][2] || 0, mtdHb: summaryData[i][3] || 0, mtdHm: summaryData[i][4] || 0, 
         mtdCust: summaryData[i][5] || 0, lyMtd: summaryData[i][6] || 0, lyMtdHb: summaryData[i][7] || 0, 
         lyMtdHm: summaryData[i][8] || 0, recommendation: summaryData[i][9] || summaryData[i][7] || "", 
-        pmgApp: pmgAppsMap[todayMytKey] || 0 
+        pmgApp: branchApps[todayMytKey] || 0,
+        mtdPmgApp: branchMtdPmgApp
       };
     }
   }
@@ -1351,6 +1386,12 @@ function saveBackendGeminiApiKey(req) {
 // ─── DAILY SALES CSV UPLOAD HANDLER ──────────────────────────────────────────
 function uploadDailySales(req) {
   try {
+    if (req.automated === true) {
+      const expectedToken = PropertiesService.getScriptProperties().getProperty("PMG_SYNC_TOKEN") || "";
+      if (expectedToken && String(req.syncToken || "") !== expectedToken) {
+        return { success: false, message: "Unauthorized automated sync token." };
+      }
+    }
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const branch = String(req.branch || 'Kota Sentosa').trim();
     const branchUpper = branch.toUpperCase();
@@ -1876,42 +1917,403 @@ function saveOneSignalKeys(req) {
   return { success: false, message: "Unauthorized to update OneSignal credentials." };
 }
 
-function sendBackendNativePush(req) {
-  try {
-    const title = String(req.title || "⚡ PMG Performance Hub").trim();
-    const message = String(req.message || "New update in PMG Performance Hub.").trim();
-    const url = String(req.url || "https://williamchai1.github.io/pmgareasales/").trim();
-    const branch = String(req.branch || "").trim();
-    const channel = "pmg-alert-" + (branch ? branch.toLowerCase().replace(/[^a-z0-9]/g, "") : "all");
+function validateSyncToken(req) {
+  const expected = PropertiesService.getScriptProperties().getProperty("PMG_SYNC_TOKEN") || "";
+  if (!expected) return false;
+  return String((req && req.syncToken) || "") === expected;
+}
 
-    const ntfyUrl = "https://ntfy.sh/" + channel;
-    const response = UrlFetchApp.fetch(ntfyUrl, {
+function getPushSubscriptionsSheet(ss) {
+  let sheet = ss.getSheetByName("PushSubscriptions");
+  if (!sheet) {
+    sheet = ss.insertSheet("PushSubscriptions");
+    sheet.appendRow(["Endpoint", "P256dh", "Auth", "Username", "Name", "Branch", "UserAgent", "UpdatedAt"]);
+  }
+  return sheet;
+}
+
+function savePushSubscription(req) {
+  const endpoint = String((req && req.endpoint) || "").trim();
+  const p256dh = String((req && req.p256dh) || "").trim();
+  const auth = String((req && req.auth) || "").trim();
+  if (!endpoint || !p256dh || !auth) {
+    return { success: false, message: "Missing required push subscription fields (endpoint, p256dh, auth)." };
+  }
+
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    hasLock = lock.tryLock(8000);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = getPushSubscriptionsSheet(ss);
+    const username = String(req.username || "").trim().toLowerCase();
+    const name = String(req.name || username || "Teammate").trim();
+    const branch = String(req.branch || "Kota Sentosa").trim();
+    const userAgent = String(req.userAgent || "").trim().substring(0, 180);
+    const updatedAt = new Date().toISOString();
+
+    const data = sheet.getDataRange().getValues();
+    let foundRow = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0] || "").trim() === endpoint) {
+        foundRow = i + 1;
+        break;
+      }
+    }
+
+    const rowValues = [endpoint, p256dh, auth, username, name, branch, userAgent, updatedAt];
+    if (foundRow > 0) {
+      sheet.getRange(foundRow, 1, 1, 8).setValues([rowValues]);
+    } else {
+      sheet.appendRow(rowValues);
+    }
+
+    const totalSubscribers = Math.max(0, sheet.getLastRow() - 1);
+    return {
+      success: true,
+      message: "Lockscreen push subscription saved!",
+      branch: branch,
+      totalSubscribers: totalSubscribers
+    };
+  } catch (err) {
+    return { success: false, message: "Failed to save push subscription: " + err.toString() };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+function removePushSubscription(req) {
+  const endpoint = String((req && req.endpoint) || "").trim();
+  if (!endpoint) {
+    return { success: false, message: "Missing endpoint." };
+  }
+
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    hasLock = lock.tryLock(8000);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("PushSubscriptions");
+    if (!sheet) {
+      return { success: true, removed: 0 };
+    }
+    const data = sheet.getDataRange().getValues();
+    let removed = 0;
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][0] || "").trim() === endpoint) {
+        sheet.deleteRow(i + 1);
+        removed++;
+      }
+    }
+    return { success: true, removed: removed };
+  } catch (err) {
+    return { success: false, message: "Failed to remove push subscription: " + err.toString() };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+function getPushSubscriptions(req) {
+  try {
+    if (!validateSyncToken(req)) {
+      return { success: false, message: "Unauthorized: invalid or unconfigured PMG_SYNC_TOKEN." };
+    }
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = getPushSubscriptionsSheet(ss);
+    const branchFilter = String((req && req.branch) || "").trim().toUpperCase();
+    const data = sheet.getDataRange().getValues();
+    const subscriptions = [];
+
+    for (let i = 1; i < data.length; i++) {
+      const endpoint = String(data[i][0] || "").trim();
+      const p256dh = String(data[i][1] || "").trim();
+      const auth = String(data[i][2] || "").trim();
+      const username = String(data[i][3] || "").trim();
+      const name = String(data[i][4] || "").trim();
+      const rowBranch = String(data[i][5] || "").trim();
+      const rowBranchUpper = rowBranch.toUpperCase();
+
+      if (!endpoint || !p256dh || !auth) continue;
+      if (branchFilter && branchFilter !== "ALL" && rowBranchUpper !== branchFilter && rowBranchUpper !== "ALL") {
+        continue;
+      }
+
+      subscriptions.push({
+        endpoint: endpoint,
+        keys: { p256dh: p256dh, auth: auth },
+        username: username,
+        name: name,
+        branch: rowBranch
+      });
+    }
+
+    return {
+      success: true,
+      subscriptions: subscriptions
+    };
+  } catch (err) {
+    return { success: false, message: "Failed to load push subscriptions: " + err.toString() };
+  }
+}
+
+function prunePushSubscriptions(req) {
+  if (!validateSyncToken(req)) {
+    return { success: false, message: "Unauthorized: invalid or unconfigured PMG_SYNC_TOKEN." };
+  }
+  const endpoints = Array.isArray(req && req.endpoints) ? req.endpoints : [];
+  if (endpoints.length === 0) {
+    return { success: true, pruned: 0 };
+  }
+  const toDelete = {};
+  endpoints.forEach(function(ep) {
+    const clean = String(ep || "").trim();
+    if (clean) toDelete[clean] = true;
+  });
+
+  const lock = LockService.getScriptLock();
+  let hasLock = false;
+  try {
+    hasLock = lock.tryLock(8000);
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName("PushSubscriptions");
+    if (!sheet) {
+      return { success: true, pruned: 0 };
+    }
+    const data = sheet.getDataRange().getValues();
+    let pruned = 0;
+    for (let i = data.length - 1; i >= 1; i--) {
+      const ep = String(data[i][0] || "").trim();
+      if (toDelete[ep]) {
+        sheet.deleteRow(i + 1);
+        pruned++;
+      }
+    }
+    return { success: true, pruned: pruned };
+  } catch (err) {
+    return { success: false, message: "Failed to prune push subscriptions: " + err.toString() };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (e) {}
+    }
+  }
+}
+
+function getSyncStatus(req) {
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const branch = String((req && req.branch) || "Kota Sentosa").trim();
+    const branchUpper = branch.toUpperCase();
+    const targetDateKey = normalizeDateKey((req && req.dateKey) || new Date());
+    const summarySheet = ss.getSheetByName("BranchSummary");
+    let alreadySynced = false;
+    let latestSalesDate = "";
+
+    if (summarySheet) {
+      const data = summarySheet.getDataRange().getValues();
+      for (let i = 1; i < data.length; i++) {
+        const sBranchUpper = String(data[i][1] || "").trim().toUpperCase();
+        if (sBranchUpper !== branchUpper) continue;
+        const sDateKey = normalizeDateKey(data[i][0]);
+        if (!sDateKey) continue;
+        if (!latestSalesDate || sDateKey > latestSalesDate) {
+          latestSalesDate = sDateKey;
+        }
+        if (sDateKey === targetDateKey) {
+          alreadySynced = true;
+        }
+      }
+    }
+
+    return {
+      success: true,
+      branch: branch,
+      targetDateKey: targetDateKey,
+      alreadySynced: alreadySynced,
+      latestSalesDate: latestSalesDate
+    };
+  } catch (err) {
+    return { success: false, message: "getSyncStatus error: " + err.toString() };
+  }
+}
+
+function dispatchGitHubWorkflow(workflowFile, inputs) {
+  const props = PropertiesService.getScriptProperties();
+  const pat = props.getProperty("GITHUB_PAT") || "";
+  const repo = props.getProperty("GITHUB_REPO") || "WilliamChai1/pmgareasales";
+  const ref = props.getProperty("GITHUB_REF") || "main";
+
+  if (!pat) {
+    return {
+      success: false,
+      configured: false,
+      message: "GITHUB_PAT is not set in Apps Script Script Properties."
+    };
+  }
+
+  try {
+    const apiUrl = "https://api.github.com/repos/" + repo + "/actions/workflows/" + workflowFile + "/dispatches";
+    const response = UrlFetchApp.fetch(apiUrl, {
       method: "post",
+      contentType: "application/json",
       headers: {
-        "Title": title,
-        "Click": url,
-        "Tags": "loudspeaker,pill"
+        "Authorization": "Bearer " + pat,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
       },
-      payload: message,
+      payload: JSON.stringify({
+        ref: ref,
+        inputs: inputs || {}
+      }),
       muteHttpExceptions: true
     });
 
-    const resCode = response.getResponseCode();
-    if (resCode >= 200 && resCode < 300) {
-      return {
-        success: true,
-        message: "Native push alert broadcasted successfully to " + channel + "!",
-        channel: channel
-      };
-    } else {
-      return {
-        success: false,
-        message: "Push gateway returned status " + resCode
-      };
-    }
+    const code = response.getResponseCode();
+    const body = response.getContentText() || "";
+    const ok = code === 204 || (code >= 200 && code < 300);
+    return {
+      success: ok,
+      configured: true,
+      statusCode: code,
+      responseText: body.substring(0, 300),
+      message: ok ? ("Dispatched " + workflowFile + " successfully.") : ("GitHub dispatch returned HTTP " + code)
+    };
   } catch (err) {
-    return { success: false, message: "Native push failed: " + err.toString() };
+    return {
+      success: false,
+      configured: true,
+      statusCode: 0,
+      message: "GitHub dispatch failed: " + err.toString()
+    };
   }
+}
+
+function sendBackendNativePush(req) {
+  try {
+    const title = String((req && req.title) || "⚡ PMG Performance Hub").trim();
+    const message = String((req && req.message) || "New update in PMG Performance Hub.").trim();
+    const url = String((req && req.url) || "https://williamchai1.github.io/pmgareasales/").trim();
+    const branch = String((req && req.branch) || "Kota Sentosa").trim();
+
+    const dispatchRes = dispatchGitHubWorkflow("send_web_push.yml", {
+      branch: branch,
+      title: title,
+      message: message,
+      url: url
+    });
+
+    return {
+      success: Boolean(dispatchRes.success),
+      dispatchedVia: "github_web_push",
+      statusCode: dispatchRes.statusCode || 0,
+      message: dispatchRes.success
+        ? ("Web Push workflow dispatched for " + branch + "!")
+        : (dispatchRes.message || "Failed to dispatch Web Push workflow.")
+    };
+  } catch (err) {
+    return {
+      success: false,
+      dispatchedVia: "github_web_push",
+      statusCode: 0,
+      message: "Native Web Push dispatch failed: " + err.toString()
+    };
+  }
+}
+
+// ─── EXACT-TIME MYT DAILY SCHEDULER (BYPASSES GITHUB CRON QUEUE) ────────────
+function deleteTriggersByHandlers_(handlerNames) {
+  const targetSet = {};
+  handlerNames.forEach(function(h) { targetSet[h] = true; });
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(function(t) {
+    if (targetSet[t.getHandlerFunction()]) {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+}
+
+function installExactDailyTriggers() {
+  deleteTriggersByHandlers_([
+    "scheduleExact945PmRun",
+    "triggerXilnexSyncWorkflow",
+    "scheduleExact11PmBriefingRun",
+    "triggerBriefingPushWorkflow"
+  ]);
+
+  ScriptApp.newTrigger("scheduleExact945PmRun")
+    .timeBased()
+    .everyDays(1)
+    .atHour(21)
+    .inTimezone("Asia/Kuala_Lumpur")
+    .create();
+
+  ScriptApp.newTrigger("scheduleExact11PmBriefingRun")
+    .timeBased()
+    .everyDays(1)
+    .atHour(22)
+    .inTimezone("Asia/Kuala_Lumpur")
+    .create();
+
+  // Also schedule today's runs immediately if before 21:45 / 23:00 MYT
+  const r945 = scheduleExact945PmRun();
+  const r1100 = scheduleExact11PmBriefingRun();
+
+  return {
+    success: true,
+    message: "Installed daily MYT scheduler triggers (21:45 Xilnex Sync & 23:00 Briefing Push).",
+    today945: r945,
+    today1100: r1100
+  };
+}
+
+function scheduleExact945PmRun() {
+  deleteTriggersByHandlers_(["triggerXilnexSyncWorkflow"]);
+  const now = new Date();
+  const dateStr = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "yyyy-MM-dd");
+  const targetDate = new Date(dateStr + "T21:45:00+08:00");
+  if (targetDate.getTime() - now.getTime() > 60000) {
+    ScriptApp.newTrigger("triggerXilnexSyncWorkflow")
+      .timeBased()
+      .at(targetDate)
+      .create();
+    return { scheduled: true, targetIso: targetDate.toISOString() };
+  }
+  return { scheduled: false, reason: "Past 21:45 MYT today; will schedule tomorrow." };
+}
+
+function triggerXilnexSyncWorkflow() {
+  deleteTriggersByHandlers_(["triggerXilnexSyncWorkflow"]);
+  const todayDdMmYyyy = Utilities.formatDate(new Date(), "Asia/Kuala_Lumpur", "dd/MM/yyyy");
+  return dispatchGitHubWorkflow("xilnex_daily_sync.yml", {
+    branch: "Kota Sentosa",
+    target_date: todayDdMmYyyy,
+    send_push: "true"
+  });
+}
+
+function scheduleExact11PmBriefingRun() {
+  deleteTriggersByHandlers_(["triggerBriefingPushWorkflow"]);
+  const now = new Date();
+  const dateStr = Utilities.formatDate(now, "Asia/Kuala_Lumpur", "yyyy-MM-dd");
+  const targetDate = new Date(dateStr + "T23:00:00+08:00");
+  if (targetDate.getTime() - now.getTime() > 60000) {
+    ScriptApp.newTrigger("triggerBriefingPushWorkflow")
+      .timeBased()
+      .at(targetDate)
+      .create();
+    return { scheduled: true, targetIso: targetDate.toISOString() };
+  }
+  return { scheduled: false, reason: "Past 23:00 MYT today; will schedule tomorrow." };
+}
+
+function triggerBriefingPushWorkflow() {
+  deleteTriggersByHandlers_(["triggerBriefingPushWorkflow"]);
+  return dispatchGitHubWorkflow("daily_briefing_cron.yml", {
+    branch: "Kota Sentosa"
+  });
 }
 
 function dposSendReminderPush(req) {

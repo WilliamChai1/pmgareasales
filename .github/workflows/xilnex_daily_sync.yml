@@ -1,0 +1,80 @@
+name: Xilnex Daily Sales Auto-Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: "Target date in DD/MM/YYYY or YYYY-MM-DD (MYT). Leave blank for today."
+        required: false
+        default: ""
+      branch:
+        description: "PMG branch name"
+        required: false
+        default: "Kota Sentosa"
+      send_push:
+        description: "Send Web Push notification after sync ('true' or 'false')"
+        required: false
+        default: "true"
+  schedule:
+    # Fallback safety net at 14:37 UTC (22:37 MYT). Automatically skipped if Apps Script already synced at 21:45 MYT.
+    - cron: '37 14 * * *'
+
+concurrency:
+  group: xilnex-daily-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-xilnex-sales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Export Xilnex reports and sync PMG Sales Hub
+        id: sync
+        env:
+          HEADLESS: "true"
+          XILNEX_USER: ${{ secrets.XILNEX_USER }}
+          XILNEX_PASS: ${{ secrets.XILNEX_PASS }}
+          PMG_API_URL: ${{ secrets.PMG_API_URL }}
+          PMG_SYNC_TOKEN: ${{ secrets.PMG_SYNC_TOKEN }}
+          XILNEX_GAS_URL: ${{ secrets.XILNEX_GAS_URL }}
+          XILNEX_GAS_TOKEN: ${{ secrets.XILNEX_GAS_TOKEN }}
+          TARGET_DATE: ${{ inputs.target_date || '' }}
+          PMG_BRANCH: ${{ inputs.branch || 'Kota Sentosa' }}
+          SKIP_IF_ALREADY_SYNCED: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+        run: python scripts/xilnex_daily_sync.py
+
+      - name: Set up Node.js for Web Push
+        if: steps.sync.outputs.synced == 'true' && inputs.send_push != 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Send Native W3C Web Push Alert
+        if: steps.sync.outputs.synced == 'true' && inputs.send_push != 'false'
+        env:
+          PMG_API_URL: ${{ secrets.PMG_API_URL }}
+          PMG_SYNC_TOKEN: ${{ secrets.PMG_SYNC_TOKEN }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PMG_BRANCH: ${{ steps.sync.outputs.branch || inputs.branch || 'Kota Sentosa' }}
+          PUSH_TITLE: "📊 PMG ${{ steps.sync.outputs.branch || 'Kota Sentosa' }} Sales Updated (${{ steps.sync.outputs.date_display }})"
+          PUSH_MESSAGE: "TS RM ${{ steps.sync.outputs.total_ts }} | HB RM ${{ steps.sync.outputs.total_hb }} (${{ steps.sync.outputs.hb_pct }}%) | Cust ${{ steps.sync.outputs.total_cust }}. Tap to view briefing!"
+          PUSH_URL: "https://williamchai1.github.io/pmgareasales/?tab=briefing"
+        run: |
+          npm install --no-save web-push
+          node scripts/send_web_push.js

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pmg-hub-v81.1';
+const CACHE_NAME = 'pmg-hub-v82.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -58,11 +58,12 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Native Web Push Event Handler (W3C Lockscreen & Foreground)
+// Native Web Push Event Handler (W3C VAPID Lockscreen & Foreground)
 self.addEventListener('push', (event) => {
   let title = "⚡ PMG Performance Hub";
   let body = "New update in PMG Sales Hub.";
   let url = "./index.html";
+  let tag = "pmg-alert-" + Date.now();
 
   if (event.data) {
     try {
@@ -71,10 +72,12 @@ self.addEventListener('push', (event) => {
         title = data.message.title || data.title || title;
         body = data.message.message || data.message.body || body;
         url = data.message.click || data.message.url || data.click || data.url || url;
+        tag = data.message.tag || data.tag || tag;
       } else {
         title = data.title || title;
-        body = data.message || data.body || body;
-        url = data.click || data.url || url;
+        body = data.body || data.message || body;
+        url = data.url || data.click || url;
+        tag = data.tag || tag;
       }
     } catch (e) {
       body = event.data.text() || body;
@@ -87,7 +90,7 @@ self.addEventListener('push', (event) => {
     badge: "https://cdn-icons-png.flaticon.com/512/2966/2966327.png",
     vibrate: [200, 100, 200],
     data: { url: url },
-    tag: "pmg-alert-" + Date.now(),
+    tag: tag,
     renotify: true
   };
   event.waitUntil(self.registration.showNotification(title, options));
@@ -95,16 +98,25 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const urlToOpen = (event.notification.data && event.notification.data.url) || './index.html';
+  const rawUrl = (event.notification.data && event.notification.data.url) || './index.html';
+  const targetUrl = new URL(rawUrl, self.location.href).href;
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (let client of windowClients) {
-        if (client.url.includes('pmgareasales') && 'focus' in client) {
-          return client.focus();
+      for (const client of windowClients) {
+        if (client.url.includes('pmgareasales')) {
+          if (client.url !== targetUrl && 'navigate' in client) {
+            return client.navigate(targetUrl).then((navClient) => {
+              return (navClient && 'focus' in navClient) ? navClient.focus() : client.focus();
+            }).catch(() => ('focus' in client ? client.focus() : undefined));
+          }
+          if ('focus' in client) {
+            return client.focus();
+          }
         }
       }
       if (clients.openWindow) {
-        return clients.openWindow(urlToOpen);
+        return clients.openWindow(targetUrl);
       }
     })
   );
