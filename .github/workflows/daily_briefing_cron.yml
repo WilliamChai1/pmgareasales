@@ -2,9 +2,14 @@ name: 11PM Daily Sales Briefing Push Alert
 
 on:
   schedule:
-    # 15:00 UTC is 23:00 (11:00 PM) Malaysia Time (UTC+8), runs daily
-    - cron: '0 15 * * *'
-  workflow_dispatch: # Allows manual trigger anytime from GitHub Actions tab
+    # Off-peak fallback at 15:17 UTC (23:17 MYT). Primary exact 23:00 MYT run is triggered via GAS workflow_dispatch.
+    - cron: '17 15 * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "PMG branch name"
+        required: false
+        default: "Kota Sentosa"
 
 jobs:
   send-briefing-push:
@@ -18,5 +23,12 @@ jobs:
         with:
           node-version: 20
 
-      - name: Run 11:00 PM Daily Briefing Push Alert
-        run: node scripts/send_daily_briefing_cron.js "Kota Sentosa"
+      - name: Install web-push and run 11:00 PM Daily Briefing Push Alert
+        env:
+          PMG_API_URL: ${{ secrets.PMG_API_URL }}
+          PMG_SYNC_TOKEN: ${{ secrets.PMG_SYNC_TOKEN }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: |
+          npm install --no-save web-push
+          node scripts/send_daily_briefing_cron.js "${{ inputs.branch || 'Kota Sentosa' }}"

@@ -1,0 +1,47 @@
+name: Send Native W3C Web Push
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Target branch (or ALL)"
+        required: false
+        default: "Kota Sentosa"
+      title:
+        description: "Notification title"
+        required: true
+      message:
+        description: "Notification body message"
+        required: true
+      url:
+        description: "Target URL to open when tapped"
+        required: false
+        default: "https://williamchai1.github.io/pmgareasales/"
+
+jobs:
+  dispatch-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install web-push and dispatch notification
+        env:
+          PMG_API_URL: ${{ secrets.PMG_API_URL }}
+          PMG_SYNC_TOKEN: ${{ secrets.PMG_SYNC_TOKEN }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PMG_BRANCH: ${{ inputs.branch || 'Kota Sentosa' }}
+          PUSH_TITLE: ${{ inputs.title }}
+          PUSH_MESSAGE: ${{ inputs.message }}
+          PUSH_URL: ${{ inputs.url || 'https://williamchai1.github.io/pmgareasales/' }}
+        run: |
+          npm install --no-save web-push
+          node scripts/send_web_push.js
