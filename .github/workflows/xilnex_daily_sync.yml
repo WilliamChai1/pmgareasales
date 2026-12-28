@@ -15,9 +15,6 @@ on:
         description: "Send Web Push notification after sync ('true' or 'false')"
         required: false
         default: "true"
-  schedule:
-    # Fallback safety net at 14:37 UTC (22:37 MYT). Automatically skipped if Apps Script already synced at 21:45 MYT.
-    - cron: '37 14 * * *'
 
 concurrency:
   group: xilnex-daily-sync
@@ -55,7 +52,7 @@ jobs:
           XILNEX_GAS_TOKEN: ${{ secrets.XILNEX_GAS_TOKEN }}
           TARGET_DATE: ${{ inputs.target_date || '' }}
           PMG_BRANCH: ${{ inputs.branch || 'Kota Sentosa' }}
-          SKIP_IF_ALREADY_SYNCED: ${{ github.event_name == 'schedule' && 'true' || 'false' }}
+          SKIP_IF_ALREADY_SYNCED: "false"
         run: python scripts/xilnex_daily_sync.py
 
       - name: Set up Node.js for Web Push

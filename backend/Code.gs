@@ -2118,7 +2118,7 @@ function getSyncStatus(req) {
     const branchUpper = branch.toUpperCase();
     const targetDateKey = normalizeDateKey((req && req.dateKey) || new Date());
     const summarySheet = ss.getSheetByName("BranchSummary");
-    let alreadySynced = false;
+    let hasSummaryRow = false;
     let latestSalesDate = "";
 
     if (summarySheet) {
@@ -2132,16 +2132,43 @@ function getSyncStatus(req) {
           latestSalesDate = sDateKey;
         }
         if (sDateKey === targetDateKey) {
-          alreadySynced = true;
+          hasSummaryRow = true;
         }
       }
     }
+
+    const salesSheet = ss.getSheetByName("DailySales");
+    let dailyRowCount = 0;
+    let dailyTotalTs = 0;
+    let hasRealDailySales = false;
+
+    if (salesSheet) {
+      const sData = salesSheet.getDataRange().getValues();
+      for (let j = 1; j < sData.length; j++) {
+        const dBranchUpper = String(sData[j][1] || "").trim().toUpperCase();
+        if (dBranchUpper !== branchUpper) continue;
+        const dDateKey = normalizeDateKey(sData[j][0]);
+        if (dDateKey !== targetDateKey) continue;
+        const tsVal = parseFloat(sData[j][3]) || 0;
+        const custVal = parseInt(sData[j][6], 10) || 0;
+        dailyRowCount++;
+        dailyTotalTs += tsVal;
+        if (tsVal > 0 || custVal > 0) {
+          hasRealDailySales = true;
+        }
+      }
+    }
+
+    dailyTotalTs = Math.round(dailyTotalTs * 100) / 100;
 
     return {
       success: true,
       branch: branch,
       targetDateKey: targetDateKey,
-      alreadySynced: alreadySynced,
+      alreadySynced: hasRealDailySales,
+      hasSummaryRow: hasSummaryRow,
+      dailyRowCount: dailyRowCount,
+      dailyTotalTs: dailyTotalTs,
       latestSalesDate: latestSalesDate
     };
   } catch (err) {

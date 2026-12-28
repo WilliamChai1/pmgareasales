@@ -1,9 +1,6 @@
 name: 11PM Daily Sales Briefing Push Alert
 
 on:
-  schedule:
-    # Off-peak fallback at 15:17 UTC (23:17 MYT). Primary exact 23:00 MYT run is triggered via GAS workflow_dispatch.
-    - cron: '17 15 * * *'
   workflow_dispatch:
     inputs:
       branch:

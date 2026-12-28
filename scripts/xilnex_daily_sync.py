@@ -738,6 +738,7 @@ def main() -> int:
     parser.add_argument("--ly-csv", default="", help="Override path to prev_year_mtd_sales.csv")
     parser.add_argument("--no-random-app", action="store_true", help="Disable auto random 0-3 PMG App estimate")
     parser.add_argument("--auto-pmg-app", action="store_true", help="Enable auto random 0-3 PMG App estimate even in --from-dir mode")
+    parser.add_argument("--allow-empty", action="store_true", help="Allow uploading zero-sales/empty reports (disabled by default for safety)")
     parser.add_argument("--dry-run", action="store_true", help="Parse and print payload summary without uploading")
     args = parser.parse_args()
 
@@ -829,6 +830,16 @@ def main() -> int:
     if args.dry_run:
         print("DRY RUN: skipped uploadDailySales POST.")
         return 0
+
+    if not args.allow_empty and (
+        len(payload["staffSales"]) == 0 or (st["ts"] <= 0 and st["cust"] <= 0)
+    ):
+        write_github_outputs({"synced": "false", "skipped": "true"})
+        raise RuntimeError(
+            f"Refusing to upload empty/zero-sales export for {payload['date']} "
+            f"(TS=RM {st['ts']:.2f}, Cust={st['cust']}, staff={len(payload['staffSales'])}). "
+            "Pass --allow-empty to override."
+        )
 
     result = post_json(pmg_api_url, payload, timeout=90)
     if not result.get("success"):
