@@ -362,7 +362,7 @@ def parse_fs002_sales_csv(
     location, parsed_date = extract_location_and_date(rows)
     h_idx = find_header_index(rows, ("item code", "qty"))
     if h_idx == -1:
-        return {"location": location, "date": parsed_date, "qty": 0, "matched_rows": 0}
+        return {"location": location, "date": parsed_date, "qty": None, "matched_rows": 0, "has_item_code_col": False}
 
     header = [h.lower().strip() for h in rows[h_idx]]
     super_header = [h.lower().strip() for h in rows[h_idx - 1]] if h_idx > 0 else []
@@ -392,7 +392,7 @@ def parse_fs002_sales_csv(
             qty_col = tot_candidates[-1] if tot_candidates else qty_indices[-1]
 
     if item_col == -1 or qty_col == -1:
-        return {"location": location, "date": parsed_date, "qty": 0, "matched_rows": 0}
+        return {"location": location, "date": parsed_date, "qty": None, "matched_rows": 0, "has_item_code_col": False}
 
     def col_val(row: list[str], idx: int) -> str:
         return row[idx] if 0 <= idx < len(row) else ""
@@ -440,6 +440,7 @@ def parse_fs002_sales_csv(
         "date": parsed_date,
         "qty": max(0, int(round(total_qty))),
         "matched_rows": matched_rows,
+        "has_item_code_col": True,
     }
 
 
@@ -541,7 +542,14 @@ def build_upload_payload(
         payload["fs002Qty"] = max(0, int(fs002_qty_override))
     elif items_csv and items_csv.exists():
         fs002_res = parse_fs002_sales_csv(items_csv, branch_filter=resolved_branch)
-        payload["fs002Qty"] = fs002_res["qty"]
+        if fs002_res["qty"] is not None:
+            payload["fs002Qty"] = fs002_res["qty"]
+        else:
+            print(
+                "Warning: item_sales.csv does not contain an 'Item Code' column "
+                "(Xilnex report layout lacks Item Code / FS002 filter); "
+                "omitting fs002Qty to avoid overwriting with 0."
+            )
     if auto_pmg_count is not None:
         payload["pmgCount"] = int(auto_pmg_count)
         payload["pmgCountIfMissing"] = True
@@ -1024,7 +1032,8 @@ def main() -> int:
 
     effective_fs002 = result.get("fs002Qty")
     if effective_fs002 is None:
-        effective_fs002 = payload.get("fs002Qty", 0)
+        effective_fs002 = payload.get("fs002Qty")
+    fs002_display = effective_fs002 if effective_fs002 is not None else "N/A"
 
     mtd = result.get("mtd") or {}
     mtd_fs002 = int(mtd.get("fs002", 0) or 0)
@@ -1034,7 +1043,7 @@ def main() -> int:
         f"| HB: RM {float(mtd.get('hb', 0)):,.2f} "
         f"| HM: RM {float(mtd.get('hm', 0)):,.2f} "
         f"| Cust: {mtd.get('cust', 0)} | PMG App (day): {effective_pmg} "
-        f"| FS002 (day): {effective_fs002} | FS002 (MTD): {mtd_fs002}"
+        f"| FS002 (day): {fs002_display} | FS002 (MTD): {mtd_fs002}"
     )
 
     write_github_outputs(
@@ -1048,7 +1057,7 @@ def main() -> int:
             "hb_pct": hb_pct,
             "total_cust": st["cust"],
             "pmg_app": effective_pmg,
-            "fs002_qty": effective_fs002,
+            "fs002_qty": fs002_display,
             "mtd_fs002": mtd_fs002,
             "mtd_ts": f"{float(mtd.get('ts', 0)):,.2f}",
             "mtd_hb": f"{float(mtd.get('hb', 0)):,.2f}",
