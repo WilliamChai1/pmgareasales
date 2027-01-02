@@ -23,7 +23,7 @@ concurrency:
 jobs:
   sync-xilnex-sales:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -70,7 +70,7 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PMG_BRANCH: ${{ steps.sync.outputs.branch || inputs.branch || 'Kota Sentosa' }}
           PUSH_TITLE: "📊 PMG ${{ steps.sync.outputs.branch || 'Kota Sentosa' }} Sales Updated (${{ steps.sync.outputs.date_display }})"
-          PUSH_MESSAGE: "TS RM ${{ steps.sync.outputs.total_ts }} | HB RM ${{ steps.sync.outputs.total_hb }} (${{ steps.sync.outputs.hb_pct }}%) | Cust ${{ steps.sync.outputs.total_cust }} | App ${{ steps.sync.outputs.pmg_app }}. Director & Teammate Gap Reports ready!"
+          PUSH_MESSAGE: "TS RM ${{ steps.sync.outputs.total_ts }} | HB RM ${{ steps.sync.outputs.total_hb }} (${{ steps.sync.outputs.hb_pct }}%) | Cust ${{ steps.sync.outputs.total_cust }} | App ${{ steps.sync.outputs.pmg_app }} | FS002 ${{ steps.sync.outputs.fs002_qty }} (MTD ${{ steps.sync.outputs.mtd_fs002 }}). Director & Teammate Gap Reports ready!"
           PUSH_URL: "https://williamchai1.github.io/pmgareasales/?tab=briefing"
         run: |
           npm install --no-save web-push

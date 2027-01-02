@@ -48,6 +48,9 @@ DAILY_SALES_REPORT_URL = (
     "https://reportapp.xilnex.com/Retail/GenerateReport.aspx"
     "?type=GeneralSales_DailySales&ReportName=Sales+-+Daily+Sales+reporting&id=900169"
 )
+ITEMS_REPORT_LINK_NAME = "Sales - SALES PERFORMANCE BY TEAMMATE PER STORE (ITEMS)"
+DEFAULT_FS002_ITEM_CODE = "FS002"
+DEFAULT_FS002_UOM = "EACH"
 MONTHS_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 MYT_TZ = ZoneInfo("Asia/Kuching")
 TEMP_DOWNLOAD_DIR = Path(tempfile.gettempdir()) / "xilnex-bot-downloads"
@@ -127,6 +130,23 @@ def clean_money(val: str | None) -> float:
         return 0.0
     try:
         num = round(float(cleaned), 2)
+    except ValueError:
+        return 0.0
+    return -num if is_neg else num
+
+
+def clean_qty(val: str | None) -> float:
+    if not val:
+        return 0.0
+    raw = str(val).strip()
+    if not raw:
+        return 0.0
+    is_neg = (raw.startswith("(") and raw.endswith(")")) or raw.startswith("-")
+    cleaned = re.sub(r"[(),\s\-]", "", raw)
+    if not cleaned:
+        return 0.0
+    try:
+        num = float(cleaned)
     except ValueError:
         return 0.0
     return -num if is_neg else num
@@ -332,6 +352,97 @@ def parse_teammate_customers_csv(file_path: Path) -> dict:
     }
 
 
+def parse_fs002_sales_csv(
+    file_path: Path,
+    item_code: str = DEFAULT_FS002_ITEM_CODE,
+    uom: str = DEFAULT_FS002_UOM,
+    branch_filter: str = "",
+) -> dict:
+    rows = parse_csv_rows(file_path)
+    location, parsed_date = extract_location_and_date(rows)
+    h_idx = find_header_index(rows, ("item code", "qty"))
+    if h_idx == -1:
+        return {"location": location, "date": parsed_date, "qty": 0, "matched_rows": 0}
+
+    header = [h.lower().strip() for h in rows[h_idx]]
+    super_header = [h.lower().strip() for h in rows[h_idx - 1]] if h_idx > 0 else []
+
+    store_col = next((i for i, h in enumerate(header) if h == "store" or "store" in h or "location" in h), -1)
+    item_col = next((i for i, h in enumerate(header) if "item code" in h), -1)
+    uom_col = next((i for i, h in enumerate(header) if h == "uom" or "unit" in h), -1)
+
+    qty_indices = [i for i, h in enumerate(header) if h == "qty" or h.startswith("qty ") or "sales qty" in h or "sold qty" in h]
+    if not qty_indices:
+        qty_indices = [i for i, h in enumerate(header) if "qty" in h]
+
+    qty_col = -1
+    if qty_indices:
+        # Prefer the Qty column whose super-header row marks it as Grand Total / Total
+        gt_candidates = [
+            i for i in qty_indices
+            if i < len(super_header) and "grand total" in super_header[i]
+        ]
+        if gt_candidates:
+            qty_col = gt_candidates[-1]
+        else:
+            tot_candidates = [
+                i for i in qty_indices
+                if i < len(super_header) and "total" in super_header[i]
+            ]
+            qty_col = tot_candidates[-1] if tot_candidates else qty_indices[-1]
+
+    if item_col == -1 or qty_col == -1:
+        return {"location": location, "date": parsed_date, "qty": 0, "matched_rows": 0}
+
+    def col_val(row: list[str], idx: int) -> str:
+        return row[idx] if 0 <= idx < len(row) else ""
+
+    code_u = item_code.strip().upper()
+    uom_u = uom.strip().upper()
+    combined_pat = re.compile(rf"^{re.escape(code_u)}\s*[-–]\s*{re.escape(uom_u)}$")
+    branch_target = resolve_branch_name(branch_filter, branch_filter) if branch_filter else ""
+
+    current_store = ""
+    total_qty = 0.0
+    matched_rows = 0
+
+    for row in rows[h_idx + 1 :]:
+        raw_store = col_val(row, store_col).strip()
+        raw_item = col_val(row, item_col).strip()
+        raw_uom = col_val(row, uom_col).strip()
+
+        if "total" in raw_store.lower() or "total" in raw_item.lower():
+            continue
+
+        if raw_store:
+            current_store = raw_store
+
+        if not raw_item:
+            continue
+
+        if branch_target and current_store:
+            row_branch = resolve_branch_name(current_store, "")
+            if row_branch and row_branch != branch_target:
+                continue
+
+        norm_item = re.sub(r"\s+", " ", raw_item.upper())
+        is_match = bool(combined_pat.fullmatch(norm_item)) or (
+            uom_col != -1 and norm_item == code_u and raw_uom.upper() == uom_u
+        )
+        if not is_match:
+            continue
+
+        total_qty += clean_qty(col_val(row, qty_col))
+        matched_rows += 1
+
+    return {
+        "location": location,
+        "date": parsed_date,
+        "qty": max(0, int(round(total_qty))),
+        "matched_rows": matched_rows,
+    }
+
+
 def build_upload_payload(
     daily_csv: Path,
     cust_csv: Path,
@@ -341,6 +452,8 @@ def build_upload_payload(
     sync_token: str,
     force_automated: bool,
     auto_pmg_count: int | None = None,
+    items_csv: Path | None = None,
+    fs002_qty_override: int | None = None,
 ) -> dict:
     f1 = parse_daily_sales_csv(daily_csv)
     f2 = parse_teammate_customers_csv(cust_csv)
@@ -424,6 +537,11 @@ def build_upload_payload(
         },
         "lastYear": ly,
     }
+    if fs002_qty_override is not None:
+        payload["fs002Qty"] = max(0, int(fs002_qty_override))
+    elif items_csv and items_csv.exists():
+        fs002_res = parse_fs002_sales_csv(items_csv, branch_filter=resolved_branch)
+        payload["fs002Qty"] = fs002_res["qty"]
     if auto_pmg_count is not None:
         payload["pmgCount"] = int(auto_pmg_count)
         payload["pmgCountIfMissing"] = True
@@ -608,6 +726,22 @@ def wait_for_report_ready(
     page1.wait_for_timeout(1500)
 
 
+def select_kota_sentosa_branch(page1) -> None:
+    branch_dropdown = page1.locator("#ctl00_ContentPlaceHolder1_ctl02_BranchChkBoxList1_DropDownEdit")
+    branch_dropdown.wait_for(state="visible", timeout=60000)
+    page1.wait_for_timeout(1500)
+    try:
+        branch_dropdown.get_by_role("img", name="v").click(timeout=10000)
+    except Exception:
+        branch_dropdown.get_by_role("cell", name="v").click(timeout=10000)
+    page1.wait_for_timeout(1000)
+
+    branch_option = page1.locator(BRANCH_CHECKBOX_SELECTOR)
+    branch_option.wait_for(state="visible", timeout=60000)
+    branch_option.click()
+    page1.wait_for_timeout(1000)
+
+
 def download_reports_via_playwright(
     target_date: date,
     xilnex_user: str,
@@ -616,7 +750,7 @@ def download_reports_via_playwright(
     download_dir: Path,
     drive_gas_url: str,
     drive_gas_token: str,
-) -> tuple[Path, Path, Path]:
+) -> tuple[Path, Path, Path, Path | None]:
     from playwright.sync_api import sync_playwright
 
     daily_date_str = f"{target_date.day}/{target_date.month}/{target_date.year}"
@@ -626,6 +760,7 @@ def download_reports_via_playwright(
     daily_path = download_dir / "daily_sales.csv"
     ly_path = download_dir / "prev_year_mtd_sales.csv"
     cust_path = download_dir / "teammate_customers.csv"
+    item_sales_path: Path | None = download_dir / "item_sales.csv"
 
     print(
         f"Exporting Xilnex reports for MYT date {daily_date_str} "
@@ -700,16 +835,7 @@ def download_reports_via_playwright(
         ).click()
         page1.wait_for_load_state("networkidle", timeout=60000)
 
-        branch_dropdown = page1.locator("#ctl00_ContentPlaceHolder1_ctl02_BranchChkBoxList1_DropDownEdit")
-        branch_dropdown.wait_for(state="visible", timeout=60000)
-        page1.wait_for_timeout(1500)
-        branch_dropdown.get_by_role("img", name="v").click()
-        page1.wait_for_timeout(1000)
-
-        branch_option = page1.locator(BRANCH_CHECKBOX_SELECTOR)
-        branch_option.wait_for(state="visible", timeout=60000)
-        branch_option.click()
-        page1.wait_for_timeout(1000)
+        select_kota_sentosa_branch(page1)
 
         fill_report_dates(page1, daily_date_str, daily_date_str)
         page1.get_by_role("button", name="Query Report").click()
@@ -724,10 +850,35 @@ def download_reports_via_playwright(
             except Exception as exc:
                 print(f"Warning: Drive backup skipped for teammate_customers.csv: {exc}")
 
+        # 4. Sales Performance by Teammate Per Store (ITEMS) — for FS002 Glucose Test Qty
+        try:
+            print(f"Downloading Item Sales report for FS002 ({daily_date_str})...")
+            page1.get_by_role("link", name="Back To Main").click()
+            page1.get_by_role("link", name=ITEMS_REPORT_LINK_NAME).click()
+            page1.wait_for_load_state("networkidle", timeout=60000)
+
+            select_kota_sentosa_branch(page1)
+
+            fill_report_dates(page1, daily_date_str, daily_date_str)
+            page1.get_by_role("button", name="Query Report").click()
+            wait_for_report_ready(page1, extra_wait_ms=4500, max_wait_seconds=180, retry_query_if_unavailable=True)
+
+            with page1.expect_download(timeout=180000) as download3_info:
+                page1.get_by_role("button", name="Export").click()
+            download3_info.value.save_as(str(item_sales_path))
+            if drive_gas_url and drive_gas_token:
+                try:
+                    upload_file_to_drive(item_sales_path, drive_gas_url, drive_gas_token)
+                except Exception as exc:
+                    print(f"Warning: Drive backup skipped for item_sales.csv: {exc}")
+        except Exception as exc:
+            print(f"Warning: Step 4 Item Sales (FS002) export skipped due to error: {exc}")
+            item_sales_path = None
+
         context.close()
         browser.close()
 
-    return daily_path, ly_path, cust_path
+    return daily_path, ly_path, cust_path, item_sales_path
 
 
 def main() -> int:
@@ -736,6 +887,8 @@ def main() -> int:
     parser.add_argument("--branch", default=os.environ.get("PMG_BRANCH", DEFAULT_BRANCH), help="Branch name")
     parser.add_argument("--from-dir", default="", help="Offline directory containing daily_sales.csv, teammate_customers.csv, optional prev_year_mtd_sales.csv")
     parser.add_argument("--ly-csv", default="", help="Override path to prev_year_mtd_sales.csv")
+    parser.add_argument("--items-csv", default="", help="Override path to item_sales.csv (ITEMS report for FS002)")
+    parser.add_argument("--fs002-qty", type=int, default=None, help="Explicit FS002 Glucose Test daily qty override")
     parser.add_argument("--no-random-app", action="store_true", help="Disable auto random 0-3 PMG App estimate")
     parser.add_argument("--auto-pmg-app", action="store_true", help="Enable auto random 0-3 PMG App estimate even in --from-dir mode")
     parser.add_argument("--allow-empty", action="store_true", help="Allow uploading zero-sales/empty reports (disabled by default for safety)")
@@ -760,17 +913,29 @@ def main() -> int:
             write_github_outputs({"synced": "false", "skipped": "true"})
             return 0
 
+    items_csv: Path | None = None
     if args.from_dir:
         src_dir = Path(args.from_dir)
         daily_csv = src_dir / "daily_sales.csv"
         cust_csv = src_dir / "teammate_customers.csv"
         ly_csv = Path(args.ly_csv) if args.ly_csv else (src_dir / "prev_year_mtd_sales.csv")
+        if args.items_csv:
+            items_csv = Path(args.items_csv)
+        else:
+            candidate_items = src_dir / "item_sales.csv"
+            if candidate_items.exists():
+                items_csv = candidate_items
+            else:
+                matches = sorted(p for p in src_dir.glob("*.csv") if "items" in p.name.lower())
+                items_csv = matches[0] if matches else None
         if not daily_csv.exists():
             raise FileNotFoundError(f"Missing {daily_csv}")
         if not cust_csv.exists():
             raise FileNotFoundError(f"Missing {cust_csv}")
         if ly_csv and not ly_csv.exists():
             ly_csv = None
+        if items_csv and not items_csv.exists():
+            items_csv = None
         force_automated = False
     else:
         xilnex_user = os.environ.get("XILNEX_USER", "").strip()
@@ -780,7 +945,7 @@ def main() -> int:
                 "XILNEX_USER and XILNEX_PASS environment variables are required "
                 "(configure them as GitHub Actions Secrets)."
             )
-        daily_csv, ly_csv, cust_csv = download_reports_via_playwright(
+        daily_csv, ly_csv, cust_csv, items_csv = download_reports_via_playwright(
             target_date=target_date,
             xilnex_user=xilnex_user,
             xilnex_pass=xilnex_pass,
@@ -791,6 +956,8 @@ def main() -> int:
         )
         if args.ly_csv:
             ly_csv = Path(args.ly_csv)
+        if args.items_csv:
+            items_csv = Path(args.items_csv)
         force_automated = True
 
     use_auto_app = (not args.no_random_app) and auto_random_env and ((not args.from_dir) or args.auto_pmg_app)
@@ -807,6 +974,8 @@ def main() -> int:
         sync_token=sync_token,
         force_automated=force_automated,
         auto_pmg_count=auto_pmg_count,
+        items_csv=items_csv,
+        fs002_qty_override=args.fs002_qty,
     )
 
     st = payload["storeTotals"]
@@ -818,6 +987,10 @@ def main() -> int:
         f"TS: RM {st['ts']:,.2f} | HB: RM {st['hb']:,.2f} ({hb_pct}%) "
         f"| HM: RM {st['hm']:,.2f} | Cust: {st['cust']}"
     )
+    if "fs002Qty" in payload:
+        print(f"FS002 Glucose Test (day): {payload['fs002Qty']}")
+    else:
+        print("FS002 Glucose Test (day): not included (item sales CSV unavailable)")
     print(
         f"LY MTD: TS RM {ly['mtdTs']:,.2f} | HB RM {ly['mtdHb']:,.2f} | HM RM {ly['mtdHm']:,.2f}"
     )
@@ -849,13 +1022,19 @@ def main() -> int:
     if effective_pmg is None:
         effective_pmg = auto_pmg_count if auto_pmg_count is not None else 0
 
+    effective_fs002 = result.get("fs002Qty")
+    if effective_fs002 is None:
+        effective_fs002 = payload.get("fs002Qty", 0)
+
     mtd = result.get("mtd") or {}
+    mtd_fs002 = int(mtd.get("fs002", 0) or 0)
     print(f"Uploaded successfully: {result.get('message')}")
     print(
         f"Sheet MTD -> TS: RM {float(mtd.get('ts', 0)):,.2f} "
         f"| HB: RM {float(mtd.get('hb', 0)):,.2f} "
         f"| HM: RM {float(mtd.get('hm', 0)):,.2f} "
-        f"| Cust: {mtd.get('cust', 0)} | PMG App (day): {effective_pmg}"
+        f"| Cust: {mtd.get('cust', 0)} | PMG App (day): {effective_pmg} "
+        f"| FS002 (day): {effective_fs002} | FS002 (MTD): {mtd_fs002}"
     )
 
     write_github_outputs(
@@ -869,13 +1048,15 @@ def main() -> int:
             "hb_pct": hb_pct,
             "total_cust": st["cust"],
             "pmg_app": effective_pmg,
+            "fs002_qty": effective_fs002,
+            "mtd_fs002": mtd_fs002,
             "mtd_ts": f"{float(mtd.get('ts', 0)):,.2f}",
             "mtd_hb": f"{float(mtd.get('hb', 0)):,.2f}",
         }
     )
 
     if not args.from_dir:
-        for p in (daily_csv, cust_csv, ly_csv):
+        for p in (daily_csv, cust_csv, ly_csv, items_csv):
             if p:
                 try:
                     p.unlink(missing_ok=True)

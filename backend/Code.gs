@@ -25,7 +25,7 @@ function doPost(e) {
     }
 
     if (request.action === "saveActionPlan") {
-      return ContentService.createTextOutput(JSON.stringify(saveActionPlan(request.branch, request.plans, request.pmgCount, request.date)))
+      return ContentService.createTextOutput(JSON.stringify(saveActionPlan(request.branch, request.plans, request.pmgCount, request.date, request.fs002Qty)))
         .setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -406,7 +406,7 @@ function normalizeDateKey(val) {
   return s;
 }
 
-function saveActionPlan(branch, plans, pmgCount, dateStr) {
+function saveActionPlan(branch, plans, pmgCount, dateStr, fs002Qty) {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const branchUpper = String(branch).trim().toUpperCase();
   
@@ -446,6 +446,31 @@ function saveActionPlan(branch, plans, pmgCount, dateStr) {
     }
     if (!pmgFound) {
       pmgSheet.appendRow([targetDateKey, branch, pmgCount]);
+    }
+  }
+
+  // 3. Save FS002 Glucose Test Qty (Only if explicitly provided)
+  if (fs002Qty !== undefined && fs002Qty !== null && fs002Qty !== "") {
+    let fs002Sheet = ss.getSheetByName("FS002_Tests");
+    if (!fs002Sheet) {
+      fs002Sheet = ss.insertSheet("FS002_Tests");
+      fs002Sheet.appendRow(["Date", "Branch", "Qty"]);
+    }
+    const fsData = fs002Sheet.getDataRange().getValues();
+    const targetDateKey = normalizeDateKey(dateStr || new Date());
+    const qtyVal = Math.max(0, Math.round(parseFloat(fs002Qty) || 0));
+    let fsFound = false;
+    for (let i = 1; i < fsData.length; i++) {
+      const rowDateKey = normalizeDateKey(fsData[i][0]);
+      if (rowDateKey === targetDateKey && String(fsData[i][1]).trim().toUpperCase() === branchUpper) {
+        fs002Sheet.getRange(i + 1, 1).setValue(targetDateKey);
+        fs002Sheet.getRange(i + 1, 3).setValue(qtyVal);
+        fsFound = true;
+        break;
+      }
+    }
+    if (!fsFound) {
+      fs002Sheet.appendRow([targetDateKey, branch, qtyVal]);
     }
   }
 
@@ -561,6 +586,22 @@ function getDashboardData(requestedBranch, role, username) {
   }
   let pmgAppsMap = pmgAppsByBranch[reqBranchUpper] || {};
 
+  // 2b. Fetch FS002 Glucose Test History (Daily & MTD per Branch)
+  let fs002ByBranch = {};
+  const fs002Sheet = ss.getSheetByName("FS002_Tests");
+  if (fs002Sheet) {
+    const fs002Data = fs002Sheet.getDataRange().getValues();
+    for (let i = 1; i < fs002Data.length; i++) {
+      let bUpper = String(fs002Data[i][1] || "").trim().toUpperCase();
+      let dKey = normalizeDateKey(fs002Data[i][0]);
+      if (bUpper && dKey) {
+        if (!fs002ByBranch[bUpper]) fs002ByBranch[bUpper] = {};
+        fs002ByBranch[bUpper][dKey] = parseInt(fs002Data[i][2], 10) || 0;
+      }
+    }
+  }
+  let fs002Map = fs002ByBranch[reqBranchUpper] || {};
+
   // 3. Fetch Branch Summary
   const summaryData = ss.getSheetByName("BranchSummary").getDataRange().getValues();
   let summary = {};
@@ -576,13 +617,22 @@ function getDashboardData(requestedBranch, role, username) {
           branchMtdPmgApp += (parseInt(branchApps[dKey], 10) || 0);
         }
       });
+      const branchFs002 = fs002ByBranch[bNameUpper] || {};
+      let branchMtdFs002 = 0;
+      Object.keys(branchFs002).forEach(function(dKey) {
+        if (dKey.substring(0, 7) === currentYearMonthPrefix && dKey <= todayMytKey) {
+          branchMtdFs002 += (parseInt(branchFs002[dKey], 10) || 0);
+        }
+      });
       summary[bNameUpper] = {
         date: summaryData[i][0], 
         mtdTs: summaryData[i][2] || 0, mtdHb: summaryData[i][3] || 0, mtdHm: summaryData[i][4] || 0, 
         mtdCust: summaryData[i][5] || 0, lyMtd: summaryData[i][6] || 0, lyMtdHb: summaryData[i][7] || 0, 
         lyMtdHm: summaryData[i][8] || 0, recommendation: summaryData[i][9] || summaryData[i][7] || "", 
         pmgApp: branchApps[todayMytKey] || 0,
-        mtdPmgApp: branchMtdPmgApp
+        mtdPmgApp: branchMtdPmgApp,
+        fs002: branchFs002[todayMytKey] || 0,
+        mtdFs002: branchMtdFs002
       };
     }
   }
@@ -666,7 +716,7 @@ function getDashboardData(requestedBranch, role, username) {
 
       let dateKey = normalizeDateKey(salesData[i][0]) || normalizeDateKey(rowDate);
       if (!dailyHistoryMap[dateKey]) {
-        dailyHistoryMap[dateKey] = { date: rowDate, ts: 0, hb: 0, hm: 0, cust: 0, pmgApp: pmgAppsMap[dateKey] || 0 };
+        dailyHistoryMap[dateKey] = { date: rowDate, ts: 0, hb: 0, hm: 0, cust: 0, pmgApp: pmgAppsMap[dateKey] || 0, fs002: fs002Map[dateKey] || 0 };
       }
       dailyHistoryMap[dateKey].ts += ts; dailyHistoryMap[dateKey].hb += hb;
       dailyHistoryMap[dateKey].hm += hm; dailyHistoryMap[dateKey].cust += cust;
@@ -746,6 +796,7 @@ function getDashboardData(requestedBranch, role, username) {
     actionPlan: actionPlan, amNote: amNote, branches: originalBranchNames, currentDay: currentDayOfMonth,
     daysInMonth: daysInMonth, pendingUsers: pendingUsers,
     pmgApps: pmgAppsMap,
+    fs002Tests: fs002Map,
     geminiKey: scriptKey,
     oneSignalAppId: PropertiesService.getScriptProperties().getProperty("ONESIGNAL_APP_ID") || "",
     dailyBriefing: getDailyBriefing(reqBranchUpper),
@@ -1402,6 +1453,7 @@ function uploadDailySales(req) {
     const storeTotals = req.storeTotals || {};
     const lastYear = req.lastYear || {};
     const pmgCount = req.pmgCount;
+    const fs002Qty = req.fs002Qty;
     const aiRecommendation = req.aiRecommendation || "";
 
     // 1. UPDATE DailySales IDEMPOTENTLY
@@ -1553,6 +1605,54 @@ function uploadDailySales(req) {
       }
     }
 
+    // 5. UPDATE FS002_Tests IF PROVIDED & COMPUTE MTD
+    let effectiveFs002Qty = null;
+    let mtdFs002 = 0;
+    let fs002Sheet = ss.getSheetByName("FS002_Tests");
+    if (fs002Qty !== undefined && fs002Qty !== null && fs002Qty !== "") {
+      if (!fs002Sheet) {
+        fs002Sheet = ss.insertSheet("FS002_Tests");
+        fs002Sheet.appendRow(["Date", "Branch", "Qty"]);
+      }
+      const fsData = fs002Sheet.getDataRange().getValues();
+      let fsFound = false;
+      const qtyVal = Math.max(0, Math.round(parseFloat(fs002Qty) || 0));
+      for (let f = 1; f < fsData.length; f++) {
+        const fDateKey = normalizeDateKey(fsData[f][0]);
+        const fBranchUpper = String(fsData[f][1]).trim().toUpperCase();
+        if (fDateKey === targetDateKey && fBranchUpper === branchUpper) {
+          fs002Sheet.getRange(f + 1, 1).setValue(targetDateKey);
+          fs002Sheet.getRange(f + 1, 3).setValue(qtyVal);
+          fsFound = true;
+          break;
+        }
+      }
+      if (!fsFound) {
+        fs002Sheet.appendRow([targetDateKey, branch, qtyVal]);
+      }
+      effectiveFs002Qty = qtyVal;
+    }
+
+    if (fs002Sheet) {
+      const fsAll = fs002Sheet.getDataRange().getValues();
+      for (let f = 1; f < fsAll.length; f++) {
+        const fDateKey = normalizeDateKey(fsAll[f][0]);
+        const fBranchUpper = String(fsAll[f][1]).trim().toUpperCase();
+        if (fBranchUpper === branchUpper && fDateKey) {
+          const fParts = fDateKey.split("-");
+          const rowY = parseInt(fParts[0], 10);
+          const rowM = parseInt(fParts[1], 10);
+          const rowQty = parseInt(fsAll[f][2], 10) || 0;
+          if (rowY === tYear && rowM === tMonth) {
+            mtdFs002 += rowQty;
+          }
+          if (effectiveFs002Qty === null && fDateKey === targetDateKey) {
+            effectiveFs002Qty = rowQty;
+          }
+        }
+      }
+    }
+
     return {
       success: true,
       message: "Successfully synchronized sales for " + displayDate + " (" + branch + ")!",
@@ -1560,11 +1660,13 @@ function uploadDailySales(req) {
       branch: branch,
       staffCount: staffSales.length,
       pmgCount: effectivePmgCount,
+      fs002Qty: effectiveFs002Qty,
       mtd: {
         ts: mtdTs,
         hb: mtdHb,
         hm: mtdHm,
-        cust: mtdCust
+        cust: mtdCust,
+        fs002: mtdFs002
       }
     };
   } catch (err) {
