@@ -10,7 +10,7 @@
   <meta http-equiv="Expires" content="0">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=82.1">
+  <link rel="stylesheet" href="./styles.css?v=83.0">
   <script>
     // Register Native PMG Service Worker with immediate cache-bypassing update check
     if ('serviceWorker' in navigator) {
@@ -24,7 +24,7 @@
       window.addEventListener('load', function() {
         const isGhPages = window.location.hostname.includes("github.io");
         const swScope = isGhPages ? "/pmgareasales/" : "/";
-        navigator.serviceWorker.register('./sw.js?v=82.1', { scope: swScope, updateViaCache: 'none' })
+        navigator.serviceWorker.register('./sw.js?v=83.0', { scope: swScope, updateViaCache: 'none' })
           .then(function(reg) {
             console.log("Native PMG Service Worker active on scope:", reg.scope);
             try { reg.update(); } catch(e) {}
@@ -350,8 +350,8 @@
         </div>
 
         <div style="font-size: 0.75rem; color: #64748b; line-height: 1.4; margin-top: 4px;">
-          (You can select 1 to 3 CSV files together, or add them one by one)<br>
-          • <b>Daily Sales reporting</b> &nbsp;|&nbsp; • <b>SALES PERFORMANCE BY TEAMMATE</b> &nbsp;|&nbsp; • <b>Last Year</b>
+          (You can select 1 to 4 CSV files together, or add them one by one)<br>
+          • <b>Daily Sales reporting</b> &nbsp;|&nbsp; • <b>SALES PERFORMANCE BY TEAMMATE</b> &nbsp;|&nbsp; • <b>Last Year</b> &nbsp;|&nbsp; • <b>ITEMS (FS002)</b>
         </div>
       </label>
 
@@ -368,11 +368,19 @@
           <div id="previewFileBadges" style="display: flex; gap: 4px; font-size: 0.7rem;"></div>
         </div>
 
-        <div style="margin-bottom: 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px;">
-          <label style="font-size: 0.82rem; font-weight: 800; color: #991b1b; display: block; margin-bottom: 4px;">
-            📱 PMG Medicare App New Registrations on this day:
-          </label>
-          <input type="number" id="uploadPmgAppInput" class="input-field" placeholder="Enter app count (e.g. 2)" min="0" style="margin: 0; padding: 8px 12px; font-size: 0.9rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px;">
+          <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px;">
+            <label for="uploadPmgAppInput" style="font-size: 0.82rem; font-weight: 800; color: #991b1b; display: block; margin-bottom: 4px;">
+              📱 PMG Medicare App New Registrations on this day:
+            </label>
+            <input type="number" id="uploadPmgAppInput" name="uploadPmgAppCount" class="input-field" placeholder="Enter app count (e.g. 2)" min="0" inputmode="numeric" style="margin: 0; padding: 8px 12px; font-size: max(1rem, 0.9rem);">
+          </div>
+          <div style="background: #ecfeff; border: 1px solid #a5f3fc; border-radius: 8px; padding: 10px;">
+            <label for="uploadFs002Input" style="font-size: 0.82rem; font-weight: 800; color: #155e75; display: block; margin-bottom: 4px;">
+              🩸 FS002 Glucose Test Qty on this day:
+            </label>
+            <input type="number" id="uploadFs002Input" name="uploadFs002Qty" class="input-field" placeholder="Enter FS002 qty (e.g. 4)" min="0" inputmode="numeric" style="margin: 0; padding: 8px 12px; font-size: max(1rem, 0.9rem);">
+          </div>
         </div>
 
         <!-- Totals Cards -->
@@ -403,10 +411,10 @@
 
         <!-- Sync Button -->
         <div style="display: flex; gap: 10px;">
-          <button class="btn" id="confirmUploadSyncBtn" style="flex: 1; background: #16a34a; font-weight: 800; padding: 12px; margin: 0;" onclick="submitSalesUpload()">
+          <button type="button" class="btn" id="confirmUploadSyncBtn" style="flex: 1; background: #16a34a; font-weight: 800; padding: 12px; margin: 0;" onclick="submitSalesUpload()">
             🚀 Confirm & Synchronize to Google Sheets
           </button>
-          <button class="btn-logout" style="padding: 12px 18px; margin: 0;" onclick="closeUploadSalesModal()">Cancel</button>
+          <button type="button" class="btn-logout" style="padding: 12px 18px; margin: 0;" onclick="closeUploadSalesModal()">Cancel</button>
         </div>
       </div>
     </div>
@@ -427,12 +435,14 @@
         <button type="button" class="btn-logout" style="padding: 4px 10px; margin: 0; font-size: 0.85rem;" onclick="closeDailyBriefingModal()">✕</button>
       </div>
 
-      <!-- Quick Action: PMG Medicare App count, S.M.A.R.T. Template & Director Report link -->
+      <!-- Quick Action: PMG Medicare App count, FS002 count, S.M.A.R.T. Template & Director Report link -->
       <div style="background: #fdf4ff; border: 1.5px solid #f0abfc; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 0.85rem; font-weight: 800; color: #86198f;">📱 PMG Medicare App Installs:</span>
-          <input type="number" id="briefingPmgAppInput" class="input-field" placeholder="0" min="0" style="width: 70px; margin: 0; padding: 4px 8px; font-weight: 800; text-align: center; border: 1.5px solid #d946ef;">
-          <button type="button" class="btn" style="background: #a21caf; color: white; padding: 6px 12px; margin: 0; font-size: 0.75rem; font-weight: bold;" onclick="saveBriefingPmgApp()">💾 Save App Count</button>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <label for="briefingPmgAppInput" style="font-size: 0.85rem; font-weight: 800; color: #86198f;">📱 PMG App:</label>
+          <input type="number" id="briefingPmgAppInput" name="briefingPmgAppCount" class="input-field" placeholder="0" min="0" inputmode="numeric" style="width: 70px; margin: 0; padding: 4px 8px; font-weight: 800; text-align: center; border: 1.5px solid #d946ef;">
+          <label for="briefingFs002Input" style="font-size: 0.85rem; font-weight: 800; color: #155e75;">🩸 FS002:</label>
+          <input type="number" id="briefingFs002Input" name="briefingFs002Qty" class="input-field" placeholder="0" min="0" inputmode="numeric" style="width: 70px; margin: 0; padding: 4px 8px; font-weight: 800; text-align: center; border: 1.5px solid #06b6d4;">
+          <button type="button" class="btn" style="background: #a21caf; color: white; padding: 6px 12px; margin: 0; font-size: 0.75rem; font-weight: bold;" onclick="saveBriefingPmgApp()">💾 Save Counts</button>
         </div>
         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
           <button type="button" class="btn" style="background: #0284c7; color: white; padding: 6px 12px; margin: 0; font-size: 0.75rem; font-weight: 800;" onclick="applySmartBriefingTemplate()">✨ Load S.M.A.R.T. Template</button>
@@ -525,7 +535,7 @@
     <div id="lastUpdated" class="sync-status">Waiting for login...</div>
     <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
       <button class="btn-logout" id="pushNotifyBtn" style="background:#0284c7; display:flex; align-items:center; gap:5px;" onclick="openPushModal()">🔔 Alerts</button>
-      <button class="btn-logout" style="background:#0f766e;" onclick="forceUpdatePmgApp()">🔄 v82.1</button>
+      <button class="btn-logout" style="background:#0f766e;" onclick="forceUpdatePmgApp()">🔄 v83.0</button>
       <button class="btn-logout" id="installAppBtn" style="display:none; background:#2e7d32;" onclick="installPWA()">📲 Install App</button>
       <button class="btn-logout" onclick="logout()">Logout</button>
     </div>
@@ -1219,11 +1229,11 @@
   </div>
 
   <script src="./data/house_brands.js"></script>
-  <script src="./data/clinical_upsell_modules.js?v=82.1"></script>
-  <script src="./data/dpos_week1.js?v=82.1"></script>
-  <script src="./data/dpos_localized_quizzes.js?v=82.1"></script>
-  <script src="./data/dpos_catalog.js?v=82.1"></script>
-  <script src="./dpos.js?v=82.1"></script>
-  <script src="./app.js?v=82.1"></script>
+  <script src="./data/clinical_upsell_modules.js?v=83.0"></script>
+  <script src="./data/dpos_week1.js?v=83.0"></script>
+  <script src="./data/dpos_localized_quizzes.js?v=83.0"></script>
+  <script src="./data/dpos_catalog.js?v=83.0"></script>
+  <script src="./dpos.js?v=83.0"></script>
+  <script src="./app.js?v=83.0"></script>
 </body>
 </html>

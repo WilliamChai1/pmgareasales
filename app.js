@@ -537,6 +537,148 @@ function getMtdPmgApp(branchName, year, month, upToDay) {
   return mtdSum;
 }
 
+function getActiveFs002(branchName) {
+  const bKey = findBranchKey(currentData && currentData.summary, branchName || selectedBranch) || "KOTA SENTOSA";
+  const sumObj = (currentData && currentData.summary && currentData.summary[bKey]) || {};
+  const todayIsoKey = formatMytIsoDate(new Date());
+  const todayLocalVal = localStorage.getItem("pmg_fs002_tests_" + bKey + "_" + todayIsoKey);
+  if (currentData && currentData.fs002Tests && currentData.fs002Tests[todayIsoKey] !== undefined && currentData.fs002Tests[todayIsoKey] !== null) {
+    return Number(currentData.fs002Tests[todayIsoKey]) || 0;
+  }
+  if (sumObj.fs002 !== undefined && sumObj.fs002 !== null) {
+    return Number(sumObj.fs002) || 0;
+  }
+  if (todayLocalVal !== null && todayLocalVal !== undefined && !isNaN(Number(todayLocalVal))) {
+    return Number(todayLocalVal) || 0;
+  }
+  return 0;
+}
+
+function getMtdFs002(branchName, year, month, upToDay) {
+  const bKey = findBranchKey(currentData && currentData.summary, branchName || selectedBranch) || "KOTA SENTOSA";
+  const sumObj = (currentData && currentData.summary && currentData.summary[bKey]) || {};
+  const historyData = (currentData && Array.isArray(currentData.history)) ? currentData.history : [];
+  const targetYear = year !== undefined ? year : parseMytDate(new Date()).year;
+  const targetMonth = month !== undefined ? month : parseMytDate(new Date()).month;
+  const maxDay = upToDay !== undefined ? upToDay : parseMytDate(new Date()).day;
+
+  const monthHistory = historyData.filter(h => {
+    const md = parseMytDate(h.date);
+    return md && md.year === targetYear && md.month === targetMonth;
+  });
+
+  let mtdSum = 0;
+  for (let d = 1; d <= maxDay; d++) {
+    const dayIsoKey = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const matched = monthHistory.find(h => {
+      const md = parseMytDate(h.date);
+      return md && md.day === d;
+    });
+    const storedDayVal = localStorage.getItem("pmg_fs002_tests_" + bKey + "_" + dayIsoKey);
+
+    let dayVal = 0;
+    if (currentData && currentData.fs002Tests && currentData.fs002Tests[dayIsoKey] !== undefined && currentData.fs002Tests[dayIsoKey] !== null) {
+      dayVal = Number(currentData.fs002Tests[dayIsoKey]) || 0;
+    } else if (matched && matched.fs002 !== undefined && matched.fs002 !== null) {
+      dayVal = Number(matched.fs002) || 0;
+    } else if (storedDayVal !== null && storedDayVal !== undefined && !isNaN(Number(storedDayVal))) {
+      dayVal = Number(storedDayVal) || 0;
+    }
+    mtdSum += dayVal;
+  }
+
+  if (mtdSum === 0 && sumObj.mtdFs002 !== undefined && sumObj.mtdFs002 !== null && Number(sumObj.mtdFs002) > 0) {
+    return Number(sumObj.mtdFs002);
+  }
+  return mtdSum;
+}
+
+function parseFs002FromCsvRows(rows, targetBranch) {
+  if (!Array.isArray(rows) || rows.length === 0) return 0;
+
+  let hIdx = -1;
+  for (let i = 0; i < rows.length; i++) {
+    const joined = (rows[i] || []).join(',').toLowerCase();
+    if (joined.includes('item code') && joined.includes('qty')) {
+      hIdx = i;
+      break;
+    }
+  }
+  if (hIdx === -1) return 0;
+
+  const header = (rows[hIdx] || []).map(h => String(h || '').trim().toLowerCase());
+  const superHeader = hIdx > 0 ? (rows[hIdx - 1] || []).map(h => String(h || '').trim().toLowerCase()) : [];
+
+  const storeCol = header.findIndex(h => h === 'store' || h.includes('store') || h.includes('location'));
+  const itemCol = header.findIndex(h => h.includes('item code'));
+  const uomCol = header.findIndex(h => h === 'uom' || h.includes('unit'));
+
+  let qtyIndices = header.map((h, i) => (h === 'qty' || h.startsWith('qty ') || h.includes('sales qty') || h.includes('sold qty') ? i : -1)).filter(i => i >= 0);
+  if (qtyIndices.length === 0) {
+    qtyIndices = header.map((h, i) => (h.includes('qty') ? i : -1)).filter(i => i >= 0);
+  }
+
+  let qtyCol = -1;
+  if (qtyIndices.length > 0) {
+    const gtCandidates = qtyIndices.filter(i => i < superHeader.length && superHeader[i].includes('grand total'));
+    if (gtCandidates.length > 0) {
+      qtyCol = gtCandidates[gtCandidates.length - 1];
+    } else {
+      const totCandidates = qtyIndices.filter(i => i < superHeader.length && superHeader[i].includes('total'));
+      qtyCol = totCandidates.length > 0 ? totCandidates[totCandidates.length - 1] : qtyIndices[qtyIndices.length - 1];
+    }
+  }
+  if (itemCol === -1 || qtyCol === -1) return 0;
+
+  const resolveBranchShort = (loc) => {
+    const u = String(loc || '').toUpperCase();
+    if (u.includes('SENTOSA')) return 'Kota Sentosa';
+    if (u.includes('METROCITY')) return 'Metrocity';
+    if (u.includes('MEDAN')) return 'Medan Universiti';
+    if (u.includes('MALIHAH')) return 'Malihah';
+    if (u.includes('MOYAN')) return 'Sungai Moyan';
+    if (u.includes('ASTANA')) return 'Astana';
+    if (u.includes('SAMARIANG') || u.includes('SEMARIANG')) return 'Bandar Baru Samariang';
+    return '';
+  };
+
+  const targetBranchNorm = targetBranch ? resolveBranchShort(targetBranch) : '';
+  const combinedPat = /^FS002\s*[-–]\s*EACH$/i;
+  let currentStore = '';
+  let sum = 0;
+
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const row = rows[i] || [];
+    const rawStore = storeCol >= 0 ? String(row[storeCol] || '').trim() : '';
+    const rawItem = String(row[itemCol] || '').trim();
+    const rawUom = uomCol >= 0 ? String(row[uomCol] || '').trim() : '';
+
+    if (rawStore.toLowerCase().includes('total') || rawItem.toLowerCase().includes('total')) continue;
+    if (rawStore) currentStore = rawStore;
+    if (!rawItem) continue;
+
+    if (targetBranchNorm && currentStore) {
+      const rowBranch = resolveBranchShort(currentStore);
+      if (rowBranch && rowBranch !== targetBranchNorm) continue;
+    }
+
+    const normItem = rawItem.replace(/\s+/g, ' ').toUpperCase();
+    const isMatch = combinedPat.test(normItem) || (uomCol >= 0 && normItem === 'FS002' && rawUom.toUpperCase() === 'EACH');
+    if (!isMatch) continue;
+
+    const rawQty = String(row[qtyCol] || '').trim();
+    if (!rawQty) continue;
+    const isNeg = (rawQty.startsWith('(') && rawQty.endsWith(')')) || rawQty.startsWith('-');
+    const cleaned = rawQty.replace(/[(),\s\-]/g, '');
+    const parsed = parseFloat(cleaned);
+    if (!isNaN(parsed)) {
+      sum += isNeg ? -parsed : parsed;
+    }
+  }
+
+  return Math.max(0, Math.round(sum));
+}
+
 // ─── STAFF DAILY RECONCILIATION & OFF-DUTY DEFENSE ENGINE ───────────
 function reconcileStaffDailySalesByLatestDate(staffList, historyData) {
   if (!Array.isArray(staffList) || staffList.length === 0) return staffList;
@@ -1731,10 +1873,13 @@ function parseAndPreviewAccumulatedFiles() {
   let file1 = null;
   let file2 = null;
   let file3 = null;
+  let file4 = null;
 
   for (const item of fileContents) {
     const lower = item.name.toLowerCase() + " " + item.text.substring(0, 1500).toLowerCase();
-    if (lower.includes("sales performance by teammate") || lower.includes("customers served") || lower.includes("sales person,(count)")) {
+    if (lower.includes("sales performance by teammate per store (items)") || lower.includes("item code equal fs002")) {
+      file4 = item;
+    } else if (lower.includes("sales performance by teammate") || lower.includes("customers served") || lower.includes("sales person,(count)")) {
       file2 = item;
     } else if (lower.includes("daily sales reporting")) {
       if (lower.includes("2025") || lower.includes("01/10/2025") || lower.includes("last year")) {
@@ -1745,13 +1890,16 @@ function parseAndPreviewAccumulatedFiles() {
     }
   }
 
-  if (!file1 && !file2) {
+  if ((!file1 && !file2) || !file4) {
     for (const item of fileContents) {
+      if (item === file1 || item === file2 || item === file3 || item === file4) continue;
       const rows = item.rows || [];
-      const headerStr = rows.slice(0, 15).map(r => r.join(',').toLowerCase()).join(' ');
-      if (headerStr.includes('sales item person') && headerStr.includes('grand total')) {
+      const headerStr = rows.slice(0, 25).map(r => r.join(',').toLowerCase()).join(' ');
+      if (!file4 && headerStr.includes('item code') && headerStr.includes('qty')) {
+        file4 = item;
+      } else if (!file1 && headerStr.includes('sales item person') && headerStr.includes('grand total')) {
         file1 = item;
-      } else if (headerStr.includes('sales person') && (headerStr.includes('sales no') || headerStr.includes('count'))) {
+      } else if (!file2 && headerStr.includes('sales person') && (headerStr.includes('sales no') || headerStr.includes('count'))) {
         file2 = item;
       }
     }
@@ -2001,6 +2149,12 @@ function parseAndPreviewAccumulatedFiles() {
   const existingPmgApp = (currentData && currentData.pmgApps && currentData.pmgApps[dateKey] !== undefined)
     ? currentData.pmgApps[dateKey]
     : getActivePmgApp(resolvedBranch);
+  const parsedFs002Qty = file4 ? parseFs002FromCsvRows(file4.rows, resolvedBranch) : null;
+  const existingFs002 = (parsedFs002Qty !== null)
+    ? parsedFs002Qty
+    : ((currentData && currentData.fs002Tests && currentData.fs002Tests[dateKey] !== undefined)
+      ? currentData.fs002Tests[dateKey]
+      : getActiveFs002(resolvedBranch));
 
   currentParsedUploadData = {
     date: dateFormatted,
@@ -2014,17 +2168,21 @@ function parseAndPreviewAccumulatedFiles() {
       cust: totalCust
     },
     lastYear: lastYearMtd,
+    fs002Qty: existingFs002,
     fileCount: fileContents.length
   };
 
   document.getElementById("previewDate").innerText = dateFormatted;
   document.getElementById("previewBranch").innerText = resolvedBranch;
   document.getElementById("uploadPmgAppInput").value = existingPmgApp;
+  const uploadFs002El = document.getElementById("uploadFs002Input");
+  if (uploadFs002El) uploadFs002El.value = existingFs002;
 
   const badges = [];
   if (file1) badges.push(`<span style="background:#dcfce7; color:#15803d; padding:2px 6px; border-radius:4px;">✓ Daily Sales (Item Types)</span>`);
   if (file2) badges.push(`<span style="background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:4px;">✓ Customer Counts</span>`);
   if (file3) badges.push(`<span style="background:#fef3c7; color:#b45309; padding:2px 6px; border-radius:4px;">✓ Last Year Comparison</span>`);
+  if (file4) badges.push(`<span style="background:#cffafe; color:#155e75; padding:2px 6px; border-radius:4px;">✓ FS002 Item Sales (${parsedFs002Qty})</span>`);
   document.getElementById("previewFileBadges").innerHTML = badges.join(" ");
 
   const totalHbPct = totalTs > 0 ? ((totalHb / totalTs) * 100).toFixed(1) : "0.0";
@@ -2054,8 +2212,11 @@ async function submitSalesUpload() {
     return;
   }
 
-  const pmgAppCount = Number(document.getElementById("uploadPmgAppInput").value) || 0;
+  const pmgAppCount = Math.max(0, parseInt(document.getElementById("uploadPmgAppInput").value, 10) || 0);
+  const uploadFs002El = document.getElementById("uploadFs002Input");
+  const fs002Qty = uploadFs002El ? Math.max(0, parseInt(uploadFs002El.value, 10) || 0) : null;
   currentParsedUploadData.pmgCount = pmgAppCount;
+  if (fs002Qty !== null) currentParsedUploadData.fs002Qty = fs002Qty;
 
   const btn = document.getElementById("confirmUploadSyncBtn");
   if (btn) {
@@ -2074,6 +2235,9 @@ async function submitSalesUpload() {
       lastYear: currentParsedUploadData.lastYear,
       pmgCount: pmgAppCount
     };
+    if (fs002Qty !== null) {
+      payload.fs002Qty = fs002Qty;
+    }
 
     const res = await fetch(API_URL, {
       method: "POST",
@@ -2091,10 +2255,17 @@ async function submitSalesUpload() {
 
       try {
         localStorage.setItem("pmg_app_installs_" + bKey + "_" + currentParsedUploadData.dateKey, String(pmgAppCount));
+        if (fs002Qty !== null) {
+          localStorage.setItem("pmg_fs002_tests_" + bKey + "_" + currentParsedUploadData.dateKey, String(fs002Qty));
+        }
       } catch (e) {}
 
       if (!currentData.pmgApps) currentData.pmgApps = {};
       currentData.pmgApps[currentParsedUploadData.dateKey] = pmgAppCount;
+      if (fs002Qty !== null) {
+        if (!currentData.fs002Tests) currentData.fs002Tests = {};
+        currentData.fs002Tests[currentParsedUploadData.dateKey] = fs002Qty;
+      }
 
       accumulatedUploadedFiles = [];
       closeUploadSalesModal();
@@ -2369,6 +2540,9 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
   const pmgAppVal = (currentData.pmgApps && currentData.pmgApps[dateIsoKey] !== undefined)
     ? currentData.pmgApps[dateIsoKey]
     : getActivePmgApp(selectedBranch);
+  const fs002Val = (currentData.fs002Tests && currentData.fs002Tests[dateIsoKey] !== undefined)
+    ? currentData.fs002Tests[dateIsoKey]
+    : getActiveFs002(selectedBranch);
 
   currentBriefingState = {
     dateDisplay,
@@ -2389,6 +2563,8 @@ function openDailyBriefingModal(targetDateStr, activeStaffSales) {
   if (branchDispEl) branchDispEl.innerText = selectedBranch;
   const appInputEl = document.getElementById("briefingPmgAppInput");
   if (appInputEl) appInputEl.value = pmgAppVal;
+  const fs002InputEl = document.getElementById("briefingFs002Input");
+  if (fs002InputEl) fs002InputEl.value = fs002Val;
 
   const sec1El = document.getElementById("briefingSec1Text");
   if (sec1El) sec1El.innerText = sec1Data.sec1Text;
@@ -2466,7 +2642,10 @@ function changeBriefingHouseBrand(conditionId) {
 
 async function saveBriefingPmgApp() {
   if (!currentBriefingState) return;
-  const val = Number(document.getElementById("briefingPmgAppInput").value) || 0;
+  const val = Math.max(0, parseInt(document.getElementById("briefingPmgAppInput").value, 10) || 0);
+  const fs002El = document.getElementById("briefingFs002Input");
+  const hasFs002 = !!fs002El;
+  const fs002Val = hasFs002 ? Math.max(0, parseInt(fs002El.value, 10) || 0) : null;
   const dateKey = currentBriefingState.dateIsoKey;
   const branch = currentBriefingState.branch;
   const bKey = findBranchKey(currentData && currentData.summary, branch) || "KOTA SENTOSA";
@@ -2474,28 +2653,44 @@ async function saveBriefingPmgApp() {
   try {
     localStorage.setItem("pmg_app_installs_" + bKey + "_" + dateKey, String(val));
     localStorage.setItem("pmg_app_installs_" + bKey, String(val));
+    if (hasFs002) {
+      localStorage.setItem("pmg_fs002_tests_" + bKey + "_" + dateKey, String(fs002Val));
+    }
   } catch (e) {}
 
   if (!currentData.pmgApps) currentData.pmgApps = {};
   currentData.pmgApps[dateKey] = val;
+  if (hasFs002) {
+    if (!currentData.fs002Tests) currentData.fs002Tests = {};
+    currentData.fs002Tests[dateKey] = fs002Val;
+  }
+
+  const reqBody = {
+    action: 'saveActionPlan',
+    branch: branch,
+    plans: currentData.actionPlan || {},
+    pmgCount: val,
+    date: dateKey
+  };
+  if (hasFs002) {
+    reqBody.fs002Qty = fs002Val;
+  }
 
   try {
     await fetch(API_URL, {
       method: 'POST',
       redirect: 'follow',
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: 'saveActionPlan',
-        branch: branch,
-        plans: currentData.actionPlan || {},
-        pmgCount: val,
-        date: dateKey
-      })
+      body: JSON.stringify(reqBody)
     });
-    alert(`📱 PMG Medicare App count (${val}) saved for ${currentBriefingState.dateDisplay}!`);
+    if (hasFs002) {
+      alert(`📱 PMG App (${val}) & 🩸 FS002 (${fs002Val}) saved for ${currentBriefingState.dateDisplay}!`);
+    } else {
+      alert(`📱 PMG Medicare App count (${val}) saved for ${currentBriefingState.dateDisplay}!`);
+    }
   } catch (err) {
-    console.warn("Failed to save PMG app count to server:", err);
-    alert(`Saved locally (${val}). Server update pending.`);
+    console.warn("Failed to save PMG app / FS002 count to server:", err);
+    alert(hasFs002 ? `Saved locally (App: ${val}, FS002: ${fs002Val}). Server update pending.` : `Saved locally (${val}). Server update pending.`);
   }
 }
 
@@ -2783,6 +2978,8 @@ function openReportModal(type) {
 
     const activePmgApp = getActivePmgApp(selectedBranch);
     const mtdPmgApp = getMtdPmgApp(selectedBranch, currentYear, currentMonth, todayDay);
+    const activeFs002 = getActiveFs002(selectedBranch);
+    const mtdFs002 = getMtdFs002(selectedBranch, currentYear, currentMonth, todayDay);
 
     const buildDirectorCols = () => {
       const cols = [];
@@ -2802,7 +2999,7 @@ function openReportModal(type) {
         });
 
         const isToday = d === todayDay;
-        const colData = matched ? { ...matched } : { ts: 0, hb: 0, hm: 0, cust: 0, pmgApp: 0 };
+        const colData = matched ? { ...matched } : { ts: 0, hb: 0, hm: 0, cust: 0, pmgApp: 0, fs002: 0 };
         const dayIsoKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const bKey = findBranchKey(currentData.summary, selectedBranch) || "KOTA SENTOSA";
         const storedDayVal = localStorage.getItem("pmg_app_installs_" + bKey + "_" + dayIsoKey);
@@ -2815,6 +3012,16 @@ function openReportModal(type) {
               ? Number(storedDayVal)
               : (isToday ? activePmgApp : 0)));
         colData.pmgApp = dayAppVal;
+
+        const storedFs002Val = localStorage.getItem("pmg_fs002_tests_" + bKey + "_" + dayIsoKey);
+        let dayFs002Val = (currentData.fs002Tests && currentData.fs002Tests[dayIsoKey] !== undefined)
+          ? Number(currentData.fs002Tests[dayIsoKey])
+          : ((matched && matched.fs002 !== undefined && matched.fs002 !== null)
+            ? Number(matched.fs002)
+            : ((storedFs002Val !== null && !isNaN(Number(storedFs002Val)))
+              ? Number(storedFs002Val)
+              : (isToday ? activeFs002 : 0)));
+        colData.fs002 = dayFs002Val;
 
         cols.push({
           label: `${d}-${months[currentMonth]}`,
@@ -2847,7 +3054,8 @@ function openReportModal(type) {
         [{ text: "Total", bold: true }, formatRM(summary.mtdTs), formatRM(summary.lyMtd), formatRM(targets.ts)],
         ["HB", formatRM(summary.mtdHb), formatRM(summary.lyMtdHb || 0), formatRM(targets.hb)],
         ["HM", formatRM(summary.mtdHm), formatRM(summary.lyMtdHm || 0), formatRM(targets.hm)],
-        ["Public Medicare App", String(mtdPmgApp), "-", "-"]
+        ["Public Medicare App", String(mtdPmgApp), "-", "-"],
+        ["FS002 Glucose Test", String(mtdFs002), "-", "-"]
       ],
       actionPlan: [
         { prefix: "Week 1: ", body: ap.w1 || "-" },
@@ -2867,6 +3075,7 @@ function openReportModal(type) {
         tsBs: c.hasData && c.data.cust > 0 ? formatRM(c.data.ts / c.data.cust) : '-',
         hbBs: c.hasData && c.data.cust > 0 ? formatRM(c.data.hb / c.data.cust) : '-',
         pmgApp: c.hasData ? String(c.data.pmgApp || 0) : '-',
+        fs002: c.hasData ? String(c.data.fs002 || 0) : '-',
         comment: c.hasData ? getConstructiveComment(c.data.ts, c.data.hb) : 'Pending daily close'
       }))
     };
@@ -2894,6 +3103,7 @@ function openReportModal(type) {
             <tr><td>HB</td><td>${formatRM(summary.mtdHb)}</td><td>${formatRM(summary.lyMtdHb || 0)}</td><td>${formatRM(targets.hb)}</td></tr>
             <tr><td>HM</td><td>${formatRM(summary.mtdHm)}</td><td>${formatRM(summary.lyMtdHm || 0)}</td><td>${formatRM(targets.hm)}</td></tr>
             <tr><td>Public Medicare App</td><td>${mtdPmgApp}</td><td>-</td><td>-</td></tr>
+            <tr><td>FS002 Glucose Test</td><td>${mtdFs002}</td><td>-</td><td>-</td></tr>
           </table>
 
           <div class="action-plan-box">
@@ -2920,6 +3130,7 @@ function openReportModal(type) {
             <tr><td><b>Total Sales BS</b></td>${directorCols.map(c => `<td>${c.hasData && c.data.cust > 0 ? formatRM(c.data.ts/c.data.cust) : '-'}</td>`).join('')}</tr>
             <tr><td><b>HB BS</b></td>${directorCols.map(c => `<td>${c.hasData && c.data.cust > 0 ? formatRM(c.data.hb/c.data.cust) : '-'}</td>`).join('')}</tr>
             <tr><td><b>PMG APP</b></td>${directorCols.map(c => `<td>${c.hasData ? (c.data.pmgApp || 0) : '-'}</td>`).join('')}</tr>
+            <tr><td><b>FS002 Test</b></td>${directorCols.map(c => `<td>${c.hasData ? (c.data.fs002 || 0) : '-'}</td>`).join('')}</tr>
             <tr class="header-yellow"><td><b>Daily Comment:</b></td>${directorCols.map(c => `<td style="font-size:0.65rem; white-space:normal; text-align:left; max-width:130px; word-wrap:break-word;">${c.hasData ? getConstructiveComment(c.data.ts, c.data.hb) : 'Pending daily close'}</td>`).join('')}</tr>
           </table>
         </div>
@@ -3366,6 +3577,7 @@ function renderReportCanvasNative(model) {
         { cells: [{ text: "Total Sales BS", bold: true }, ...dayCols.map(c => c.tsBs)] },
         { cells: [{ text: "HB BS", bold: true }, ...dayCols.map(c => c.hbBs)] },
         { cells: [{ text: "PMG APP", bold: true }, ...dayCols.map(c => c.pmgApp)] },
+        { cells: [{ text: "FS002 Test", bold: true }, ...dayCols.map(c => c.fs002)] },
         {
           bg: "#fff2cc",
           valign: "top",
