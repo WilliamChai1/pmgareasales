@@ -3055,7 +3055,7 @@ function openReportModal(type) {
         ["HB", formatRM(summary.mtdHb), formatRM(summary.lyMtdHb || 0), formatRM(targets.hb)],
         ["HM", formatRM(summary.mtdHm), formatRM(summary.lyMtdHm || 0), formatRM(targets.hm)],
         ["Public Medicare App", String(mtdPmgApp), "-", "-"],
-        ["FS002 Glucose Test", String(mtdFs002), "-", "-"]
+        ["Glu", String(mtdFs002), "-", "-"]
       ],
       actionPlan: [
         { prefix: "Week 1: ", body: ap.w1 || "-" },
@@ -3103,7 +3103,7 @@ function openReportModal(type) {
             <tr><td>HB</td><td>${formatRM(summary.mtdHb)}</td><td>${formatRM(summary.lyMtdHb || 0)}</td><td>${formatRM(targets.hb)}</td></tr>
             <tr><td>HM</td><td>${formatRM(summary.mtdHm)}</td><td>${formatRM(summary.lyMtdHm || 0)}</td><td>${formatRM(targets.hm)}</td></tr>
             <tr><td>Public Medicare App</td><td>${mtdPmgApp}</td><td>-</td><td>-</td></tr>
-            <tr><td>FS002 Glucose Test</td><td>${mtdFs002}</td><td>-</td><td>-</td></tr>
+            <tr><td>Glu</td><td>${mtdFs002}</td><td>-</td><td>-</td></tr>
           </table>
 
           <div class="action-plan-box">
@@ -3130,7 +3130,7 @@ function openReportModal(type) {
             <tr><td><b>Total Sales BS</b></td>${directorCols.map(c => `<td>${c.hasData && c.data.cust > 0 ? formatRM(c.data.ts/c.data.cust) : '-'}</td>`).join('')}</tr>
             <tr><td><b>HB BS</b></td>${directorCols.map(c => `<td>${c.hasData && c.data.cust > 0 ? formatRM(c.data.hb/c.data.cust) : '-'}</td>`).join('')}</tr>
             <tr><td><b>PMG APP</b></td>${directorCols.map(c => `<td>${c.hasData ? (c.data.pmgApp || 0) : '-'}</td>`).join('')}</tr>
-            <tr><td><b>FS002 Test</b></td>${directorCols.map(c => `<td>${c.hasData ? (c.data.fs002 || 0) : '-'}</td>`).join('')}</tr>
+            <tr><td><b>Glu</b></td>${directorCols.map(c => `<td>${c.hasData ? (c.data.fs002 || 0) : '-'}</td>`).join('')}</tr>
             <tr class="header-yellow"><td><b>Daily Comment:</b></td>${directorCols.map(c => `<td style="font-size:0.65rem; white-space:normal; text-align:left; max-width:130px; word-wrap:break-word;">${c.hasData ? getConstructiveComment(c.data.ts, c.data.hb) : 'Pending daily close'}</td>`).join('')}</tr>
           </table>
         </div>
@@ -3577,7 +3577,7 @@ function renderReportCanvasNative(model) {
         { cells: [{ text: "Total Sales BS", bold: true }, ...dayCols.map(c => c.tsBs)] },
         { cells: [{ text: "HB BS", bold: true }, ...dayCols.map(c => c.hbBs)] },
         { cells: [{ text: "PMG APP", bold: true }, ...dayCols.map(c => c.pmgApp)] },
-        { cells: [{ text: "FS002 Test", bold: true }, ...dayCols.map(c => c.fs002)] },
+        { cells: [{ text: "Glu", bold: true }, ...dayCols.map(c => c.fs002)] },
         {
           bg: "#fff2cc",
           valign: "top",
